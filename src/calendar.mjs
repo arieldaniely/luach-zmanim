@@ -1,0 +1,128 @@
+const DAY = 86_400_000;
+const hebrew = new Intl.DateTimeFormat('en-u-ca-hebrew', {
+  timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric',
+});
+export const gregorianMonths = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+export const hebrewMonths = {
+  Tishri: 'תשרי', Heshvan: 'חשוון', Kislev: 'כסלו', Tevet: 'טבת', Shevat: 'שבט',
+  'Adar I': 'אדר א׳', 'Adar II': 'אדר ב׳', Adar: 'אדר', Nisan: 'ניסן', Iyar: 'אייר',
+  Sivan: 'סיוון', Tamuz: 'תמוז', Av: 'אב', Elul: 'אלול',
+};
+export const weekdays = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+export const dayNumber = iso => Date.parse(iso + 'T00:00:00Z');
+export const isoDate = date => new Date(date).toISOString().slice(0, 10);
+export const offsetDay = (date, amount) => date + amount * DAY;
+export const weekday = date => new Date(date).getUTCDay();
+
+export function hebrewDate(date) {
+  const parts = Object.fromEntries(hebrew.formatToParts(date).map(({ type, value }) => [type, value]));
+  return { day: Number(parts.day), month: parts.month, year: Number(parts.year) };
+}
+
+export function hebrewNumber(n) {
+  if (n >= 1000) return hebrewNumber(n % 1000);
+  let result = '';
+  for (const [value, letter] of [[400, 'ת'], [300, 'ש'], [200, 'ר'], [100, 'ק'], [90, 'צ'], [80, 'פ'], [70, 'ע'], [60, 'ס'], [50, 'נ'], [40, 'מ'], [30, 'ל'], [20, 'כ'], [19, 'יט'], [18, 'יח'], [17, 'יז'], [16, 'טז'], [15, 'טו'], [10, 'י'], [9, 'ט'], [8, 'ח'], [7, 'ז'], [6, 'ו'], [5, 'ה'], [4, 'ד'], [3, 'ג'], [2, 'ב'], [1, 'א']]) {
+    while (n >= value) {
+      result += letter;
+      n -= value;
+    }
+  }
+  return result.length > 1 ? result.slice(0, -1) + '״' + result.at(-1) : result + '׳';
+}
+
+export function yearMonths(system, year) {
+  if (system === 'gregorian') {
+    return gregorianMonths.map((label, index) => ({
+      label, start: Date.UTC(year, index, 1), end: Date.UTC(year, index + 1, 1) - DAY,
+    }));
+  }
+  const months = [];
+  for (let date = Date.UTC(year - 3761, 7, 1); date < Date.UTC(year - 3759, 0, 1); date += DAY) {
+    const h = hebrewDate(date);
+    if (h.day !== 1 || h.year !== year) continue;
+    if (months.length) months.at(-1).end = date - DAY;
+    months.push({ label: hebrewMonths[h.month], start: date, end: date });
+  }
+  if (months.length) {
+    let nextMonth = months.at(-1).start + 29 * DAY;
+    if (hebrewDate(nextMonth).day !== 1) nextMonth += DAY;
+    months.at(-1).end = nextMonth - DAY;
+  }
+  return months;
+}
+
+function observance(h, dow, israel, walled) {
+  const { day: d, month: m } = h;
+  if (m === 'Tishri') {
+    if (d <= 2) return ['ראש השנה', 'holy'];
+    if ((d === 3 && dow !== 6) || (d === 4 && dow === 0)) return ['צום גדליה', 'fast'];
+    if (d === 9) return ['ערב יום כיפור'];
+    if (d === 10) return ['יום כיפור', 'holy'];
+    if (d === 14) return ['ערב סוכות'];
+    if (d === 15 || (!israel && d === 16)) return ['סוכות', 'holy'];
+    if (d === 21) return ['הושענא רבה'];
+    if (d === 22) return [israel ? 'שמיני עצרת ושמחת תורה' : 'שמיני עצרת', 'holy'];
+    if (!israel && d === 23) return ['שמחת תורה', 'holy'];
+    if (d >= 16 && d < 21) return ['חול המועד סוכות'];
+  }
+  if (m === 'Tevet' && d === 10) return ['עשרה בטבת', 'fast'];
+  if (m === 'Shevat' && d === 15) return ['ט״ו בשבט'];
+  if (m === 'Adar' || m === 'Adar II') {
+    if ((d === 13 && dow !== 6) || (d === 11 && dow === 4)) return ['תענית אסתר', 'fast'];
+    if (walled && ((d === 14 && dow === 5) || (d === 15 && dow === 6) || (d === 16 && dow === 0))) {
+      return ['פורים משולש'];
+    }
+    if (d === (walled ? 15 : 14)) return [walled ? 'שושן פורים' : 'פורים'];
+  }
+  if (m === 'Adar I' && d === 14) return ['פורים קטן'];
+  if (m === 'Nisan') {
+    if (d === 14) return ['ערב פסח'];
+    if (d === 15 || (!israel && d === 16)) return ['פסח', 'holy'];
+    if (d === 21 || (!israel && d === 22)) return ['שביעי של פסח' + (d === 22 ? ' · יום שני' : ''), 'holy'];
+    if (d >= 16 && d < 21) return ['חול המועד פסח'];
+  }
+  if (m === 'Iyar' && d === 14) return ['פסח שני'];
+  if (m === 'Iyar' && d === 18) return ['ל״ג בעומר'];
+  if (m === 'Sivan' && (d === 6 || (!israel && d === 7))) return ['שבועות', 'holy'];
+  if (m === 'Tamuz' && ((d === 17 && dow !== 6) || (d === 18 && dow === 0))) return ['י״ז בתמוז', 'fast'];
+  if (m === 'Av') {
+    if ((d === 9 && dow !== 6) || (d === 10 && dow === 0)) return ['תשעה באב', 'longFast'];
+    if (d === 15) return ['ט״ו באב'];
+  }
+  if (m === 'Elul' && d === 29) return ['ערב ראש השנה'];
+  return [];
+}
+
+export function calendarDay(date, location) {
+  const h = hebrewDate(date);
+  const dow = weekday(date);
+  const tomorrow = offsetDay(date, 1);
+  const [holiday, kind] = observance(h, dow, location.israel, location.walled);
+  const tomorrowKind = observance(hebrewDate(tomorrow), weekday(tomorrow), location.israel, location.walled)[1];
+  const sacred = dow === 6 || kind === 'holy';
+  const upcomingSacred = dow === 5 || tomorrowKind === 'holy';
+  const festivalToShabbat = kind === 'holy' && dow === 5;
+  let event = holiday ?? '';
+  if (h.month === 'Kislev' && h.day >= 25) event = 'חנוכה';
+  if (h.month === 'Tevet' && h.day <= 3) {
+    const prior = hebrewDate(offsetDay(date, -7));
+    if (prior.month === 'Kislev' && prior.day <= 25) event = 'חנוכה';
+  }
+  const roshChodesh = (h.day === 1 && h.month !== 'Tishri') || h.day === 30;
+  if (roshChodesh) event += event ? ' · ראש חודש' : 'ראש חודש';
+  const omer = h.month === 'Nisan' && h.day >= 16 ? h.day - 15
+    : h.month === 'Iyar' ? h.day + 15
+    : h.month === 'Sivan' && h.day <= 5 ? h.day + 44 : null;
+  return {
+    date, iso: isoDate(date), dow, shabbat: dow === 6, sacred, event, kind, h, omer,
+    hebrewLabel: hebrewNumber(h.day) + ' ' + hebrewMonths[h.month],
+    candles: upcomingSacred && (!sacred || festivalToShabbat),
+    candlesAfterDark: upcomingSacred && sacred && !festivalToShabbat,
+    havdalah: sacred && !upcomingSacred,
+    chametz: h.month === 'Nisan' && h.day === (dow === 5 && hebrewDate(tomorrow).day === 14 ? 13 : 14),
+    yomKippur: h.month === 'Tishri' && h.day === 10,
+    fastTomorrow: tomorrowKind === 'longFast',
+    kippurTomorrow: tomorrowKind === 'holy' && h.month === 'Tishri' && h.day === 9,
+  };
+}

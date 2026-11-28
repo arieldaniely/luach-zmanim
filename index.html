@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f4ed">
+  <meta name="description" content="זמני היום בהלכה, לוח עברי ולועזי מותאם לעיר, השוואת שיטות והדפסה.">
+  <title>אופק | לוח זמני היום</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./src/app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#calendar">דילוג ללוח</a>
+  <header class="topbar">
+    <div class="top-inner">
+      <a href="./" class="brand" aria-label="אופק, דף הבית">
+        <img src="./favicon.svg" width="40" height="40" alt="">
+        <span><strong>אופק</strong><small>לוח זמני היום</small></span>
+      </a>
+      <div class="top-actions">
+        <button type="button" class="button ghost" id="sources-top"><span data-icon="book"></span> מקורות ושיטות</button>
+        <a class="button ghost code-link" href="https://github.com/arieldaniely/luach-zmanim"><span data-icon="code"></span> <span>GitHub</span></a>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="intro">
+      <div class="hero-copy">
+        <div class="eyebrow"><span></span> לוח שנה עברי ולועזי</div>
+        <h1 id="intro">זמני היום בהלכה</h1>
+        <p>בחרו עיר, השוו שיטות והפיקו לוח להדפסה.</p>
+      </div>
+      <div class="horizon" aria-hidden="true"><div class="orbit"></div><div class="sun"></div><div class="horizon-line"></div><i></i><i></i><i></i></div>
+    </section>
+    <div class="workspace">
+      <aside class="settings" aria-labelledby="settings-heading">
+        <div class="settings-heading">
+          <div class="accent-icon" data-icon="sliders"></div>
+          <h2 id="settings-heading">הגדרות הלוח</h2>
+        </div>
+        <form id="filters">
+          <div class="setting">
+            <label for="city-search"><span data-icon="pin"></span> עיר ומיקום</label>
+            <div class="city-field">
+              <input id="city-search" role="combobox" aria-autocomplete="list" aria-controls="cities" aria-expanded="false" placeholder="חיפוש עיר" autocomplete="off" spellcheck="false">
+              <span data-icon="chevron"></span>
+              <ul id="cities" role="listbox" aria-label="ערים" hidden></ul>
+            </div>
+            <div class="setting-meta"><span id="city-meta"></span><button type="button" id="custom-open" class="text-button">מיקום מותאם</button></div>
+          </div>
+          <div class="setting">
+            <label for="year"><span data-icon="calendar"></span> שנה וחודשים</label>
+            <div class="split">
+              <select id="system" aria-label="סוג לוח"><option value="hebrew">שנה עברית</option><option value="gregorian">שנה לועזית</option></select>
+              <input id="year" aria-label="מספר שנה" type="number" step="1" required inputmode="numeric">
+            </div>
+            <div class="split range">
+              <label for="start-month">מחודש<select id="start-month"></select></label>
+              <label for="end-month">עד חודש<select id="end-month"></select></label>
+            </div>
+            <div class="quick-actions"><button type="button" id="this-month" class="text-button">החודש</button><button type="button" id="whole-year" class="text-button">כל השנה</button></div>
+          </div>
+          <div class="setting compact">
+            <div class="label"><span data-icon="layers"></span> תוכן הלוח</div>
+            <button type="button" class="button selection" id="choose-methods"><span>שיטות חישוב</span><span class="pill" id="method-count"></span><span data-icon="left"></span></button>
+            <button type="button" class="button selection" id="choose-times"><span>זמנים להצגה</span><span class="pill" id="time-count"></span><span data-icon="left"></span></button>
+          </div>
+          <div class="setting compact format">
+            <label for="layout"><span data-icon="layout"></span> פריסה ועיצוב</label>
+            <select id="layout">
+              <option value="month">חודש בעמוד · טבלה</option>
+              <option value="grid">חודש בעמוד · לוח קיר</option>
+              <option value="fortnight">שבועיים בעמוד · טבלה</option>
+              <option value="week">שבוע בעמוד · טבלה</option>
+            </select>
+            <select id="theme" aria-label="ערכת עיצוב">
+              <option value="sage">מרווה · ירוק</option><option value="ink">דיו · כחול</option><option value="paper">נייר · שחור לבן</option>
+            </select>
+            <label class="checkbox"><input id="seconds" type="checkbox"> הצגת שניות חישוביות</label>
+          </div>
+          <button type="submit" class="button primary generate"><span data-icon="refresh"></span> עדכון הלוח</button>
+        </form>
+      </aside>
+      <section id="calendar" class="calendar" aria-labelledby="calendar-heading" tabindex="-1">
+        <div class="preview-bar">
+          <div>
+            <div class="preview-label">תצוגת הלוח</div>
+            <h2 id="calendar-heading">לוח זמני היום</h2>
+            <p id="calendar-meta"></p>
+          </div>
+          <div class="exports">
+            <button class="button ghost" id="share" type="button" aria-label="העתקת קישור ללוח" title="העתקת קישור ללוח"><span data-icon="link"></span></button>
+            <button class="button outlined" id="csv" type="button"><span data-icon="download"></span> CSV</button>
+            <button class="button primary" id="print" type="button"><span data-icon="printer"></span> הדפסה / PDF</button>
+          </div>
+        </div>
+        <div class="active-methods" id="active-methods"></div>
+        <div class="sheet" id="sheet">
+          <div class="sheet-bar">
+            <div class="page-identity">
+              <div class="page-icon" data-icon="calendar"></div>
+              <div><h3 id="page-title"></h3><div id="page-subtitle"></div></div>
+            </div>
+            <div class="page-nav">
+              <button type="button" id="previous" aria-label="עמוד קודם" class="button icon-button" data-icon="right"></button>
+              <output id="page-count"></output>
+              <button type="button" id="next" aria-label="עמוד הבא" class="button icon-button" data-icon="left"></button>
+            </div>
+          </div>
+          <div id="calendar-body"></div>
+        </div>
+        <p class="notice"><span data-icon="info"></span> <span id="notice-text"></span></p>
+      </section>
+    </div>
+  </main>
+  <footer class="footer shell"><span>אופק · לוח זמני היום</span><button type="button" class="text-button" id="sources-footer">מקורות, דיוק ושיטת החישוב</button></footer>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="dialog-frame">
+      <div class="dialog-header">
+        <h2 id="dialog-title"></h2>
+        <button type="button" id="dialog-close" class="button icon-button" aria-label="סגירה" data-icon="close"></button>
+      </div>
+      <div id="dialog-content"></div>
+    </div>
+  </dialog>
+  <div id="message" class="toast" role="status" hidden></div>
+  <div id="print-area" aria-hidden="true"></div>
+  <style id="print-page"></style>
+  <noscript>יש להפעיל JavaScript בדפדפן כדי ליצור לוח.</noscript>
+</body>
+</html>

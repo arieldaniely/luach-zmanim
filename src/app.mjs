@@ -36,6 +36,10 @@ const layoutNames = {
 };
 const themes = ['sage', 'ink', 'paper', 'sand', 'plum'];
 const cardLayouts = new Set(['spread', 'cards', 'desk']);
+const spreadTimeLabels = {
+  shema: 'ק״ש לפי השיטה', graShema: 'ק״ש זריחה–שקיעה',
+  tefila: 'תפילה לפי השיטה', graTefila: 'תפילה זריחה–שקיעה',
+};
 const rangeFor = system => system === 'hebrew' ? [5661, 5860] : [1901, 2099];
 const gDate = new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
 const shortDate = new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', day: '2-digit', month: '2-digit' });
@@ -294,7 +298,8 @@ function table(days, ids, printColumns = null, calendarIds = state.observances) 
 function grid(days, ids, printMethod, calendarIds = state.observances) {
   const padding = days[0].dow;
   const headers = weekdays.map(name => '<span class="grid-head">' + name + '</span>').join('');
-  return '<div class="grid-scroller"><div class="day-grid">' + headers + '<div class="empty"></div>'.repeat(padding) +
+  const gridClass = padding + days.length > 35 ? 'day-grid grid-six' : 'day-grid';
+  return '<div class="grid-scroller"><div class="' + gridClass + '">' + headers + '<div class="empty"></div>'.repeat(padding) +
     days.map(day => {
       const title = '<span><bdi>' + compactDate(day) + '</bdi><small>' + day.hebrewLabel + '</small></span>';
       const dates = printMethod ? '<div class="day-open">' + title + '</div>' :
@@ -321,8 +326,10 @@ function cardCalendar(days, ids, layout, method, calendarIds = state.observances
       : '<button class="card-date day-open" type="button" data-date="' + day.iso + '">' + title + '</button>';
     const notes = eventLabels(day, calendarIds);
     const study = studyNotes(day, calendarIds, true);
-    const rows = ids.filter(id => eventApplies(day, id)).map(id =>
-      '<div><dt>' + enc(timeMap.get(id).name) + '</dt><dd>' + cellTime(day, id, method) + '</dd></div>').join('');
+    const rows = ids.filter(id => eventApplies(day, id)).map(id => {
+      const label = layout === 'spread' && method ? spreadTimeLabels[id] ?? timeMap.get(id).name : timeMap.get(id).name;
+      return '<div><dt>' + enc(label) + '</dt><dd>' + cellTime(day, id, method) + '</dd></div>';
+    }).join('');
     return '<article class="day-card' + dayClass(day) + '">' + date + '<div class="card-body">' +
       (notes ? '<div class="card-events">' + notes + '</div>' : '') + '<dl>' + rows + '</dl>' +
       (study ? '<div class="study-lines">' + study + '</div>' : '') + '</div></article>';

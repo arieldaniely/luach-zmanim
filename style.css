@@ -193,6 +193,7 @@ button.day-open:hover { text-decoration: underline; }
 .grid-day dt { color: var(--sheet-mute); }
 .card-calendar { display: grid; gap: 10px; padding: 0 13px 14px; }
 .card-spread { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card-spread .week-panel:only-child { grid-column: 1 / -1; }
 .week-panel { background: var(--sheet-back); border: 1px solid var(--sheet-line); border-radius: 12px; overflow: hidden; }
 .week-panel h4 { margin: 0; padding: 7px 11px; background: var(--sheet-ink); color: var(--sheet-back); font-size: 13px; text-align: start; }
 .day-card { color: var(--sheet-ink); min-width: 0; }
@@ -322,6 +323,11 @@ legend { font-size: 13px; font-weight: 700; margin: 5px 0 6px; padding: 0; }
   .grid-day dl { gap: .4mm; margin-top: .7mm; }
   .grid-day dl > div { font-size: 7pt; }
   .grid-day .study-lines { font-size: 6.2pt; padding-top: .5mm; margin-top: .5mm; }
+  .grid-six .grid-day { padding: .7mm; }
+  .grid-six .grid-day .day-open { font-size: 9pt; line-height: 1.04; }
+  .grid-six .grid-day dl { gap: .22mm; margin-top: .35mm; }
+  .grid-six .grid-day dl > div { font-size: 6.7pt; line-height: 1.04; }
+  .grid-six .grid-day .study-lines { font-size: 6pt; line-height: 1.05; padding-top: .3mm; margin-top: .3mm; }
   .print-spread .print-header, .print-cards .print-header, .print-desk .print-header {
     padding: 1mm 0 2mm; border-top: 1.4mm solid var(--sheet-ink); border-bottom: .35mm solid var(--sheet-ink);
     min-height: 14mm;
@@ -346,6 +352,9 @@ legend { font-size: 13px; font-weight: 700; margin: 5px 0 6px; padding: 0; }
   .card-events { margin-bottom: .5mm; gap: .7mm 1.7mm; }
   .card-events .event { font-size: 6.5pt; }
   .card-body .study-lines { font-size: 6.5pt; margin-top: .6mm; }
+  .card-spread .card-body { padding-block: .75mm; }
+  .card-spread .card-body dt, .card-spread .card-body dd,
+  .card-spread .card-body .study-lines { line-height: 1.04; }
   .card-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .card-cards .day-card { min-height: 43mm; border-radius: 1.5mm; border-block-start-width: .8mm; }
   .card-cards .day-card:nth-child(7) { min-height: 27mm; }

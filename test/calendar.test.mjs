@@ -32,6 +32,10 @@ test('Shabbat and consecutive festival transitions distinguish the evening light
   assert.equal(date('2026-04-02').havdalah, true);
   assert.equal(date('2026-04-01').chametz, true);
   assert.equal(date('2026-09-20').kippurTomorrow, true);
+  const saturday = timesOn('2026-11-28', 'jerusalem', 'eliyahu');
+  assert.equal(saturday.havdalahRt, saturday.set + 72 * MINUTE);
+  assert.equal(timesOn('2026-09-12', 'jerusalem', 'eliyahu').havdalahRt, null);
+  assert.equal(timesOn('2026-11-27', 'jerusalem', 'eliyahu').havdalahRt, null);
 });
 
 test('The local 19.75-degree profile agrees with the Jerusalem sample within one minute', () => {

@@ -27,6 +27,7 @@ function makeDay(sun, day, location, options) {
     midnight: sun.nextNoon !== null && sun.noon !== null ? (sun.noon + sun.nextNoon) / 2 : null,
     candles: day.candles ? fixed(candleBase, -candleOffset) : day.candlesAfterDark ? havdalah ?? null : null,
     havdalah: day.havdalah ? havdalah ?? null : null,
+    havdalahRt: day.shabbat && day.havdalah ? rt ?? null : null,
     fastStart: day.kind === 'fast' ? dawn ?? null : null,
     fastEvening: day.fastTomorrow ? eveningStart : day.kippurTomorrow ? fixed(candleBase, -candleOffset) : null,
     fastEnd: day.yomKippur ? havdalah ?? null : ['fast', 'longFast'].includes(day.kind) ? fast ?? null : null,
@@ -160,14 +161,15 @@ export const times = [
   ['rtSeasonal', 'ר״ת · 72 זמניות במישור', 'ערב'], ['rtDegrees', 'ר״ת · 16.1°', 'ערב'],
   ['stars85', 'צאת · 8.5°', 'ערב'], ['stars928', 'צאת · 9.28° (חזון איש)', 'ערב'],
   ['candles', 'הדלקת נרות', 'שבת וחג'], ['havdalah', 'צאת שבת וחג', 'שבת וחג'],
+  ['havdalahRt', 'מוצאי שבת רבנו תם', 'שבת וחג'],
   ['fastStart', 'תחילת צום בבוקר', 'שבת וחג'], ['fastEvening', 'תחילת צום בערב', 'שבת וחג'],
   ['fastEnd', 'סיום צום', 'שבת וחג'], ['chametzEat', 'סוף אכילת חמץ', 'שבת וחג'],
   ['chametzBurn', 'סוף ביעור חמץ', 'שבת וחג'],
 ].map(([id, name, group]) => ({ id, name, group }));
 export const timeMap = new Map(times.map(item => [item.id, item]));
-export const defaultTimes = ['rise', 'shema', 'set', 'night', 'candles', 'havdalah'];
+export const defaultTimes = ['rise', 'shema', 'set', 'night', 'candles', 'havdalah', 'havdalahRt'];
 export const disclaimer = 'לוח עצמאי המציג שחזור חישובי של שיטות שפורסמו. אין קשר לעורכי הלוחות, למכונים או לבעלי השיטות. לשימוש מעשי יש לבדוק בלוח המקומי המוסמך.';
-export const onlyEvent = new Set(['candles', 'havdalah', 'fastStart', 'fastEvening', 'fastEnd', 'chametzEat', 'chametzBurn']);
+export const onlyEvent = new Set(['candles', 'havdalah', 'havdalahRt', 'fastStart', 'fastEvening', 'fastEnd', 'chametzEat', 'chametzBurn']);
 
 export function calculateDay(day, location, selected) {
   const sun = solarDay(day.iso, location);

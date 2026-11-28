@@ -270,6 +270,10 @@ legend { font-size: 13px; font-weight: 700; margin: 5px 0 6px; padding: 0; }
 .pdf-design input:focus-visible { outline: none; }
 .pdf-design-copy { display: grid; gap: 3px; font-size: 13px; }
 .pdf-design-copy small { color: var(--muted); font-size: 11px; }
+.pdf-times { clear: both; margin-block-start: 13px; }
+.pdf-times label { display: block; margin-block-end: 4px; font-size: 13px; font-weight: 700; }
+.pdf-times p { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.pdf-swatch[data-design$="-table"] { --swatch-edge: #647783; --swatch-accent: #283945; }
 .pdf-swatch {
   --swatch-edge: #456184; --swatch-accent: #46639a; --swatch-sheet: #fdfbf5;
   width: 37px; height: 27px; flex: none; border: 3px solid var(--swatch-edge); border-radius: 3px;

@@ -7,8 +7,8 @@
   <meta name="description" content="זמני היום בהלכה, לוח עברי ולועזי מותאם לעיר, השוואת שיטות והדפסה.">
   <title>אופק | לוח זמני היום</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=3">
-  <script type="module" src="./src/app.mjs?v=3"></script>
+  <link rel="stylesheet" href="./style.css?v=4">
+  <script type="module" src="./src/app.mjs?v=4"></script>
 </head>
 <body>
   <a class="skip" href="#calendar">דילוג ללוח</a>
@@ -108,7 +108,7 @@
           <div class="exports">
             <button class="button ghost" id="share" type="button" aria-label="העתקת קישור ללוח" title="העתקת קישור ללוח"><span data-icon="link"></span></button>
             <button class="button outlined" id="csv" type="button"><span data-icon="download"></span> CSV</button>
-            <button class="button primary" id="print" type="button"><span data-icon="printer"></span> הדפסה / PDF</button>
+            <button class="button primary" id="print" type="button" aria-haspopup="dialog"><span data-icon="download"></span> ייצוא PDF</button>
           </div>
         </div>
         <div class="active-methods" id="active-methods"></div>

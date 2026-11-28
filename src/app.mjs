@@ -1,8 +1,9 @@
-import { calendarDay, dayNumber, hebrewDate, hebrewNumber, isoDate, offsetDay, weekdays, weekday, yearMonths } from './calendar.mjs';
+import { calendarDay, dayNumber, gregorianMonths, hebrewDate, hebrewMonths, hebrewNumber, isoDate, offsetDay, weekdays, weekday, yearMonths } from './calendar.mjs';
 import { candleChoices, locations, validateLocation } from './locations.mjs?v=2';
 import { calculateDay, defaultTimes, disclaimer, methodMap, methods, onlyEvent, timeMap, times } from './methods.mjs?v=2';
 import { defaultObservances, loadObservances, observanceCredit, observanceMap, observances } from './observances.mjs';
 import { dateInZone, formatTime } from './solar.mjs';
+import { drawPdfPage, exportPdfCalendar, pdfDesigns, planPdfCalendar } from './pdf-calendar.mjs';
 
 const $ = id => document.getElementById(id);
 const enc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -20,7 +21,6 @@ const icons = {
   refresh: '<path d="M20 7v5h-5m4.5-2a8 8 0 1 0-1.6 7.5"/>',
   link: '<path d="m10 13 4-4m-6 6-2 2a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m4 1 2-2a3.5 3.5 0 0 1 5 5l-4 4a3.5 3.5 0 0 1-5 0" transform="translate(1 0)"/>',
   download: '<path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/>',
-  printer: '<path d="M6 8V3h12v5M6 17H3V9h18v8h-3M6 14h12v7H6zM6 11h1"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
 };
@@ -43,6 +43,7 @@ const spreadTimeLabels = {
 const rangeFor = system => system === 'hebrew' ? [5661, 5860] : [1901, 2099];
 const gDate = new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
 const shortDate = new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', day: '2-digit', month: '2-digit' });
+const exportDate = new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' });
 const compactDate = day => new Date(day.date).getUTCDate();
 const cityMap = new Map(locations.map(place => [place.id, place]));
 const today = () => dateInZone(Date.now(), state.place.tz);
@@ -701,7 +702,120 @@ function preparePrint() {
       sheetStart + printHeader(page, label, index, plans.length) + content + footer + '</section>').join('');
   }).join('');
 }
-$('print').addEventListener('click', () => window.print());
+function pdfCalendar() {
+  const days = daysOf({ start: months[state.start].start, end: months[state.end].end });
+  const selectedTimes = state.times.map(id => ({ id, label: timeMap.get(id).name, event: onlyEvent.has(id) }));
+  return {
+    place: state.place.name, year: String(yearLabel()), candleLabel: candleLabel(), disclaimer,
+    credit: editorial.size ? observanceCredit : '',
+    warning: editorialError ? 'נתוני הלימוד, הפרשות והמועדים טרם נטענו.' : '',
+    times: selectedTimes, methods: state.methods.map(id => ({ id, label: methodMap.get(id).name })),
+    studies: editorial.size ? state.observances.filter(id => observanceMap.get(id).kind === 'study') : [],
+    days: days.map(day => ({
+      month: state.system === 'hebrew' ? hebrewMonths[day.h.month] : gregorianMonths[new Date(day.date).getUTCMonth()],
+      weekStart: day.dow === 0, weekday: weekdays[day.dow], sacred: day.sacred,
+      hebrewDate: hebrewNumber(day.h.day).replace(/[׳״]/g, ''), hebrewLabel: day.hebrewLabel,
+      fullDate: exportDate.format(day.date), shortDate: shortDate.format(day.date),
+      events: calendarNotes(day, state.observances),
+      studies: dayContent(day, state.observances, 'study').map(({ id, name }) => ({ id, name, label: observanceMap.get(id).label })),
+      times: Object.fromEntries(state.methods.map(method => [method, Object.fromEntries(
+        selectedTimes.map(({ id }) => [id, eventApplies(day, id) ? {
+          value: localClock(day.values[method][id]), afterDark: id === 'candles' && day.candlesAfterDark,
+        } : null]),
+      )])),
+    })),
+  };
+}
+
+let lastPdfDesign = pdfDesigns[0];
+function openPdfExport() {
+  const calendar = pdfCalendar();
+  const filename = 'ofek-' + state.year + '-' + state.place.id;
+  const plans = new Map();
+  showDialog('ייצוא ל‑PDF', '<form id="pdf-form"><div class="pdf-workspace">' +
+    '<fieldset class="pdf-designs"><legend>עיצוב הדפים</legend>' + pdfDesigns.map(design =>
+      '<label class="pdf-design"><input type="radio" name="pdf-design" value="' + design.id + '"' +
+      (lastPdfDesign === design ? ' checked' : '') + '><span class="pdf-swatch" data-design="' + design.id + '" aria-hidden="true"></span>' +
+      '<span class="pdf-design-copy"><strong>' + design.name + '</strong><small>' + design.detail + '</small></span></label>').join('') +
+    '</fieldset><section class="pdf-preview" aria-labelledby="pdf-preview-title">' +
+    '<div class="pdf-preview-heading"><h3 id="pdf-preview-title">תצוגה מקדימה</h3><span id="pdf-format"></span></div>' +
+    '<div class="pdf-preview-paper"><canvas id="pdf-page-preview" role="img" aria-label="תצוגת עמוד PDF"></canvas></div>' +
+    '<div class="pdf-pagination"><button type="button" class="button icon-button" id="pdf-previous" aria-label="עמוד קודם">' + icon('right') + '</button>' +
+    '<output id="pdf-page-count" aria-live="polite"></output>' +
+    '<button type="button" class="button icon-button" id="pdf-next" aria-label="עמוד הבא">' + icon('left') + '</button></div></section></div>' +
+    '<div class="dialog-actions"><p id="pdf-status" role="status"></p>' +
+    '<button class="button primary" id="pdf-download" type="submit">' + icon('download') + ' הורדת PDF</button></div></form>');
+
+  const form = $('pdf-form');
+  const status = $('pdf-status');
+  const download = $('pdf-download');
+  const previous = $('pdf-previous');
+  const next = $('pdf-next');
+  const fieldset = form.querySelector('fieldset');
+  dialog.classList.add('pdf-dialog');
+  let design = lastPdfDesign;
+  let index = 0;
+  let pages;
+  let operation;
+
+  function showPage() {
+    drawPdfPage($('pdf-page-preview'), calendar, design, pages, index);
+    $('pdf-format').textContent = design.format;
+    $('pdf-page-count').textContent = 'עמוד ' + (index + 1) + ' מתוך ' + pages.length;
+    previous.disabled = index === 0;
+    next.disabled = index === pages.length - 1;
+  }
+
+  function selectDesign(selected) {
+    design = lastPdfDesign = selected;
+    if (!plans.has(design.id)) plans.set(design.id, planPdfCalendar(calendar, design));
+    pages = plans.get(design.id);
+    index = 0;
+    status.textContent = '';
+    status.classList.remove('form-error');
+    showPage();
+  }
+
+  dialog.addEventListener('close', () => {
+    operation?.abort();
+    dialog.classList.remove('pdf-dialog');
+  }, { once: true });
+  form.addEventListener('change', event => selectDesign(pdfDesigns.find(item => item.id === event.target.value)));
+  previous.addEventListener('click', () => { index -= 1; showPage(); });
+  next.addEventListener('click', () => { index += 1; showPage(); });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (operation) return;
+    operation = new AbortController();
+    const { signal } = operation;
+    fieldset.disabled = download.disabled = true;
+    status.classList.remove('form-error');
+    status.textContent = 'מכין את עמודי ה‑PDF…';
+    try {
+      const pdf = await exportPdfCalendar(calendar, design, pages, count => {
+        status.textContent = 'מכין את ה‑PDF (' + count + ' מתוך ' + pages.length + ')…';
+      }, signal);
+      const url = URL.createObjectURL(pdf);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename + '-' + design.id + '.pdf';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      status.textContent = 'קובץ ה‑PDF הוכן להורדה.';
+    } catch {
+      if (!signal.aborted) {
+        status.classList.add('form-error');
+        status.textContent = 'לא הצלחנו להפיק את הקובץ. אפשר לנסות שוב.';
+      }
+    } finally {
+      operation = null;
+      fieldset.disabled = download.disabled = false;
+    }
+  });
+  selectDesign(design);
+}
+
+$('print').addEventListener('click', openPdfExport);
 addEventListener('beforeprint', preparePrint);
 addEventListener('afterprint', () => { $('print-area').replaceChildren(); });
 

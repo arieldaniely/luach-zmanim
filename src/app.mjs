@@ -476,17 +476,20 @@ function printHeader(page, methodsLabel, index, total) {
 }
 function preparePrint() {
   const isGrid = state.layout === 'grid';
-  $('print-page').textContent = '@page { size: A4 ' + (isGrid || state.times.length > 6 || state.methods.length > 1 ? 'landscape' : 'portrait') + '; margin: 9mm; }';
+  const landscape = isGrid || state.times.length > 6 || state.methods.length > 1;
+  const sheetStart = '<section class="print-sheet print-' + state.layout + '" data-theme="' + state.theme + '">';
+  $('print-page').textContent = '@page { size: A4 ' + (landscape ? 'landscape' : 'portrait') + '; margin: 9mm; }';
   $('print-area').innerHTML = pages.map(page => {
     const days = daysOf(page);
     const footer = '<footer class="print-note">' + disclaimer + '</footer>';
     if (isGrid) {
-      const groups = state.methods.flatMap(method => chunks(state.times, 4).map(ids => ({ method, ids })));
-      return groups.map(({ method, ids }, index) => '<section class="print-sheet" data-theme="' + state.theme + '">' +
+      const groups = state.methods.flatMap(method => chunks(state.times, state.seconds ? 4 : 6).map(ids => ({ method, ids })));
+      return groups.map(({ method, ids }, index) => sheetStart +
         printHeader(page, methodMap.get(method).name, index, groups.length) + grid(days, ids, method) + footer + '</section>').join('');
     }
-    const groups = chunks(state.times.flatMap(id => state.methods.map(method => ({ id, method }))), state.seconds ? 8 : 9);
-    return groups.map((columns, index) => '<section class="print-sheet" data-theme="' + state.theme + '">' +
+    const columnsPerPage = landscape ? (state.seconds ? 12 : 13) : 6;
+    const groups = chunks(state.times.flatMap(id => state.methods.map(method => ({ id, method }))), columnsPerPage);
+    return groups.map((columns, index) => sheetStart +
       printHeader(page, [...new Set(columns.map(({ method }) => methodMap.get(method).name))].join(' · '), index, groups.length) +
       table(days, state.times, columns) + footer + '</section>').join('');
   }).join('');

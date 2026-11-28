@@ -246,11 +246,13 @@ legend { font-size: 13px; font-weight: 700; margin: 5px 0 6px; padding: 0; }
   .day-table tr, .grid-day { break-inside: avoid; }
   .day-table thead th { padding: 1mm .6mm; font-size: 7pt; min-width: 0; height: auto; }
   .day-table td, .day-table tbody th { padding: .35mm .5mm; }
-  .day-table .date-col { position: static; width: 25mm; min-width: 0; padding-inline-start: .7mm; font-size: 7pt; line-height: 1; }
+  .day-table .date-col { position: static; width: 31mm; min-width: 0; padding-inline-start: .7mm; font-size: 7pt; line-height: 1; }
   .day-table th small { font-size: 6pt; margin: 0; }
   .day-table .date-col small { display: inline; margin-inline-start: 1.2mm; }
   .day-table .event { font-size: 5.5pt; margin: .2mm 0 0; }
   .after-dark { font-size: 5.5pt; display: inline; }
+  .print-fortnight .day-table tbody tr { height: 8mm; }
+  .print-week .day-table tbody tr { height: 11mm; }
   .day-grid { min-width: 0; gap: .25mm; }
   .grid-head { padding: 1mm; font-size: 7.5pt; }
   .grid-day { padding: 1mm; }

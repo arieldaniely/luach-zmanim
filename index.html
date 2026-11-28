@@ -7,8 +7,8 @@
   <meta name="description" content="זמני היום בהלכה, לוח עברי ולועזי מותאם לעיר, השוואת שיטות והדפסה.">
   <title>אופק | לוח זמני היום</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./src/app.mjs"></script>
+  <link rel="stylesheet" href="./style.css?v=2">
+  <script type="module" src="./src/app.mjs?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#calendar">דילוג ללוח</a>
@@ -48,6 +48,13 @@
               <ul id="cities" role="listbox" aria-label="ערים" hidden></ul>
             </div>
             <div class="setting-meta"><span id="city-meta"></span><button type="button" id="custom-open" class="text-button">מיקום מותאם</button></div>
+            <div id="candle-setting">
+              <label for="candle-select">הדלקת נרות לפני השקיעה</label>
+              <select id="candle-select"></select>
+              <label id="candle-custom-label" for="candle-custom" hidden>דקות לפני השקיעה
+                <input id="candle-custom" type="number" min="0" max="120" step="1" inputmode="numeric">
+              </label>
+            </div>
           </div>
           <div class="setting">
             <label for="year"><span data-icon="calendar"></span> שנה וחודשים</label>
@@ -65,17 +72,26 @@
             <div class="label"><span data-icon="layers"></span> תוכן הלוח</div>
             <button type="button" class="button selection" id="choose-methods"><span>שיטות חישוב</span><span class="pill" id="method-count"></span><span data-icon="left"></span></button>
             <button type="button" class="button selection" id="choose-times"><span>זמנים להצגה</span><span class="pill" id="time-count"></span><span data-icon="left"></span></button>
+            <button type="button" class="button selection" id="choose-observances"><span>פרשות, מועדים ולימוד</span><span class="pill" id="observance-count"></span><span data-icon="left"></span></button>
           </div>
           <div class="setting compact format">
             <label for="layout"><span data-icon="layout"></span> פריסה ועיצוב</label>
             <select id="layout">
-              <option value="month">חודש בעמוד · טבלה</option>
-              <option value="grid">חודש בעמוד · לוח קיר</option>
-              <option value="fortnight">שבועיים בעמוד · טבלה</option>
-              <option value="week">שבוע בעמוד · טבלה</option>
+              <optgroup label="לוחות מעוצבים">
+                <option value="spread">לוח מודפס · שבועיים בשני טורים</option>
+                <option value="cards">כרטיסי ימים · שבוע בעמוד</option>
+                <option value="desk">לוח שולחני · שבוע לרוחב</option>
+                <option value="grid">לוח קיר · חודש בעמוד</option>
+              </optgroup>
+              <optgroup label="טבלאות">
+                <option value="month">חודש בעמוד · טבלה</option>
+                <option value="fortnight">שבועיים בעמוד · טבלה</option>
+                <option value="week">שבוע בעמוד · טבלה</option>
+              </optgroup>
             </select>
             <select id="theme" aria-label="ערכת עיצוב">
               <option value="sage">מרווה · ירוק</option><option value="ink">דיו · כחול</option><option value="paper">נייר · שחור לבן</option>
+              <option value="sand">אבן · זהב כהה</option><option value="plum">שזיף · סגול</option>
             </select>
             <label class="checkbox"><input id="seconds" type="checkbox"> הצגת שניות חישוביות</label>
           </div>
@@ -96,6 +112,8 @@
           </div>
         </div>
         <div class="active-methods" id="active-methods"></div>
+        <p class="data-status" id="observance-status" role="status" hidden></p>
+        <button type="button" id="observance-retry" class="text-button" hidden>טעינה מחדש של נתוני הלוח</button>
         <div class="sheet" id="sheet">
           <div class="sheet-bar">
             <div class="page-identity">
@@ -111,6 +129,7 @@
           <div id="calendar-body"></div>
         </div>
         <p class="notice"><span data-icon="info"></span> <span id="notice-text"></span></p>
+        <p class="data-credit" id="observance-credit" hidden>נתוני פרשות, מועדים ולימוד באדיבות <a href="https://www.hebcal.com/home/developer-apis">Hebcal.com</a>, ברישיון <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. התצוגה מותאמת באופק.</p>
       </section>
     </div>
   </main>

@@ -93,6 +93,8 @@ input:not([type=checkbox]), select {
 .city-field li { font-size: 13px; padding: 8px; border-radius: 6px; cursor: pointer; }
 .city-field li small { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; }
 .city-field li:hover, .city-field li[aria-selected=true] { background: var(--soft); }
+#candle-setting { margin-top: 9px; }
+#candle-setting label { display: grid; gap: 4px; margin-block: 5px 4px; color: var(--muted); font-size: 11px; font-weight: 650; }
 .split { display: grid; grid-template-columns: 6fr 4fr; gap: 7px; }
 .range { margin-top: 8px; grid-template-columns: 1fr 1fr; }
 .range label, .custom-fields label:not(.checkbox) { display: grid; gap: 4px; color: var(--muted); font-weight: 600; font-size: 11px; }
@@ -135,6 +137,14 @@ input[type=checkbox] { width: 15px; height: 15px; margin: 0; accent-color: var(-
   --sheet-ink: #202020; --sheet-mute: #555; --sheet-line: #ddd; --sheet-head: #eee;
   --sheet-back: #fff; --sheet-holiday: #f5f5f5; --sheet-today: #eaeaea;
 }
+[data-theme=sand] {
+  --sheet-ink: #422d16; --sheet-mute: #69523a; --sheet-line: #e8dcc8; --sheet-head: #f2e8d4;
+  --sheet-back: #fffdf8; --sheet-holiday: #f6eedc; --sheet-today: #f1e0b8;
+}
+[data-theme=plum] {
+  --sheet-ink: #44283e; --sheet-mute: #664e65; --sheet-line: #ebdeea; --sheet-head: #f3e8f0;
+  --sheet-back: #fffcff; --sheet-holiday: #f7eff7; --sheet-today: #efdef0;
+}
 .sheet-bar { padding: 14px 17px; }
 .page-identity { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .page-identity h3 { margin: 0; font-size: 18px; letter-spacing: -.015em; }
@@ -159,6 +169,13 @@ input[type=checkbox] { width: 15px; height: 15px; margin: 0; accent-color: var(-
 button.day-open:hover { text-decoration: underline; }
 .event { display: inline-block; font-size: 9px; margin-block-start: 3px; line-height: 1.15; font-weight: 700; color: var(--sheet-mute); }
 .day-table .event { margin-inline-start: 5px; }
+.day-table .event + .event { margin-inline-start: 5px; }
+.study-col { min-width: 106px !important; color: var(--sheet-mute); font-size: 11px; }
+.study-lines { display: grid; gap: 2px; color: var(--sheet-mute); font-size: 10px; line-height: 1.25; }
+.study-lines:empty { display: none; }
+.study-lines strong { color: var(--sheet-ink); }
+.grid-day .study-lines { border-top: 1px solid var(--sheet-line); margin-top: 5px; padding-top: 4px; }
+.grid-day .event + .event { margin-inline-start: 5px; }
 .clock { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .compare { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .compare > div { display: inline-flex; align-items: center; gap: 4px; }
@@ -174,6 +191,42 @@ button.day-open:hover { text-decoration: underline; }
 .grid-day dl { display: grid; gap: 4px; margin-top: 5px; }
 .grid-day dl > div { display: flex; gap: 4px; align-items: start; justify-content: space-between; font-size: 10px; }
 .grid-day dt { color: var(--sheet-mute); }
+.card-calendar { display: grid; gap: 10px; padding: 0 13px 14px; }
+.card-spread { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.week-panel { background: var(--sheet-back); border: 1px solid var(--sheet-line); border-radius: 12px; overflow: hidden; }
+.week-panel h4 { margin: 0; padding: 7px 11px; background: var(--sheet-ink); color: var(--sheet-back); font-size: 13px; text-align: start; }
+.day-card { color: var(--sheet-ink); min-width: 0; }
+.card-date { display: flex; gap: 5px; align-items: baseline; width: 100%; line-height: 1.2; padding: 7px 9px; }
+.card-date bdi, .card-weekday { color: var(--sheet-mute); font-size: 10px; font-weight: 600; }
+.card-date strong { font-size: 15px; }
+.card-date bdi { margin-inline-start: auto; }
+.card-body { padding: 7px 9px; min-width: 0; }
+.card-body dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.card-body dt { color: var(--sheet-mute); font-size: 10px; font-weight: 600; }
+.card-body dd { margin: 2px 0 0; font-size: 13px; font-weight: 700; }
+.card-body .compare { align-items: flex-start; }
+.card-events { margin: 0 0 4px; display: flex; gap: 4px 7px; flex-wrap: wrap; }
+.card-events .event { margin-top: 0; color: var(--sheet-ink); }
+.card-body .study-lines { margin-top: 5px; }
+.card-spread .day-card { display: grid; grid-template-columns: minmax(64px, 22%) minmax(0, 1fr); min-height: 82px; }
+.card-spread .day-card + .day-card { border-block-start: 1px solid var(--sheet-line); }
+.card-spread .card-date { display: grid; justify-content: start; align-content: center; align-items: start; background: var(--sheet-head); gap: 3px; border-inline-end: 1px solid var(--sheet-line); }
+.card-spread .card-date bdi { margin: 0; }
+.card-spread .sacred .card-date, .card-desk .sacred .card-date { background: var(--sheet-today); }
+.card-spread .sacred .card-body, .card-cards .sacred { background: var(--sheet-holiday); }
+.card-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.card-cards .day-card { border: 1px solid var(--sheet-line); border-radius: 11px; border-block-start: 3px solid var(--sheet-ink); overflow: hidden; }
+.card-cards .day-card:nth-child(7) { grid-column: 1 / -1; }
+.card-cards .card-date { border-block-end: 1px solid var(--sheet-line); }
+.card-desk { grid-template-columns: repeat(7, minmax(93px, 1fr)); gap: 1px; padding: 0; background: var(--sheet-line); overflow-x: auto; }
+.card-desk .day-card { background: var(--sheet-back); }
+.card-desk .card-date { display: grid; align-content: start; gap: 6px; background: var(--sheet-head); padding: 10px 6px; min-height: 72px; }
+.card-desk .card-date bdi { margin: 0; }
+.card-desk .card-body { padding: 8px 6px; }
+.card-desk .card-body dl { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.card-desk .card-body dl > div { padding: 0 0 4px; border-bottom: 1px solid var(--sheet-line); }
+.data-status, .data-credit { margin: 7px 2px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+#observance-retry { margin: 0 2px 6px; }
 .notice { color: var(--muted); font-size: 11px; line-height: 1.5; display: flex; gap: 6px; align-items: start; margin: 12px 3px 4px; }
 .notice > [data-icon] { margin-block-start: 2px; }
 .footer { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); border-block-start: 1px solid var(--line); padding: 13px 0 22px; margin-top: 25px; font-size: 11px; }
@@ -203,6 +256,7 @@ legend { font-size: 13px; font-weight: 700; margin: 5px 0 6px; padding: 0; }
   .shell, .top-inner { width: calc(100% - 42px); }
   .workspace { grid-template-columns: 248px minmax(0, 1fr); gap: 15px; }
   .horizon { left: 0; transform: scale(.9); transform-origin: left bottom; }
+  .card-spread { gap: 8px; }
 }
 @media (max-width: 760px) {
   .shell, .top-inner { width: calc(100% - 28px); }
@@ -219,6 +273,7 @@ legend { font-size: 13px; font-weight: 700; margin: 5px 0 6px; padding: 0; }
   .exports { gap: 4px; }
   .exports .button { padding-inline: 7px; font-size: 12px; }
   .calendar { scroll-margin-top: 10px; }
+  .card-spread, .card-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 420px) {
   .top-actions { gap: 3px; }
@@ -229,6 +284,9 @@ legend { font-size: 13px; font-weight: 700; margin: 5px 0 6px; padding: 0; }
   .setting-meta { flex-wrap: wrap; gap: 1px 5px; }
   .page-icon { display: none; }
   .choice-grid, .custom-fields { grid-template-columns: 1fr; }
+  .card-spread { grid-template-columns: minmax(0, 1fr); }
+  .card-cards .card-date { flex-wrap: wrap; }
+  .card-cards .card-body dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media print {
   :root, body { color: #151515; background: white; }
@@ -240,6 +298,7 @@ legend { font-size: 13px; font-weight: 700; margin: 5px 0 6px; padding: 0; }
   .print-header h2 { font-size: 15pt; margin: 0; }
   .print-header p { font-size: 7pt; margin: 1mm 0; }
   .print-note { font-size: 6.8pt; margin: 2mm 0 0; color: var(--sheet-mute); }
+  .print-location { max-width: 55%; text-align: end; }
   .table-scroller, .grid-scroller { overflow: visible; border-radius: 0; }
   .day-table { width: 100%; table-layout: fixed; font-size: 8pt; }
   .day-table thead { display: table-header-group; }
@@ -248,6 +307,7 @@ legend { font-size: 13px; font-weight: 700; margin: 5px 0 6px; padding: 0; }
   .day-table td, .day-table tbody th { padding: .35mm .5mm; }
   .day-table .date-col { position: static; width: 31mm; min-width: 0; padding-inline-start: .7mm; font-size: 7pt; line-height: 1; }
   .day-table th small { font-size: 6pt; margin: 0; }
+  .day-table .study-col { min-width: 0 !important; font-size: 6.5pt; }
   .day-table .date-col small { display: inline; margin-inline-start: 1.2mm; }
   .day-table .event { font-size: 5.5pt; margin: .2mm 0 0; }
   .after-dark { font-size: 5.5pt; display: inline; }
@@ -261,4 +321,41 @@ legend { font-size: 13px; font-weight: 700; margin: 5px 0 6px; padding: 0; }
   .grid-day .event { font-size: 6pt; min-height: 0; }
   .grid-day dl { gap: .4mm; margin-top: .7mm; }
   .grid-day dl > div { font-size: 7pt; }
+  .grid-day .study-lines { font-size: 6.2pt; padding-top: .5mm; margin-top: .5mm; }
+  .print-spread .print-header, .print-cards .print-header, .print-desk .print-header {
+    padding: 1mm 0 2mm; border-top: 1.4mm solid var(--sheet-ink); border-bottom: .35mm solid var(--sheet-ink);
+    min-height: 14mm;
+  }
+  .print-spread .print-header h2, .print-cards .print-header h2, .print-desk .print-header h2 {
+    font-family: "Times New Roman", "David", serif; font-size: 19pt;
+  }
+  .card-calendar { padding: 0; gap: 2.5mm; }
+  .card-spread { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4mm; }
+  .week-panel { border-radius: 1.7mm; }
+  .week-panel h4 { padding: 1.15mm 2mm; font-size: 8pt; }
+  .day-card { break-inside: avoid; }
+  .card-spread .day-card { grid-template-columns: 21mm minmax(0, 1fr); min-height: 18.5mm; }
+  .card-date { padding: 1.2mm 1.7mm; gap: 1mm; }
+  .card-spread .card-date { gap: .8mm; }
+  .card-date strong { font-size: 9pt; }
+  .card-date bdi, .card-weekday { font-size: 7pt; }
+  .card-body { padding: 1.1mm 1.5mm; }
+  .card-spread .card-body dl { grid-template-columns: repeat(var(--spread-columns), minmax(0, 1fr)); gap: .55mm 1mm; }
+  .card-body dt { font-size: 6.2pt; }
+  .card-body dd { font-size: 8pt; margin-top: .25mm; }
+  .card-events { margin-bottom: .5mm; gap: .7mm 1.7mm; }
+  .card-events .event { font-size: 6.5pt; }
+  .card-body .study-lines { font-size: 6.5pt; margin-top: .6mm; }
+  .card-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .card-cards .day-card { min-height: 43mm; border-radius: 1.5mm; border-block-start-width: .8mm; }
+  .card-cards .day-card:nth-child(7) { min-height: 27mm; }
+  .card-cards .day-card:nth-child(7) dl { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .card-cards .card-body dl { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5mm; }
+  .card-cards .card-date strong { font-size: 11pt; }
+  .card-desk { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3mm; overflow: visible; }
+  .card-desk .card-date { min-height: 24mm; padding: 2mm 1.5mm; gap: 1.5mm; }
+  .card-desk .card-date strong { font-size: 11pt; }
+  .card-desk .card-body { padding: 1.7mm 1.5mm; }
+  .card-desk .card-body dl { gap: 1.1mm; }
+  .card-desk .card-body dl > div { padding-bottom: .65mm; }
 }

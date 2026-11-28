@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calendarDay, dayNumber, hebrewDate, isoDate, yearMonths } from '../src/calendar.mjs';
-import { locations } from '../src/locations.mjs';
+import { candleChoices, locations } from '../src/locations.mjs';
 import { calculateDay, methods } from '../src/methods.mjs';
 import { dateInZone, formatTime, MINUTE, solarDay } from '../src/solar.mjs';
 
@@ -34,9 +34,8 @@ test('Shabbat and consecutive festival transitions distinguish the evening light
   assert.equal(date('2026-09-20').kippurTomorrow, true);
 });
 
-test('The November Jerusalem Itim LaBina sample agrees within one minute', () => {
-  const result = timesOn('2026-11-21', 'jerusalem', 'itim');
-  // The official synagogue demo for 11 Kislev 5787 shows these local times.
+test('The local 19.75-degree profile agrees with the Jerusalem sample within one minute', () => {
+  const result = timesOn('2026-11-21', 'jerusalem', 'mga-angle-local');
   for (const [key, hhmm] of Object.entries({
     dawn: '04:38', shema: '08:01', noon: '11:24', night: '17:05', havdalah: '17:15', rt: '17:52',
   })) {
@@ -45,9 +44,9 @@ test('The November Jerusalem Itim LaBina sample agrees within one minute', () =>
   }
 });
 
-test('Ohr HaChaim seasonal times follow the upstream formula in winter and summer', () => {
+test('The strict seasonal profile calculates the right fractions in winter and summer', () => {
   for (const iso of ['2026-01-15', '2026-06-21', '2026-12-21']) {
-    const result = timesOn(iso, 'bnei-brak', 'ohr');
+    const result = timesOn(iso, 'bnei-brak', 'seasonal-strict');
     const hour = (result.set - result.rise) / 12;
     close(result.dawn, result.rise - 1.2 * hour, .001);
     close(result.tallit, result.rise - 1.1 * hour, .001);
@@ -75,18 +74,29 @@ test('Rav Mordechai Eliyahu Jerusalem uses the calendar’s seasonal and fixed-m
   }
 });
 
-test('The historical Itim calculation uses apparent-horizon angles and fixed-minute MGA', () => {
+test('Local candle offsets can be overridden and do not change after-dark lighting', () => {
+  const city = location('jerusalem');
+  assert.equal(city.candles, 40);
+  assert.deepEqual(candleChoices(location('tel-aviv')).local, [25, 30]);
+  const earlierFriday = date('2026-11-27');
+  const afterDark = date('2026-09-12');
+  const getCandles = (day, candleOverride) => calculateDay(day, { ...city, candleOverride }, ['eliyahu']).eliyahu.candles;
+  close(getCandles(earlierFriday, 20) - getCandles(earlierFriday), 20 * MINUTE, .001);
+  assert.equal(getCandles(afterDark, 20), getCandles(afterDark));
+});
+
+test('The refraction profile uses apparent-horizon angles and fixed-minute MGA', () => {
   const city = location('jerusalem');
   const iso = '2026-06-21';
   const sun = solarDay(iso, city);
-  const result = timesOn(iso, city.id, 'itim-legacy');
+  const result = timesOn(iso, city.id, 'mga-fixed-apparent');
   assert.equal(result.dawn90, sun.apparentAm(18.9712));
   assert.equal(result.dawn, sun.apparentAm(15.2193));
   assert.equal(result.night, sun.apparentPm(3.8217));
   close(result.shema, result.rise + (result.set - result.rise) / 4 - 36 * MINUTE, .001);
 });
 
-test('Independent historical reconstruction tracks the historical reference in three cities', () => {
+test('The refraction approximation tracks the ray-tracing reference in three cities', () => {
   // Expected UTC times from the SPA/ray-tracing reference, not from this implementation.
   const fields = ['dawn90', 'dawn', 'rise', 'shema', 'noon', 'set', 'night', 'rt'];
   const samples = [
@@ -95,7 +105,7 @@ test('Independent historical reconstruction tracks the historical reference in t
     ['safed', '2031-03-15', ['02:18:22', '02:36:28', '03:49:09', '06:12:12', '09:46:59', '15:45:20', '16:03:34', '16:58:08']],
   ];
   for (const [city, iso, expected] of samples) {
-    const result = timesOn(iso, city, 'itim-legacy');
+    const result = timesOn(iso, city, 'mga-fixed-apparent');
     fields.forEach((key, index) => close(result[key], Date.parse(iso + 'T' + expected[index] + 'Z')));
   }
 });

@@ -92,6 +92,18 @@ export const locations = [
     ({ id, name, lat, lon, elevation, tz, candles, aliases, israel: false, walled: false })),
 ];
 
+const localCandleAlternatives = new Map([
+  ['jerusalem', [20, 30]], ['tel-aviv', [25, 30]], ['bnei-brak', [18, 20]],
+  ['beit-shemesh', [20, 30]], ['haifa', [20]], ['zichron', [20]],
+  ['petah-tikva', [22, 30]], ['london', [18]], ['manchester', [18]],
+]);
+
+export function candleChoices(location) {
+  const regional = location.israel ? [18, 20, 22, 25, 30, 40] : [15, 18, 20, 30];
+  const local = (localCandleAlternatives.get(location.id) ?? []).filter(minutes => minutes !== location.candles);
+  return { local, regional: regional.filter(minutes => minutes !== location.candles && !local.includes(minutes)) };
+}
+
 export function validateLocation(input) {
   if (!input || ['lat', 'lon', 'elevation', 'candles'].some(key =>
     input[key] == null || String(input[key]).trim() === '' || !Number.isFinite(Number(input[key])))) return null;

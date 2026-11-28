@@ -88,9 +88,10 @@ method('ohr', 'אור החיים', 'שחזור לפי KosherKotlin', 'עלות �
     };
   });
 
-method('eliyahu', 'הרב מרדכי אליהו', 'מאמר מרדכי · שחזור', 'עלות השחר לפי מנהג ירושלים המתואר בשיעור הרב, שמינית מהיום המישורי. שעות זמניות מעלות עד 20 דקות אחרי השקיעה לפי מאמר מרדכי (שבת א׳, כ״ה, מ״ז). יישום חשבון זה לזמני קריאת שמע, תפילה ומנחה. משיכיר בירושלים שעה לפני הנץ וצאת שבת 40 דקות כל השנה (הקצה המאוחר של הטווח שפורסם). לזמנים אלו בערים אחרות דרושה הגדרה מקומית.', [
+method('eliyahu', 'הרב מרדכי אליהו', 'מאמר מרדכי · שחזור', 'עלות השחר לפי מנהג ירושלים המתואר בשיעור הרב, שמינית מהיום המישורי. שעות זמניות מעלות עד 20 דקות אחרי השקיעה. מנחה גדולה חצי שעה זמנית אחרי חצות השמש. פלג שעה ורבע זמנית לפני צאת הכוכבים. משיכיר בירושלים שעה לפני הנץ וצאת שבת 40 דקות כל השנה (הקצה המאוחר של הטווח שפורסם). לזמנים אלו בערים אחרות דרושה הגדרה מקומית.', [
   ['https://harav.org/torat-harav/smeared-various-sabbath-72/', 'שיעור הרב על עלות השחר'],
   ['https://harav.org/books/mahamar_mordechay_shabat_1_25/', 'מאמר מרדכי, פרק כ״ה'],
+  ['https://harav.org/books/yemot_hachol_25/', 'מאמר מרדכי לימות החול, תפילת מנחה'],
   ['https://harav.org/books/mahamar_mordechay_shabat_41/', 'מאמר מרדכי, צאת השבת'],
 ], (sun, day, location) => {
   const dawn = at(sun.rise, -length(sun.rise, sun.set) / 8);
@@ -98,6 +99,7 @@ method('eliyahu', 'הרב מרדכי אליהו', 'מאמר מרדכי · שחז
   return {
     rise: sun.rise, set: sun.set, dawn, night, rt: fixed(sun.set, 72),
     morningStart: dawn, morningEnd: night, afternoonStart: dawn, afternoonEnd: night,
+    mincha: at(sun.noon, hour(dawn, night) / 2),
     tallit: location.id === 'jerusalem' ? fixed(sun.rise, -60) : null,
     havdalah: location.id === 'jerusalem' ? fixed(sun.set, 40) : null, fast: night,
   };

@@ -57,6 +57,13 @@ test('Ohr HaChaim seasonal times follow the upstream formula in winter and summe
   }
 });
 
+test('Rav Mordechai Eliyahu uses solar noon for mincha gedola and nightfall for plag', () => {
+  const result = timesOn('2026-11-28', 'jerusalem', 'eliyahu');
+  const hour = (result.night - result.dawn) / 12;
+  close(result.mincha, result.noon + hour / 2, .001);
+  close(result.plag, result.night - 1.25 * hour, .001);
+});
+
 test('The historical Itim calculation uses apparent-horizon angles and fixed-minute MGA', () => {
   const city = location('jerusalem');
   const iso = '2026-06-21';
@@ -66,6 +73,20 @@ test('The historical Itim calculation uses apparent-horizon angles and fixed-min
   assert.equal(result.dawn, sun.apparentAm(15.2193));
   assert.equal(result.night, sun.apparentPm(3.8217));
   close(result.shema, result.rise + (result.set - result.rise) / 4 - 36 * MINUTE, .001);
+});
+
+test('Independent historical reconstruction tracks the historical reference in three cities', () => {
+  // Expected UTC times from the SPA/ray-tracing reference, not from this implementation.
+  const fields = ['dawn90', 'dawn', 'rise', 'shema', 'noon', 'set', 'night', 'rt'];
+  const samples = [
+    ['jerusalem', '2026-11-21', ['02:38:59', '02:57:06', '04:12:41', '06:12:43', '09:24:53', '14:36:50', '14:56:13', '15:52:25']],
+    ['bnei-brak', '2026-06-21', ['00:42:29', '01:07:11', '02:35:04', '05:32:46', '09:42:27', '16:49:51', '17:10:41', '18:17:44']],
+    ['safed', '2031-03-15', ['02:18:22', '02:36:28', '03:49:09', '06:12:12', '09:46:59', '15:45:20', '16:03:34', '16:58:08']],
+  ];
+  for (const [city, iso, expected] of samples) {
+    const result = timesOn(iso, city, 'itim-legacy');
+    fields.forEach((key, index) => close(result[key], Date.parse(iso + 'T' + expected[index] + 'Z')));
+  }
 });
 
 test('Timezone conversion handles daylight saving and the date line', () => {

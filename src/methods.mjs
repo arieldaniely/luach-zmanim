@@ -1,4 +1,5 @@
 import { solarDay, MINUTE } from './solar.mjs';
+import { eliyahuJerusalem } from './eliyahu-jerusalem.mjs';
 
 const kosher = 'https://kosherjava.com/zmanim/docs/api/com/kosherjava/zmanim/ComprehensiveZmanimCalendar.html';
 const sky = 'https://skyview2020.co.il/פירוט-שיטות-זמנים/';
@@ -20,10 +21,10 @@ function makeDay(sun, day, location, options) {
     mincha = hours(afternoonStart, afternoonEnd, 6.5),
   } = options;
   return {
-    dawn, dawn90: options.dawn90 ?? sun.am(19.75), tallit, rise, noon: sun.noon, set, night, rt,
+    dawn, dawn90: options.dawn90 ?? sun.am(19.75), tallit, rise, noon: options.noon ?? sun.noon, set, night, rt,
     shema: hours(morningStart, morningEnd, 3), tefila,
-    graShema: hours(rise, set, 3), graTefila: hours(rise, set, 4),
-    mincha, minchaSmall: hours(afternoonStart, afternoonEnd, 9.5), plag,
+    graShema: options.graShema ?? hours(rise, set, 3), graTefila: options.graTefila ?? hours(rise, set, 4),
+    mincha, minchaSmall: options.minchaSmall ?? hours(afternoonStart, afternoonEnd, 9.5), plag,
     musaf: hours(rise, set, 7),
     midnight: sun.nextNoon !== null && sun.noon !== null ? (sun.noon + sun.nextNoon) / 2 : null,
     candles: day.candles ? fixed(candleBase, -candleMinutes) : day.candlesAfterDark ? havdalah ?? null : null,
@@ -88,20 +89,21 @@ method('ohr', 'אור החיים', 'שחזור לפי KosherKotlin', 'עלות �
     };
   });
 
-method('eliyahu', 'הרב מרדכי אליהו', 'מאמר מרדכי · שחזור', 'עלות השחר לפי מנהג ירושלים המתואר בשיעור הרב, שמינית מהיום המישורי. שעות זמניות מעלות עד 20 דקות אחרי השקיעה. מנחה גדולה חצי שעה זמנית אחרי חצות השמש. פלג שעה ורבע זמנית לפני צאת הכוכבים. משיכיר בירושלים שעה לפני הנץ וצאת שבת 40 דקות כל השנה (הקצה המאוחר של הטווח שפורסם). לזמנים אלו בערים אחרות דרושה הגדרה מקומית.', [
+method('eliyahu', 'הרב מרדכי אליהו', 'מאמר מרדכי · שחזור', 'לירושלים חל שחזור לפי כללי מעשה ניסים ולוח תשפ״ג, עם תיקון עונתי לאופק המודפס. עלות השחר בקירוב שמינית היום לפני הנץ, טלית ותפילין 60–75 דקות לפניו, צאת בחול 25–28 דקות אחרי השקיעה, מנחה גדולה 30 דקות קבועות אחרי חצות, והדלקת נרות 40 דקות לפני השקיעה. הכיול נבדק מול מהדורת תשפ״ג בירושלים ומקצת ערכי הדפוס חורגים ממנו. בערים אחרות מוצג החשבון הכללי לפי מאמר מרדכי, עם צאת אחרי 20 דקות ומנחה גדולה חצי שעה זמנית אחרי חצות.', [
   ['https://harav.org/torat-harav/smeared-various-sabbath-72/', 'שיעור הרב על עלות השחר'],
   ['https://harav.org/books/mahamar_mordechay_shabat_1_25/', 'מאמר מרדכי, פרק כ״ה'],
   ['https://harav.org/books/yemot_hachol_25/', 'מאמר מרדכי לימות החול, תפילת מנחה'],
   ['https://harav.org/books/mahamar_mordechay_shabat_41/', 'מאמר מרדכי, צאת השבת'],
+  ['https://zman.info/mekorot.php', 'כללי מעשה ניסים, מאת הרב ניסים כצ׳ורי'],
 ], (sun, day, location) => {
+  if (location.id === 'jerusalem') return eliyahuJerusalem(sun, day);
   const dawn = at(sun.rise, -length(sun.rise, sun.set) / 8);
   const night = fixed(sun.set, 20);
   return {
     rise: sun.rise, set: sun.set, dawn, night, rt: fixed(sun.set, 72),
     morningStart: dawn, morningEnd: night, afternoonStart: dawn, afternoonEnd: night,
     mincha: at(sun.noon, hour(dawn, night) / 2),
-    tallit: location.id === 'jerusalem' ? fixed(sun.rise, -60) : null,
-    havdalah: location.id === 'jerusalem' ? fixed(sun.set, 40) : null, fast: night,
+    tallit: null, havdalah: null, fast: night,
   };
 });
 

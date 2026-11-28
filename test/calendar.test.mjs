@@ -57,11 +57,22 @@ test('Ohr HaChaim seasonal times follow the upstream formula in winter and summe
   }
 });
 
-test('Rav Mordechai Eliyahu uses solar noon for mincha gedola and nightfall for plag', () => {
-  const result = timesOn('2026-11-28', 'jerusalem', 'eliyahu');
+test('Rav Mordechai Eliyahu applies the general mincha and plag rules outside Jerusalem', () => {
+  const result = timesOn('2026-11-28', 'haifa', 'eliyahu');
   const hour = (result.night - result.dawn) / 12;
   close(result.mincha, result.noon + hour / 2, .001);
   close(result.plag, result.night - 1.25 * hour, .001);
+});
+
+test('Rav Mordechai Eliyahu Jerusalem uses the calendar’s seasonal and fixed-minute rules', () => {
+  const winter = timesOn('2023-01-07', 'jerusalem', 'eliyahu');
+  const summer = timesOn('2023-06-24', 'jerusalem', 'eliyahu');
+  for (const [result, tallit, nightfall] of [[winter, 60, 25], [summer, 75, 28]]) {
+    close(result.rise - result.tallit, tallit * MINUTE, .001);
+    close(result.mincha - result.noon, 30 * MINUTE, .001);
+    close(result.night - result.set, nightfall * MINUTE, .001);
+    close(result.rt - result.set, 72 * MINUTE, .001);
+  }
 });
 
 test('The historical Itim calculation uses apparent-horizon angles and fixed-minute MGA', () => {

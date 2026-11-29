@@ -57,7 +57,8 @@ svg { width: 1.08em; height: 1.08em; display: block; }
 .daily-header h1 { font: 700 clamp(36px, 5vw, 62px)/1.08 "Ofek Serif", "Times New Roman", serif; margin: 0; }
 #daily-meta { margin: 6px 0 0; color: #dce8f7; font-size: 14px; }
 .daily-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.daily-nav #daily-date { width: 132px; min-height: 38px; background: #f5f8ff; }
+.date-trigger { min-height: 38px; background: #f5f8ff; color: var(--brand); }
+.date-trigger:hover { background: #dce9f9; }
 .daily-nav .icon-button { min-height: 38px; color: var(--ink); }
 .daily-today { border-color: #95aec7; color: #fff; }
 .daily-today:hover:not(:disabled) { background: #265279; }
@@ -72,6 +73,11 @@ svg { width: 1.08em; height: 1.08em; display: block; }
 #daily-slots[data-seconds=true] .clock { font-size: clamp(17px, 2.2vw, 32px); }
 #daily-slots .after-dark { display: block; }
 .daily-footer { border-block-start: 1px solid var(--line); margin-block-start: 12px; padding-block-start: 12px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; }
+.daily-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.zman-inspect { border: 0; padding: 0; color: inherit; background: transparent; text-align: start; border-radius: 3px; }
+.zman-inspect:hover .clock, .zman-inspect:focus-visible .clock { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+#daily-slots .zman-inspect .clock { text-decoration: underline dotted #718ea9; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+#daily-slots .zman-inspect:hover .clock { text-decoration-style: solid; }
 .daily-context { background: #f4f7fb; border-inline-start: 1px solid var(--line); padding: 18px 20px; }
 .daily-context h2 { margin: 0 0 8px; font-size: 17px; }
 .daily-context dl, .daily-context p { margin: 0; font-size: 13px; color: var(--muted); }
@@ -84,7 +90,10 @@ svg { width: 1.08em; height: 1.08em; display: block; }
 .detail-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
 .detail-title h3 { margin-block-end: 0; }
 .detail-group { margin-block: 7px; border: 1px solid var(--line); border-radius: 9px; overflow: clip; }
-.detail-group summary { background: var(--soft); padding: 9px 13px; cursor: pointer; font-weight: 700; }
+.detail-group summary { display: flex; align-items: center; justify-content: space-between; background: var(--soft); padding: 9px 13px; cursor: pointer; font-weight: 700; list-style: none; }
+.detail-group summary::-webkit-details-marker { display: none; }
+.detail-group summary::after { content: ''; width: 8px; height: 8px; border: solid var(--brand); border-width: 0 0 2px 2px; transform: rotate(45deg); margin-inline-end: 3px; }
+.detail-group[open] summary::after { transform: rotate(-45deg); }
 .detail-group dl { margin: 0; }
 .detail-group dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 6px 13px; }
 .detail-group dl > div + div { border-block-start: 1px solid var(--line); }
@@ -101,9 +110,26 @@ svg { width: 1.08em; height: 1.08em; display: block; }
 .setting > label svg, .setting > .label svg { color: #477860; }
 .setting-meta, .quick-actions { color: var(--muted); font-size: 11px; margin-top: 5px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .quick-actions { justify-content: flex-start; gap: 15px; }
-input:not([type=checkbox]), select {
-  min-width: 0; min-height: 36px; width: 100%; border-radius: 8px; border: 1px solid #d5dfd3;
-  background: #fafbf7; padding: 6px 9px; color: var(--ink); font-size: 13px;
+input:not(:is([type=checkbox], [type=radio], [type=range])), select {
+  min-width: 0; min-height: 36px; width: 100%; border-radius: 8px; border: 1px solid var(--line);
+  background: #f8fafd; padding: 6px 9px; color: var(--ink); font-size: 13px;
+}
+select {
+  appearance: none; padding-inline-end: 28px; cursor: pointer;
+  background: linear-gradient(45deg, transparent 50%, var(--brand) 50%) left 12px center / 5px 5px no-repeat,
+    linear-gradient(135deg, var(--brand) 50%, transparent 50%) left 7px center / 5px 5px no-repeat, #f8fafd;
+}
+select:hover:not(:disabled), input:not(:is([type=checkbox], [type=radio], [type=range])):hover { border-color: #a5b9ce; }
+input[type=number] { appearance: textfield; }
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { appearance: none; margin: 0; }
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { background: #f8fafd; padding-inline-end: 9px; }
+  select::picker-icon { color: var(--brand); font-size: 11px; }
+  ::picker(select) { border: 1px solid var(--line); border-radius: 10px; padding: 4px; background: var(--paper); color: var(--ink); box-shadow: 0 10px 28px #16314b26; }
+  select option { padding: 7px 9px; border-radius: 6px; white-space: normal; }
+  select option:hover, select option:focus-visible { background: var(--soft); }
+  select option:checked { color: var(--brand); font-weight: 700; }
 }
 .city-field { position: relative; }
 .city-field > [data-icon] { position: absolute; inset-inline-end: 10px; top: 10px; pointer-events: none; color: #517260; }
@@ -123,7 +149,16 @@ input:not([type=checkbox]), select {
 .pill { margin-inline-start: auto; min-width: 20px; text-align: center; line-height: 19px; border-radius: 6px; background: var(--soft); color: var(--brand); font-size: 11px; }
 .format select + select { margin-top: 5px; }
 .checkbox { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); margin-top: 7px; cursor: pointer; }
-input[type=checkbox] { width: 15px; height: 15px; margin: 0; accent-color: var(--brand); flex: none; }
+input[type=checkbox] {
+  appearance: none; display: inline-grid; place-items: center; width: 17px; height: 17px; margin: 0;
+  border: 1px solid #8fa5bb; border-radius: 5px; background: var(--paper); flex: none; cursor: pointer;
+}
+input[type=checkbox]:checked { background: var(--brand); border-color: var(--brand); }
+input[type=checkbox]:checked::after { content: ''; width: 5px; height: 9px; border: solid white; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+@media (forced-colors: active) {
+  select, input[type=checkbox] { appearance: auto; }
+  input[type=checkbox]:checked::after { content: none; }
+}
 .generate { width: 100%; min-height: 40px; }
 .calendar { min-width: 0; }
 .preview-bar, .sheet-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -252,6 +287,112 @@ button.day-open:hover { text-decoration: underline; }
 .footer { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); border-block-start: 1px solid var(--line); padding: 13px 0 22px; margin-top: 25px; font-size: 11px; }
 dialog { border-radius: 16px; color: var(--ink); background: var(--paper); padding: 0; border: 1px solid var(--line); width: min(700px, calc(100% - 28px)); max-height: min(88vh, 820px); box-shadow: 0 20px 84px #172e264c; }
 dialog::backdrop { background: #112b246b; backdrop-filter: blur(3px); }
+#date-picker {
+  inset: auto; position: fixed; margin: 0; width: min(460px, calc(100vw - 16px)); max-height: calc(100dvh - 16px);
+  padding: 14px; color: var(--ink); background: #fcfdff; border: 1px solid #bfcfe0;
+  border-radius: 15px; box-shadow: 0 16px 45px #152e4e40; overflow: auto;
+}
+.date-picker-head { display: grid; grid-template-columns: 34px minmax(0, 1fr) repeat(3, 34px); align-items: center; gap: 4px; }
+.date-picker-head .icon-button { background: transparent; border-color: transparent; color: var(--brand); }
+.date-picker-head .icon-button:hover:not(:disabled) { background: var(--soft); }
+.date-picker-head .date-period { display: grid; gap: 2px; white-space: normal; padding-inline: 3px; }
+.date-period:hover:not(:disabled) { background: var(--soft); }
+.date-period:disabled { opacity: 1; }
+.date-period strong { font-size: 16px; }
+.date-period small { color: var(--muted); font-size: 10px; }
+.date-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; margin-block: 9px; }
+#date-error { color: #a32e37; font-size: 12px; margin: 6px 1px; }
+.date-grid, .date-period-grid { display: grid; gap: 3px; }
+.date-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.date-period-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 240px; }
+.date-period-grid .button { background: var(--soft); white-space: normal; color: var(--brand); }
+.date-period-grid .button:hover { background: #dce9f7; }
+.date-weekday { text-align: center; color: var(--muted); font-size: 11px; padding-block: 3px 6px; font-weight: 650; }
+.date-day {
+  min-height: 48px; border-radius: 8px; padding: 4px; min-width: 0; display: grid;
+  grid-template-columns: 1fr auto; align-items: baseline; align-content: start; text-align: start;
+  background: transparent; border: 1px solid transparent; color: var(--ink);
+}
+.date-day strong { font-size: 14px; }
+.date-day small { font-size: 10px; color: var(--muted); }
+.date-day.date-sacred { background: #edf2fa; }
+.date-day[aria-current=date] { background: #e5effd; color: #1b4d83; }
+.date-day[aria-pressed=true] { border-color: #306397; box-shadow: inset 0 0 0 1px #306397; }
+.date-day:hover:not(:disabled) { background: #dce9f7; }
+.date-holiday { grid-column: 1 / -1; color: #6d4b18; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.date-credit { border-block-start: 1px solid var(--line); margin: 9px 0 0; padding-block-start: 7px; font-size: 10px; color: var(--muted); }
+
+#sky-dialog { width: min(860px, calc(100% - 24px)); max-height: calc(100dvh - 26px); }
+#sky-context { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+.sky-controls { padding: 12px 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sky-controls > label { display: grid; gap: 4px; font-weight: 650; font-size: 12px; color: var(--muted); min-width: 0; }
+.sky-scrubber { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; align-items: baseline; font-weight: 650; font-size: 13px; }
+#sky-clock { color: var(--brand); font-size: 20px; }
+#sky-minute {
+  appearance: none; grid-column: 1 / -1; width: 100%; height: 24px; margin: 2px 0; cursor: pointer;
+  background: var(--sky-track, linear-gradient(var(--soft), var(--soft))) center / 100% 6px no-repeat;
+}
+#sky-minute::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; border: 2px solid #fff; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+#sky-minute::-moz-range-thumb { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+.sky-range-labels { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+.sky-stage {
+  margin-inline: 18px; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 14px; border-radius: 14px; background: radial-gradient(ellipse at 24% 30%, #193449, #0d1c31 49%, #080f20 90%);
+  color: #f4f7ff; padding: 16px;
+}
+.sky-stage figure { margin: 0; min-width: 0; }
+.sky-stage figcaption { font-weight: 700; font-size: 14px; }
+.sky-stage figcaption small { display: block; color: #c8d7e8; font-size: 11px; font-weight: 400; margin-block-start: 3px; }
+.sky-earth, .sky-lunar { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.sky-stage canvas { display: block; height: auto; max-width: 100%; }
+#sky-globe {
+  width: min(100%, 255px); cursor: grab; touch-action: none; border-radius: 50%;
+  filter: drop-shadow(0 0 8px #81bbef2e); margin-block: 2px;
+}
+#sky-globe:active { cursor: grabbing; }
+#sky-moon { width: min(96%, 155px); margin: auto 0 4px; }
+#sky-reset { min-height: 28px; border-color: #6b819a; color: #eef5ff; }
+#sky-reset:hover { background: #234461; }
+#sky-lit { font-weight: 550; font-size: 12px; margin: 0 0 auto; color: #cfdaec; }
+.sky-local { grid-column: 1 / -1; border-block-start: 1px solid #38516c; padding-block-start: 11px; }
+.sky-panorama {
+  position: relative; height: 110px; background: linear-gradient(#121e3b, #274260 68%, #142739 68%);
+  background: linear-gradient(color-mix(in srgb, #101933, #3c81bf var(--daylight)),
+      color-mix(in srgb, color-mix(in srgb, #233c60, #c6dff6 var(--daylight)), #ed9c5d var(--twilight)) 68%,
+      color-mix(in srgb, #101c28, #526d6b var(--daylight)) 68%);
+  border-radius: 8px; overflow: hidden; margin-block-start: 7px;
+}
+.sky-stars { position: absolute; inset: 0 0 32%; opacity: var(--stars, 0); background:
+  radial-gradient(circle at 9% 26%, #dae9ff 0.5px, transparent 1.5px),
+  radial-gradient(circle at 16% 55%, #afc2db 0.5px, transparent 1.5px),
+  radial-gradient(circle at 31% 33%, #f0f4fc 0.5px, transparent 1.5px),
+  radial-gradient(circle at 39% 66%, #a8bdd9 0.5px, transparent 1.5px),
+  radial-gradient(circle at 56% 19%, #dce8fc 0.5px, transparent 1.5px),
+  radial-gradient(circle at 67% 48%, #bacbe4 0.5px, transparent 1.5px),
+  radial-gradient(circle at 76% 31%, #e9f1fa 0.5px, transparent 1.5px),
+  radial-gradient(circle at 87% 65%, #a8bdd9 0.5px, transparent 1.5px),
+  radial-gradient(circle at 92% 22%, #e9effe 0.5px, transparent 1.5px); }
+.sky-horizon { position: absolute; inset: 68% 0 auto; border-block-start: 1px solid #e5edfa88; }
+.sky-sun-marker, .sky-moon-marker { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); }
+.sky-sun-marker { width: 13px; height: 13px; background: #ffebac; box-shadow: 0 0 13px 4px #ffe1a255; }
+.sky-moon-marker { width: 10px; height: 10px; border: 1px solid #2b415d; background: #e0ebf8; }
+.sky-sun-marker.below-horizon { background: transparent; border: 1px dashed #ffdf9c; box-shadow: none; }
+.sky-moon-marker.below-horizon { background: transparent; border: 1px dashed #c8d6ec; }
+.sky-compass { position: absolute; inset: auto 1.5% 2px; display: flex; justify-content: space-between; color: #fff; font-size: 11px; text-shadow: 0 1px 4px #000; }
+.sky-coordinates { display: flex; flex-wrap: wrap; gap: 3px 18px; color: #d7e2f2; font-size: 12px; }
+.sky-coordinates p { margin: 6px 0 0; }
+.sky-coordinates strong { color: #fff; margin-inline-end: 3px; }
+.sky-credits { padding: 8px 18px 13px; font-size: 11px; color: var(--muted); }
+.sky-credits p { margin: 4px 0; }
+.sky-credits p[dir=ltr] { text-align: right; }
+@media (max-width: 490px) {
+  #date-picker { padding: 10px; }
+  .date-day { grid-template-columns: 1fr; justify-items: center; gap: 0; padding: 3px 1px; }
+  .date-holiday { max-width: 100%; }
+  .sky-controls { padding-inline: 10px; }
+  .sky-stage { margin-inline: 10px; padding: 10px; gap: 10px; }
+  .sky-credits { padding-inline: 10px; }
+}
 .dialog-header { position: sticky; top: 0; z-index: 3; background: var(--paper); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 18px; border-block-end: 1px solid var(--line); }
 .dialog-header h2 { margin: 0; font-size: 21px; }
 .dialog-scroll { padding: 12px 18px 16px; }

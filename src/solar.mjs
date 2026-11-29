@@ -47,6 +47,13 @@ function transit(day, longitude) {
   return meanNoon - coordinates(meanNoon - coordinates(meanNoon).equation * MINUTE).equation * MINUTE;
 }
 
+export function sunOverEarth(timestamp) {
+  const { equation, declination } = coordinates(timestamp);
+  const minutes = (timestamp / MINUTE % 1440 + 1440) % 1440;
+  const longitude = 180 - (minutes + equation) / 4;
+  return { latitude: declination, longitude: (longitude + 540) % 360 - 180 };
+}
+
 export function solarDay(iso, location) {
   const day = Date.parse(iso + 'T00:00:00Z');
   const { lat, lon, tz, elevation = 0 } = location;
@@ -81,8 +88,9 @@ export function solarDay(iso, location) {
     return result;
   }
   const dip = Math.acos(6356.9 / (6356.9 + Math.max(0, elevation) / 1000)) / RAD;
-  const apparentHorizon = noon === null ? 5 / 6
-    : 0.2666 / coordinates(noon).distance + 0.5694 * Math.exp(-Math.max(elevation, 0) / 10500);
+  const noonCoordinates = noon === null ? null : coordinates(noon);
+  const apparentHorizon = noonCoordinates === null ? 5 / 6
+    : 0.2666 / noonCoordinates.distance + 0.5694 * Math.exp(-Math.max(elevation, 0) / 10500);
   const positions = new Map();
   function position(timestamp) {
     if (!positions.has(timestamp)) {
@@ -120,7 +128,7 @@ export function solarDay(iso, location) {
     return null;
   }
   return {
-    noon, visible,
+    noon, declination: noonCoordinates?.declination ?? null, visible,
     rise: crossing(5 / 6, true),
     set: crossing(5 / 6, false),
     riseHigh: crossing(5 / 6 + dip, true),

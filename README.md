@@ -8,6 +8,16 @@
 
 פרופילי החישוב נושאים שמות המתארים את הכללים המתמטיים או את השיטה ההלכתית. אופק מציג חישובים עצמאיים לצורכי לימוד והשוואה, ללא זיקה להוצאות לוחות, למכונים או לבעלי השיטות. לשימוש מעשי יש לבדוק בלוח המקומי המוסמך.
 
+## בחירת תאריך והדמיית שמיים
+
+לחיצה על התאריך פותחת לוח חודשי עברי ולועזי עם סימון היום, שבתות ומועדים. כותרת החודש מובילה לבחירת חודש ושנה, ושדה האיתור מקבל תאריך כגון י״ד ניסן תשפ״ז או 2027-04-21. הממשק מבוסס על עקרונות העיצוב של בורר התאריכים של זיתא, ומותאם לדפדפן. [בורר התאריכים המקורי](https://github.com/arieldaniely/Zayit/tree/06ea700f9da9d8c1e242a4d09c5e92212a982a6f/luach)
+
+לחיצה על שעה או על **הדמיית שמיים** פותחת את כדור הארץ, מופע הירח ומבט אל האופק המקומי. בוחרים זמן לפי שיטת החישוב או מזיזים את מחוון השעה. מיקום השמש נשען על חישובי אופק. המודל מציג אופק גאומטרי ואומדן למיקום הירח. מפות כדור הארץ והירח באדיבות NASA Goddard Scientific Visualization Studio. [Blue Marble](https://svs.gsfc.nasa.gov/2915/) · [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/)
+
+חישוב הירח הוסב מ־Kotlin ל־JavaScript מתוך מודול `earthwidget` של Zayit / זיתא. Copyright (C) 2025 Elie Gambache. הקוד המוסב מופץ ברישיון GNU AGPL v3 ובתנאי הייחוס של המקור. [קוד המקור של זיתא](https://github.com/arieldaniely/Zayit/tree/06ea700f9da9d8c1e242a4d09c5e92212a982a6f/earthwidget) · [קוד החישוב באופק](src/sky-ephemeris.mjs) · [הרישיון המלא](assets/sky/ZAYIT-LICENSE.txt)
+
+Powered by the technologies that drive Zayit — [https://zayitapp.com/](https://zayitapp.com/)
+
 ## מקורות החישוב
 
 | פרופיל | בסיס השחזור |
@@ -15,7 +25,7 @@
 | מג״א 19.75° · צאת 6.45° | עלות ומג״א ב־19.75°, משיכיר 11.5° או 10.5° בהגדרות המקומיות, צאת יומיומי 6.45° ור״ת 16.1°. |
 | מג״א 72 קבועות · תיקון שבירה | היום נמדד מ־72 דקות קבועות לפני הנץ עד 72 אחר השקיעה. רדיוס השמש ומודל שבירה מקורב קובעים את אופק הייחוס לזוויות. |
 | 72 זמניות · מנחה לחומרא | עלות 72 זמניות, משיכיר 66 זמניות, פלג שעה ורבע זמנית לפני צאת של 13.5 זמניות, מנחה גדולה במאוחר מבין 30 דקות קבועות וזמניות. צאת שבת 30 דקות אחרי השקיעה. |
-| הרב מרדכי אליהו | בירושלים נעשה שימוש בכללי מעשה ניסים ובכיול ללוח תשפ״ג. ביישובים אחרים החישוב הכללי נשען על מאמר מרדכי. [דוח ההשוואה לתשפ״ג](docs/jerusalem-5783.md) · [שיעור הרב](https://harav.org/torat-harav/smeared-various-sabbath-72/) · [מאמר מרדכי א׳, פרק כ״ה](https://harav.org/books/mahamar_mordechay_shabat_1_25/) |
+| הרב מרדכי אליהו | כללי מעשה ניסים. בירושלים החישוב מכויל ללוח תשפ״ג. לתל אביב–יפו, לחיפה ולטבריה מופעלים תיקוני אופק עונתיים שנבדקו מול zman.info. [דוח ההשוואה](docs/jerusalem-5783.md) · [כללי מעשה ניסים](https://zman.info/mekorot.php) · [שיעור הרב](https://harav.org/torat-harav/smeared-various-sabbath-72/) · [מאמר מרדכי א׳, פרק כ״ה](https://harav.org/books/mahamar_mordechay_shabat_1_25/) |
 | אשכנזי, ספרדי והגרי״מ טוקצ׳ינסקי | חלופות לדמדומים במעלות, לדמדומים בדקות זמניות ולאופק עם תיקון גובה. |
 | הגר״א, מג״א, עטרת תורה ובעל התניא | חישובי השעות הזמניות לפי הגדרות מתועדות, עם חלופות בדקות קבועות, בדקות זמניות ובמעלות. [תיעוד KosherJava](https://kosherjava.com/zmanim/docs/api/com/kosherjava/zmanim/ComprehensiveZmanimCalendar.html) · [בעל התניא](https://kosherjava.com/tag/baal-hatanya/) |
 
@@ -28,6 +38,24 @@
 לכל עיר מובנית יש ברירת מחדל להדלקה. בורר המנהגים כולל מספרי דקות נפוצים, חלופות לעיר במקומות שבהם הוגדרו ומספר דקות מותאם. הבחירה נשמרת בנפרד לכל עיר. [כללי ההדלקה וערכי ברירת המחדל](https://www.hebcal.com/home/195/jewish-calendar-rest-api)
 
 פרשות השבוע נקבעות לפי לוח ישראל או חו״ל. ניתן לכלול גם שבתות מיוחדות, את יום העצמאות, יום ירושלים, יום הזיכרון, יום השואה, ומסלולים כגון דף יומי בבלי וירושלמי, משנה יומית, רמב״ם יומי, תהילים, נ״ך ופרקי אבות. נתונים אלה מתקבלים מ־Hebcal.com, ברישיון CC BY 4.0, ומסוננים ומעוצבים באופק. בקשת הנתונים כוללת טווח תאריכים, מסלולים ובחירה בין ישראל לחו״ל. זמני היום מחושבים מקומית. [מקור הנתונים](https://www.hebcal.com/home/developer-apis) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+### מאגר מיקומים
+
+החיפוש כולל ערים, יישובים, שכונות, חוות וגבעות לפי המקורות שלהלן. במאגר העולמי נכללים מקומות עם שם עברי זמין, ערי מנהל, מקומות עם לפחות 10,000 תושבים ויישובים נוספים שנבחרו לפי קהילות יהודיות ויעדי נסיעה. אפשר לחפש לפי שם עברי או לועזי, ובחו״ל ניתן לצרף מדינה או אזור לשם במקום שיש בו שמות זהים. המאגר העולמי נטען בחיפוש באורך שתי אותיות לפחות.
+
+נקודות הציון מייצגות את מרכז המקום בקירוב, והגובה נלקח ממודל גבהים או ממאגר המקור. למקומות החדשים מוגדרות 20 דקות להדלקת נרות בלוח ארץ ישראל ו־18 דקות בלוח חו״ל. אפשר לבחור ערך אחר לכל מקום או להוסיף מיקום מותאם לפי קואורדינטות.
+
+- רשומות היישובים מבוססות על מאגר מערך הדיגיטל הלאומי ועל קובצי הלמ״ס ל־2023 ול־2020, שפורסמו ברישיון Other (Open). [מאגר מערך הדיגיטל](https://data.gov.il/he/datasets/cio/unified) · [קובצי הלמ״ס](https://data.gov.il/he/datasets/lamas/localities-in-israel)
+- רשומות המפה כוללות נתונים מאת © OpenStreetMap contributors. רשומות אלה וכל שינוי שנעשה בהן זמינים בקובץ האזורי תחת ODbL 1.0. [הנתונים האזוריים](src/locations-regional.mjs) · [תמצית Geofabrik](https://download.geofabrik.de/asia/israel-and-palestine.html) · [ייחוס OpenStreetMap](https://www.openstreetmap.org/copyright) · [רישיון ODbL](https://opendatacommons.org/licenses/odbl/1-0/)
+- מאגר חו״ל מעבד את GeoNames ברישיון CC BY 4.0 ומוסיף שמות חיפוש בעברית לערים נבחרות. [GeoNames](https://www.geonames.org/export/) · [תיעוד קובצי המקור](https://download.geonames.org/export/dump/readme.txt) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- הגובה האזורי חושב גם מ־Mapzen Terrain Tiles. [מקור נתוני הגובה](https://registry.opendata.aws/terrain-tiles/) · [ייחוס למקורות הגובה](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
+
+לעדכון הקטלוגים, מריצים `python tools/build-locations.py <sources>` בסביבת Python עם `osmium` ו־`pyproj`. קובצי התוצר כלולים באתר הסטטי. תיקיית המקורות צריכה לכלול את הקבצים הבאים.
+
+- `gov-records.json` ממערך הדיגיטל הלאומי, `cbs-current.json` מהלמ״ס ל־2023 ו־`cbs-records.json` מהלמ״ס ל־2020. [מערך הדיגיטל](https://data.gov.il/api/3/action/datastore_search?resource_id=e9701dcb-9f1c-43bb-bd44-eb380ade542f&limit=5000) · [הלמ״ס 2023](https://data.gov.il/api/3/action/datastore_search?resource_id=d47a54ff-87f0-44b3-b33a-f284c0c38e5a&limit=5000) · [הלמ״ס 2020](https://data.gov.il/api/3/action/datastore_search?resource_id=2d218594-73e3-40de-b36b-23b22f0a2627&limit=5000)
+- `region.osm.pbf` מתמצית Geofabrik לאזור. [תמצית Geofabrik](https://download.geofabrik.de/asia/israel-and-palestine.html)
+- `cities500.zip`, `admin1CodesASCII.txt`, `AR.zip`, `AZ.zip` ו־`CA.zip` מ־GeoNames. [קובצי GeoNames](https://download.geonames.org/export/dump/)
+- אריחי Skadi מסוג `hgt.gz` עבור קווי הרוחב 29–33 וקווי האורך 34–35. [נתוני הגובה](https://registry.opendata.aws/terrain-tiles/)
 
 ## הרצה
 

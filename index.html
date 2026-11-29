@@ -7,8 +7,8 @@
   <meta name="description" content="זמני היום בהלכה, לוח עברי ולועזי מותאם לעיר, השוואת שיטות והדפסה.">
   <title>אופק | לוח זמני היום</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=6">
-  <script type="module" src="./src/app.mjs?v=12"></script>
+  <link rel="stylesheet" href="./style.css?v=7">
+  <script type="module" src="./src/app.mjs?v=13"></script>
 </head>
 <body>
   <a class="skip" href="#calendar">דילוג ללוח</a>
@@ -38,7 +38,9 @@
         </div>
         <div class="daily-nav" aria-label="בחירת יום">
           <button type="button" class="button icon-button" id="day-back" aria-label="היום הקודם" data-icon="right"></button>
-          <input type="date" id="daily-date" dir="ltr" aria-label="תאריך לתצוגה יומית" min="1900-01-01" max="2100-12-31" required>
+          <button type="button" class="button date-trigger" id="daily-date" popovertarget="date-picker" aria-haspopup="dialog">
+            <span data-icon="calendar"></span><span id="daily-date-label">בחירת תאריך</span><span data-icon="chevron"></span>
+          </button>
           <button type="button" class="button icon-button" id="day-forward" aria-label="היום הבא" data-icon="left"></button>
           <button type="button" class="button daily-today" id="daily-today">היום</button>
         </div>
@@ -48,7 +50,10 @@
           <div id="daily-slots"></div>
           <div class="daily-footer">
             <span id="daily-method"></span>
-            <button type="button" class="button primary" id="daily-details">כל זמני היום <span data-icon="left"></span></button>
+            <div class="daily-actions">
+              <button type="button" class="button outlined" id="daily-sky" aria-haspopup="dialog" aria-controls="sky-dialog"><span data-icon="globe"></span> הדמיית שמיים</button>
+              <button type="button" class="button primary" id="daily-details">כל זמני היום <span data-icon="left"></span></button>
+            </div>
           </div>
         </div>
         <aside class="daily-context" aria-labelledby="daily-context-heading">
@@ -67,7 +72,7 @@
           <div class="setting">
             <label for="city-search"><span data-icon="pin"></span> עיר ומיקום</label>
             <div class="city-field">
-              <input id="city-search" role="combobox" aria-autocomplete="list" aria-controls="cities" aria-expanded="false" placeholder="חיפוש עיר" autocomplete="off" spellcheck="false">
+              <input id="city-search" role="combobox" aria-autocomplete="list" aria-controls="cities" aria-expanded="false" placeholder="חיפוש יישוב או מקום" autocomplete="off" spellcheck="false">
               <span data-icon="chevron"></span>
               <ul id="cities" role="listbox" aria-label="ערים" hidden></ul>
             </div>
@@ -159,6 +164,24 @@
     </div>
   </main>
   <footer class="footer shell"><span>אופק · לוח זמני היום</span><button type="button" class="text-button" id="sources-footer">מקורות, דיוק ושיטת החישוב</button></footer>
+  <section id="date-picker" popover role="dialog" aria-label="בחירת תאריך">
+    <div class="date-picker-head">
+      <button type="button" class="button icon-button" id="date-previous" data-icon="right"></button>
+      <button type="button" class="button date-period" id="date-period">
+        <strong id="date-month"></strong><small id="date-other-month"></small>
+      </button>
+      <button type="button" class="button icon-button" id="date-now" aria-label="בחירת היום" title="בחירת היום" data-icon="pin"></button>
+      <button type="button" class="button icon-button" id="date-swap" aria-label="החלפה בין לוח עברי ללועזי" title="החלפה בין לוח עברי ללועזי" data-icon="swap"></button>
+      <button type="button" class="button icon-button" id="date-next" data-icon="left"></button>
+    </div>
+    <form id="date-search" class="date-search" novalidate>
+      <input id="date-query" type="text" aria-label="חיפוש תאריך עברי או לועזי" aria-describedby="date-error" maxlength="50" autocomplete="off">
+      <button type="submit" class="button primary">איתור</button>
+    </form>
+    <p id="date-error" role="status" hidden></p>
+    <div id="date-choices"></div>
+    <p class="date-credit">עיצוב בהשראת בורר התאריכים של <a href="https://github.com/arieldaniely/Zayit/">זיתא</a></p>
+  </section>
   <dialog id="dialog" aria-labelledby="dialog-title">
     <div class="dialog-frame">
       <div class="dialog-header">
@@ -166,6 +189,63 @@
         <button type="button" id="dialog-close" class="button icon-button" aria-label="סגירה" data-icon="close"></button>
       </div>
       <div id="dialog-content"></div>
+    </div>
+  </dialog>
+  <dialog id="sky-dialog" aria-labelledby="sky-title">
+    <header class="dialog-header">
+      <div>
+        <h2 id="sky-title">השמש, כדור הארץ והירח</h2>
+        <p id="sky-context"></p>
+      </div>
+      <form method="dialog"><button class="button icon-button" aria-label="סגירת ההדמיה" data-icon="close"></button></form>
+    </header>
+    <p id="sky-status" class="dialog-scroll" role="status" hidden></p>
+    <div id="sky-content" hidden>
+      <div class="sky-controls">
+        <label>שיטת חישוב <select id="sky-method"></select></label>
+        <label>קפיצה לזמן <select id="sky-event"></select></label>
+        <div class="sky-scrubber">
+          <label for="sky-minute">שעה מקומית</label>
+          <output id="sky-clock" for="sky-minute"></output>
+          <input type="range" id="sky-minute" min="0" step="1" dir="ltr">
+          <div class="sky-range-labels" dir="ltr"><span id="sky-start"></span><span id="sky-end"></span></div>
+        </div>
+      </div>
+      <div class="sky-stage">
+        <figure class="sky-earth">
+          <figcaption>כדור הארץ <small>המיקום מסומן בזהב · גררו לסיבוב</small></figcaption>
+          <canvas id="sky-globe" width="360" height="360" tabindex="0"
+            aria-label="כדור הארץ. סובבו בגרירה או במקשי החצים."></canvas>
+          <button class="button" type="button" id="sky-reset">חזרה למיקום</button>
+        </figure>
+        <figure class="sky-lunar">
+          <figcaption>מופע הירח</figcaption>
+          <canvas id="sky-moon" width="160" height="160" role="img" aria-label="מופע הירח"></canvas>
+          <p id="sky-lit"></p>
+        </figure>
+        <figure class="sky-local">
+          <figcaption>מבט אל האופק המקומי</figcaption>
+          <div class="sky-panorama" id="sky-panorama" aria-hidden="true" dir="ltr">
+            <span class="sky-stars"></span>
+            <span class="sky-horizon"></span>
+            <span id="sky-sun-marker" class="sky-sun-marker"></span>
+            <span id="sky-moon-marker" class="sky-moon-marker"></span>
+            <div class="sky-compass"><span>צפון</span><span>מזרח</span><span>דרום</span><span>מערב</span><span>צפון</span></div>
+          </div>
+          <div class="sky-coordinates">
+            <p><strong>שמש</strong> <span id="sky-sun-position"></span></p>
+            <p><strong>ירח</strong> <span id="sky-moon-position"></span></p>
+          </div>
+        </figure>
+      </div>
+      <footer class="sky-credits">
+        <p>גובה גרמי השמיים מוצג בקירוב ביחס לאופק גאומטרי. שבירת אור ותוואי השטח משפיעים על מה שנראה בפועל.</p>
+        <p>חישוב הירח הותאם מההדמיה של <a href="https://github.com/arieldaniely/Zayit/">Zayit / זיתא</a> © Elie Gambache.
+          <a href="./src/sky-ephemeris.mjs">קוד החישוב</a> · <a href="./assets/sky/ZAYIT-LICENSE.txt">רישיון AGPL v3 ותנאי הייחוס</a></p>
+        <p dir="ltr">Powered by the technologies that drive Zayit — <a href="https://zayitapp.com/">https://zayitapp.com/</a></p>
+        <p>מפות באדיבות NASA Goddard Scientific Visualization Studio.
+          <a href="https://svs.gsfc.nasa.gov/2915/">כדור הארץ</a> · <a href="https://svs.gsfc.nasa.gov/4720/">הירח</a></p>
+      </footer>
     </div>
   </dialog>
   <div id="message" class="toast" role="status" hidden></div>

@@ -1,6 +1,7 @@
 import { calendarDay, completePdfRange, dayNumber, gregorianMonths, hebrewDate, hebrewMonths, hebrewNumber, isoDate, offsetDay, weekdays, weekday, yearMonths } from './calendar.mjs?v=8';
-import { candleChoices, locations, validateLocation } from './locations.mjs?v=2';
-import { calculateDay, defaultTimes, disclaimer, methodMap, methods, onlyEvent, timeMap, times } from './methods.mjs?v=12';
+import { candleChoices, loadWorldLocations, locations, validateLocation } from './locations.mjs?v=3';
+import { indexLocations, normalizePlaceName, searchLocations } from './location-search.mjs?v=1';
+import { calculateDay, defaultCandleMinutes, defaultTimes, disclaimer, methodMap, methods, onlyEvent, timeMap, times } from './methods.mjs?v=12';
 import { defaultObservances, loadObservances, observanceCredit, observanceMap, observances } from './observances.mjs';
 import { dateInZone, formatTime, solarDay } from './solar.mjs';
 import { dailyContent } from './daily-content.mjs';
@@ -8,6 +9,7 @@ import { loadTerrainHorizon } from './terrain-horizon.mjs';
 import { drawPdfPage, exportPdfCalendar, loadPdfResources, pdfDesigns, pdfTimeLabels, planPdfCalendar } from './pdf-calendar.mjs?v=10';
 import { loadPrintEditorial } from './pdf-editorial.mjs?v=10';
 import { moonBlessingNotes } from './moon-blessing.mjs';
+import { installDatePicker } from './date-picker.mjs';
 
 const $ = id => document.getElementById(id);
 const enc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -18,6 +20,8 @@ const icons = {
   code: '<path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14"/>',
   pin: '<path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
+  swap: '<path d="M4 8h15l-3-3m4 11H5l3 3"/>',
   sliders: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="11" cy="18" r="2" fill="currentColor"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',
   layout: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M10 9v11"/>',
@@ -33,7 +37,6 @@ function icon(name) {
 }
 for (const element of document.querySelectorAll('[data-icon]')) element.innerHTML = icon(element.dataset.icon);
 
-const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0591-\u05c7'׳"״-]/g, '').trim();
 const layoutNames = {
   month: 'טבלה חודשית', grid: 'לוח קיר', fortnight: 'טבלה דו־שבועית', week: 'טבלה שבועית',
   spread: 'שבועיים בשני טורים', cards: 'כרטיסי ימים', desk: 'לוח שולחני',
@@ -50,6 +53,20 @@ const shortDate = new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', day: '2-di
 const exportDate = new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' });
 const compactDate = day => new Date(day.date).getUTCDate();
 const cityMap = new Map(locations.map(place => [place.id, place]));
+const localPlacesIndex = indexLocations(locations);
+const worldLocationId = id => typeof id === 'string' && /^geo-\d+$/.test(id);
+let worldPlacesIndex;
+let worldSearchRequest;
+function prepareWorldLocations() {
+  worldSearchRequest ??= loadWorldLocations().then(places => {
+    worldPlacesIndex = indexLocations(places);
+    for (const place of places) cityMap.set(place.id, place);
+  }).catch(error => {
+    worldSearchRequest = undefined;
+    throw error;
+  });
+  return worldSearchRequest;
+}
 const today = () => dateInZone(Date.now(), state.place.tz);
 const selectedFrom = (value, map, fallback) => {
   const values = Array.isArray(value) ? [...new Set(value.filter(id => map.has(id)))] : [];
@@ -64,7 +81,7 @@ function selectedObservances(value) {
 function savedOffsets(input) {
   if (typeof input !== 'object' || !input) return {};
   return Object.fromEntries(Object.entries(input).filter(([id, minutes]) =>
-    (cityMap.has(id) || id === 'custom') && Number.isInteger(minutes) && minutes >= 0 && minutes <= 120));
+    (cityMap.has(id) || worldLocationId(id) || id === 'custom') && Number.isInteger(minutes) && minutes >= 0 && minutes <= 120));
 }
 function getSaved() {
   try {
@@ -75,9 +92,10 @@ function getSaved() {
   }
 }
 
-function load() {
-  const saved = getSaved();
-  const place = cityMap.get(saved.city) ?? validateLocation(saved.custom) ?? locations[0];
+function load(saved, worldSnapshot) {
+  const place = cityMap.get(saved.city) ??
+    (worldSnapshot ? { ...worldSnapshot, id: saved.city } : null) ??
+    validateLocation(saved.custom) ?? locations[0];
   const here = dayNumber(dateInZone(Date.now(), place.tz));
   const system = saved.system === 'hebrew' ? 'hebrew' : 'gregorian';
   const currentYear = system === 'hebrew' ? hebrewDate(here).year : new Date(here).getUTCFullYear();
@@ -93,7 +111,12 @@ function load() {
     theme: themes.includes(saved.theme) ? saved.theme : 'sage', seconds: saved.seconds === true,
   };
 }
-const state = load();
+const saved = getSaved();
+const worldSnapshot = worldLocationId(saved.city) && validateLocation(saved.worldLocation);
+if (worldLocationId(saved.city) && !worldSnapshot) {
+  try { await prepareWorldLocations(); } catch { /* The built-in locations are still available. */ }
+}
+const state = load(saved, worldSnapshot);
 let months = yearMonths(state.system, state.year);
 let pages = [];
 let pageIndex = 0;
@@ -109,10 +132,21 @@ const activeTerrain = () => terrainRequests.get(terrainKey());
 const wantsTerrain = () => state.times.some(id => timeMap.get(id).terrain);
 let selectedDay = null;
 let detailDay = null;
+const dailyMin = dayNumber('1900-01-01');
+const dailyMax = dayNumber('2100-12-31');
 
 function serialize() {
   const { place, ...settings } = state;
-  return { ...settings, city: place.id, ...(place.id === 'custom' && { custom: place }) };
+  return {
+    ...settings, city: place.id,
+    ...(place.id === 'custom' && { custom: place }),
+    ...(worldLocationId(place.id) && {
+      worldLocation: {
+        name: place.name, lat: place.lat, lon: place.lon, elevation: place.elevation,
+        tz: place.tz, candles: place.candles,
+      },
+    }),
+  };
 }
 function persist() {
   try { localStorage.setItem(storageKey, JSON.stringify(serialize())); } catch { /* The current session still works. */ }
@@ -127,19 +161,21 @@ function inform(message) {
 
 const yearLabel = () => state.system === 'hebrew' ? hebrewNumber(state.year) : state.year;
 const preferredCandleOffset = () => state.candleOffsets[state.place.id];
-const candleLabel = () => (preferredCandleOffset() ?? state.place.candles) + ' דק׳ לפני השקיעה';
+const defaultCandleOffsets = () => [...new Set(state.methods.map(id => defaultCandleMinutes(state.place, id)))];
+const candleLabel = () => (preferredCandleOffset() ?? defaultCandleOffsets().join(' / ')) + ' דק׳ לפני השקיעה';
 function syncCandleControls() {
   const { local, regional } = candleChoices(state.place);
   const override = preferredCandleOffset();
+  const defaults = defaultCandleOffsets();
   const options = ids => ids.map(minutes => '<option value="' + minutes + '">' + minutes + ' דקות</option>').join('');
-  $('candle-select').innerHTML = '<option value="default">' + state.place.candles + ' דקות · ברירת מחדל</option>' +
+  $('candle-select').innerHTML = '<option value="default">' + defaults.join(' / ') + ' דקות · ברירת מחדל</option>' +
     (local.length ? '<optgroup label="אפשרויות מקומיות">' + options(local) + '</optgroup>' : '') +
     (regional.length ? '<optgroup label="מנהגים נפוצים">' + options(regional) + '</optgroup>' : '') +
     '<option value="custom">מספר דקות מותאם</option>';
   const custom = override !== undefined && ![...local, ...regional].includes(override);
   $('candle-select').value = override === undefined ? 'default' : custom ? 'custom' : String(override);
   $('candle-custom-label').hidden = !custom;
-  $('candle-custom').value = override ?? state.place.candles;
+  $('candle-custom').value = override ?? defaults[0];
 }
 
 function syncControls() {
@@ -319,14 +355,23 @@ function eventApplies(day, id) {
   return !onlyEvent.has(id) || conditions[id];
 }
 
-function values(day, id) {
+function values(day, id, inspect = false) {
   if (!eventApplies(day, id)) return '<span class="dash" title="הזמן אינו חל ביום זה">·</span>';
   const shown = state.methods.map(method => localClock(day.values[method][id], id));
   const extra = id === 'candles' && day.candlesAfterDark ? '<span class="after-dark"> אחרי החשכה</span>' : '';
-  if (new Set(shown).size === 1) return '<bdi class="clock">' + shown[0] + '</bdi>' + extra;
-  return '<div class="compare">' + shown.map((time, index) =>
-    '<div title="' + enc(methodMap.get(state.methods[index]).name) + '"><bdi class="clock">' + time +
-    '</bdi><span class="method-tag c' + index % 6 + '">' + (index + 1) + '</span></div>').join('') + extra + '</div>';
+  function clock(index) {
+    const method = state.methods[index];
+    const time = shown[index];
+    const content = '<bdi class="clock">' + time + '</bdi>';
+    const item = inspect ? timeMap.get(id) : null;
+    return inspect && !item.duration && Number.isFinite(day.values[method][id])
+      ? skyButton(id, content, 'הדמיה בזמן ' + item.name + ' · ' + time + ' · ' + methodMap.get(method).name, method)
+      : content;
+  }
+  if (new Set(shown).size === 1) return clock(0) + extra;
+  return '<div class="compare">' + shown.map((_, index) =>
+    '<div title="' + enc(methodMap.get(state.methods[index]).name) + '">' + clock(index) +
+    '<span class="method-tag c' + index % 6 + '">' + (index + 1) + '</span></div>').join('') + extra + '</div>';
 }
 
 function eventLabels(day, calendarIds) {
@@ -343,15 +388,21 @@ function detailsDate() {
   return selectedDay ?? dayNumber(today());
 }
 
+function skyButton(id, content, label, method) {
+  return '<button type="button" class="zman-inspect" data-sky-event="' + id + '" data-sky-method="' + method +
+    '" aria-haspopup="dialog" aria-controls="sky-dialog" aria-label="' + enc(label) +
+    '" title="' + enc(label) + '">' + content + '</button>';
+}
+
 function renderDaily() {
   const day = getDay(detailsDate());
   const method = state.methods[0];
   $('daily-slots').dataset.seconds = String(state.seconds);
   $('daily-heading').textContent = day.hebrewLabel + ' ' + hebrewNumber(day.h.year);
   $('daily-meta').textContent = 'יום ' + weekdays[day.dow] + ' · ' + gDate.format(day.date) + ' · ' + state.place.name;
-  $('daily-date').value = day.iso;
-  $('day-back').disabled = day.iso <= $('daily-date').min;
-  $('day-forward').disabled = day.iso >= $('daily-date').max;
+  $('daily-date-label').textContent = gDate.format(day.date);
+  $('day-back').disabled = day.date <= dailyMin;
+  $('day-forward').disabled = day.date >= dailyMax;
   $('daily-today').disabled = day.iso === today();
   $('daily-method').textContent = methodMap.get(method).name + ' · שעון מקומי';
   const slots = [
@@ -359,8 +410,13 @@ function renderDaily() {
     ['set', 'שקיעה'], day.havdalah ? ['havdalah', 'צאת שבת וחג']
       : day.candles || day.candlesAfterDark ? ['candles', 'הדלקת נרות'] : ['night', 'צאת הכוכבים'],
   ];
-  $('daily-slots').innerHTML = '<dl>' + slots.map(([id, label]) =>
-    '<div><dt>' + label + '</dt><dd>' + cellTime(day, id, method) + '</dd></div>').join('') + '</dl>';
+  $('daily-slots').innerHTML = '<dl>' + slots.map(([id, label]) => {
+    const content = cellTime(day, id, method);
+    const clickable = eventApplies(day, id) && Number.isFinite(day.values[method][id]);
+    return '<div><dt>' + label + '</dt><dd>' + (clickable
+      ? skyButton(id, content, 'הדמיה בזמן ' + label + ' · ' + localClock(day.values[method][id], id), method)
+      : content) + '</dd></div>';
+  }).join('') + '</dl>';
   const { notes, memorials } = dailyContent(day, state.place.israel);
   const featured = [
     ...calendarNotes(day, state.observances).map(title => ['מועד', title]),
@@ -381,13 +437,57 @@ function moveDay(offset) {
 $('day-back').addEventListener('click', () => moveDay(-1));
 $('day-forward').addEventListener('click', () => moveDay(1));
 $('daily-today').addEventListener('click', () => { selectedDay = null; renderDaily(); });
-$('daily-date').addEventListener('change', event => {
-  if (!event.target.validity.valid) { renderDaily(); return; }
-  selectedDay = dayNumber(event.target.value);
-  renderDaily();
+installDatePicker({
+  min: dailyMin, max: dailyMax, selected: detailsDate,
+  today: () => dayNumber(today()), place: () => state.place,
+  select: date => { selectedDay = date === dayNumber(today()) ? null : date; renderDaily(); },
 });
 $('daily-details').addEventListener('click', () => openDayDetails(detailsDate()));
 $('terrain-retry').addEventListener('click', () => ensureTerrain(true));
+
+const skyDialog = $('sky-dialog');
+let skyRequest = 0;
+async function openSky(date, eventId = 'set', methodId = state.methods[0]) {
+  const day = getDay(date);
+  const place = calculationPlace();
+  const available = times.filter(item => !item.duration && eventApplies(day, item.id) &&
+    (!item.terrain || place.horizon));
+  const readings = calculateDay(day, place, state.methods, available.map(item => item.id));
+  const methodsForView = state.methods.map(id => ({
+    id, label: methodMap.get(id).name,
+    events: available.map(item => ({ id: item.id, label: item.name, instant: readings[id][item.id] }))
+      .filter(item => Number.isFinite(item.instant)).sort((a, b) => a.instant - b.instant),
+  }));
+  const request = ++skyRequest;
+  $('sky-context').textContent = place.name + ' · ' + gDate.format(date) + ' · ' + day.hebrewLabel;
+  const status = $('sky-status');
+  const content = $('sky-content');
+  status.textContent = 'טוען את מפת כדור הארץ ומפת הירח…';
+  status.hidden = false;
+  content.hidden = true;
+  if (!skyDialog.open) skyDialog.showModal();
+  skyDialog.scrollTop = 0;
+  try {
+    const { skyView } = await import('./sky-view.mjs');
+    const show = await skyView();
+    if (!skyDialog.open || request !== skyRequest) return;
+    show({ iso: day.iso, place, methods: methodsForView, selectedMethod: methodId,
+      selectedEvent: eventId, seconds: state.seconds });
+    status.hidden = true;
+    content.hidden = false;
+  } catch (error) {
+    if (!skyDialog.open || request !== skyRequest) return;
+    console.error(error);
+    status.textContent = 'לא הצלחנו לטעון את ההדמיה. אפשר לסגור ולפתוח שוב.';
+  }
+}
+
+$('daily-sky').addEventListener('click', () => openSky(detailsDate()));
+$('daily-slots').addEventListener('click', event => {
+  const button = event.target.closest('[data-sky-event]');
+  if (button) openSky(detailsDate(), button.dataset.skyEvent, button.dataset.skyMethod);
+});
+skyDialog.addEventListener('click', event => { if (event.target === skyDialog) skyDialog.close(); });
 
 function detailTimeGroups(date, withTerrain) {
   const day = getDay(date);
@@ -400,7 +500,8 @@ function detailTimeGroups(date, withTerrain) {
   }
   return [...groups].map(([group, items]) => '<details class="detail-group"' +
     (group === 'בוקר' || withTerrain ? ' open' : '') + '><summary>' + enc(group) + '</summary><dl>' +
-    items.map(({ id, name }) => '<div><dt>' + enc(name) + '</dt><dd>' + values(valuesForDetail, id) + '</dd></div>').join('') +
+    items.map(({ id, name }) => '<div><dt>' + enc(name) + '</dt><dd>' + values(valuesForDetail, id, true) +
+      '</dd></div>').join('') +
     '</dl></details>').join('');
 }
 
@@ -623,20 +724,34 @@ $('next').addEventListener('click', () => { pageIndex += 1; renderPage(); });
 let found = [];
 let cityIndex = -1;
 const city = $('city-search');
+const cityList = $('cities');
+const countryNames = new Intl.DisplayNames('he', { type: 'region' });
+const locationKinds = { farm: 'חווה', hill: 'גבעה או פסגה', suburb: 'שכונה', hamlet: 'יישוב קטן' };
+let worldLoadFailed = false;
+
 function cityOptions(query) {
-  const search = normalize(query);
-  found = locations.filter(place => normalize(place.name + ' ' + place.aliases).includes(search));
+  const worldSearch = normalizePlaceName(query).length >= 2;
+  const { matches, more } = searchLocations(
+    worldSearch && worldPlacesIndex ? [localPlacesIndex, worldPlacesIndex] : [localPlacesIndex], query);
+  found = matches;
   cityIndex = -1;
-  $('cities').innerHTML = found.length ? found.map((place, index) =>
-    '<li id="city-' + index + '" role="option" aria-selected="false" data-city="' + place.id + '">' +
-    enc(place.name) + '<small>' + (place.israel ? 'ישראל' : enc(place.tz.replaceAll('_', ' '))) + '</small></li>').join('') :
-    '<li class="empty-option">לא נמצאה עיר. אפשר להגדיר מיקום מותאם.</li>';
-  $('cities').hidden = false;
+  const status = worldSearch && !worldPlacesIndex
+    ? worldLoadFailed ? 'טעינת המיקומים בחו״ל נכשלה. אפשר לפתוח שוב את החיפוש או להגדיר מיקום מותאם.' : 'טוען את מאגר המיקומים בחו״ל…'
+    : !found.length ? 'לא נמצא מיקום. אפשר להגדיר מיקום מותאם.'
+      : more ? 'תוצאות נוספות זמינות בחיפוש ממוקד יותר.' : '';
+  cityList.innerHTML = found.map((place, index) => {
+    const area = place.country ? countryNames.of(place.country) : place.israel ? 'ישראל' : place.tz.replaceAll('_', ' ');
+    const detail = [locationKinds[place.kind], place.region, area].filter(Boolean).join(' · ');
+    return '<li id="city-' + index + '" role="option" aria-selected="false" data-city="' + enc(place.id) + '">' +
+      enc(place.name) + '<small>' + enc(detail) + '</small></li>';
+  }).join('') + (status ? '<li class="empty-option" role="presentation">' + enc(status) + '</li>' : '');
+  cityList.scrollTop = 0;
+  cityList.hidden = false;
   city.setAttribute('aria-expanded', 'true');
   city.removeAttribute('aria-activedescendant');
 }
 function closeCities() {
-  $('cities').hidden = true;
+  cityList.hidden = true;
   city.setAttribute('aria-expanded', 'false');
   city.removeAttribute('aria-activedescendant');
   city.value = state.place.name;
@@ -646,30 +761,42 @@ function setCity(place) {
   closeCities();
   update(false);
 }
-city.addEventListener('focus', () => { city.select(); cityOptions(''); });
-city.addEventListener('input', () => cityOptions(city.value));
+city.addEventListener('focus', () => {
+  worldLoadFailed = false;
+  city.select();
+  cityOptions('');
+});
+city.addEventListener('input', () => {
+  cityOptions(city.value);
+  if (normalizePlaceName(city.value).length < 2 || worldSearchRequest || worldLoadFailed) return;
+  prepareWorldLocations().catch(() => { worldLoadFailed = true; }).finally(() => {
+    if (!cityList.hidden && document.activeElement === city && cityIndex === -1) cityOptions(city.value);
+  });
+});
 city.addEventListener('blur', closeCities);
 city.addEventListener('keydown', event => {
   if (event.key === 'Escape') { closeCities(); return; }
   if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
     event.preventDefault();
-    if ($('cities').hidden) cityOptions('');
+    if (cityList.hidden) cityOptions('');
     if (!found.length) return;
     cityIndex = event.key === 'ArrowDown' ? (cityIndex + 1) % found.length : (cityIndex <= 0 ? found.length - 1 : cityIndex - 1);
-    for (const option of $('cities').querySelectorAll('[role=option]')) option.setAttribute('aria-selected', 'false');
+    for (const option of cityList.querySelectorAll('[role=option]')) option.setAttribute('aria-selected', 'false');
     const selected = $('city-' + cityIndex);
     selected.setAttribute('aria-selected', 'true');
     selected.scrollIntoView({ block: 'nearest' });
     city.setAttribute('aria-activedescendant', selected.id);
   }
-  if (event.key === 'Enter') {
+  if (event.key === 'Enter' && !cityList.hidden) {
     event.preventDefault();
-    const selected = found[cityIndex] ?? found.find(place => normalize(place.name) === normalize(city.value)) ?? (found.length === 1 ? found[0] : null);
+    const query = normalizePlaceName(city.value);
+    const exact = found.filter(place => normalizePlaceName(place.name) === query);
+    const selected = found[cityIndex] ?? (exact.length === 1 ? exact[0] : null) ?? (found.length === 1 ? found[0] : null);
     if (selected) setCity(selected);
   }
 });
-$('cities').addEventListener('pointerdown', event => event.preventDefault());
-$('cities').addEventListener('click', event => {
+cityList.addEventListener('pointerdown', event => event.preventDefault());
+cityList.addEventListener('click', event => {
   const item = event.target.closest('[data-city]');
   if (item) setCity(cityMap.get(item.dataset.city));
 });
@@ -685,6 +812,10 @@ function showDialog(title, content) {
 }
 $('dialog-close').addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+$('dialog-content').addEventListener('click', event => {
+  const button = event.target.closest('[data-sky-event]');
+  if (button && detailDay !== null) openSky(detailDay, button.dataset.skyEvent, button.dataset.skyMethod);
+});
 
 function chooser(kind) {
   const isMethod = kind === 'methods';
@@ -736,6 +867,10 @@ function openSources(id) {
       method.refs.map(([url, label]) => '<a href="' + enc(url) + '" target="_blank" rel="noopener">' + enc(label) + '</a>').join('') +
       '</article>').join('') +
     '<article><h3>אסטרונומיה</h3><a href="https://gml.noaa.gov/grad/solcalc/calcdetails.html" target="_blank" rel="noopener">תיעוד NOAA</a></article>' +
+    '<article><h3>נתוני מיקומים</h3><p>הקואורדינטות והגבהים מקורבים. במיקומים שנוספו מוגדרת הדלקה 20 דקות לפני השקיעה בארץ ו־18 דקות בחו״ל. אפשר לשנות את הערך בבורר מנהגי ההדלקה.</p>' +
+    '<a href="https://data.gov.il/he/datasets/cio/unified" target="_blank" rel="noopener">מערך הדיגיטל הלאומי</a>' +
+    '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>' +
+    '<a href="https://www.geonames.org/export/" target="_blank" rel="noopener">GeoNames · CC BY 4.0</a>' +
     '<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a></article>' +
     '<article><h3>נץ ושקיעה נראים</h3><p>החישוב דוגם את תוואי השטח ברדיוס 110 ק״מ. ניכוי ק״מ פירושו התעלמות מפני הקרקע עד למרחק שנבחר. הערכים משוערים ותלויים בקואורדינטות, בגובה וברזולוציית המפה. חזיתות מבנים ומזג אוויר מקומי אינם נכללים.</p>' +
     '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">ייחוס למקורות הגובה</a></article>' +

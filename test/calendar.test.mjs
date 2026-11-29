@@ -73,6 +73,8 @@ test('Rav Mordechai Eliyahu applies the general mincha and plag rules outside Je
   const result = timesOn('2026-11-28', 'haifa', 'eliyahu');
   const hour = (result.night - result.dawn) / 12;
   close(result.mincha, result.noon + hour / 2, .001);
+  assert.ok(result.havdalah > result.night && result.havdalah < result.havdalahRt);
+  assert.equal(timesOn('2026-11-27', 'haifa', 'eliyahu').havdalah, null);
   close(result.plag, result.night - 1.25 * hour, .001);
 });
 

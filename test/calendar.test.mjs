@@ -69,13 +69,60 @@ test('The strict seasonal profile calculates the right fractions in winter and s
   }
 });
 
-test('Rav Mordechai Eliyahu applies the general mincha and plag rules outside Jerusalem', () => {
-  const result = timesOn('2026-11-28', 'haifa', 'eliyahu');
-  const hour = (result.night - result.dawn) / 12;
-  close(result.mincha, result.noon + hour / 2, .001);
-  assert.ok(result.havdalah > result.night && result.havdalah < result.havdalahRt);
-  assert.equal(timesOn('2026-11-27', 'haifa', 'eliyahu').havdalah, null);
-  close(result.plag, result.night - 1.25 * hour, .001);
+test('Rav Mordechai Eliyahu derives local times from the Jerusalem rules', () => {
+  for (const [id, iso] of [['haifa', '2026-11-28'], ['sydney', '2026-06-20'], ['nyc', '2026-06-20']]) {
+    const result = timesOn(iso, id, 'eliyahu');
+    const sun = solarDay(iso, location(id));
+    if (id !== 'haifa') {
+      assert.equal(result.rise, sun.riseHigh);
+      assert.equal(result.set, sun.setHigh);
+    }
+    const daylight = (result.set - result.rise) / 12;
+    close(result.noon, (result.rise + result.set) / 2, .001);
+    close(result.dawn, result.rise - 1.5 * daylight, .001);
+    close(result.tallit, result.rise - 1.11 * daylight, .001);
+    assert.ok(result.set < result.night && result.night < result.havdalah);
+    const hour = (result.night - result.dawn) / 12;
+    close(result.shema, result.dawn + 3 * hour, .001);
+    close(result.tefila, result.dawn + 4 * hour, .001);
+    close(result.mincha, result.noon + 30 * MINUTE, .001);
+    close(result.minchaSmall, result.night - 2.5 * hour, .001);
+    close(result.plag, result.night - 1.25 * hour, .001);
+    close(result.havdalahRt, result.set + 72 * MINUTE, .001);
+  }
+  assert.equal(timesOn('2026-12-20', 'haifa', 'eliyahu').fastEnd, timesOn('2026-12-20', 'haifa', 'eliyahu').night);
+  const kippur = timesOn('2026-09-21', 'haifa', 'eliyahu');
+  assert.equal(kippur.fastEnd, kippur.set + 35 * MINUTE);
+  assert.equal(kippur.fastEnd, kippur.havdalah);
+  const friday = timesOn('2026-11-27', 'nyc', 'eliyahu');
+  assert.equal(friday.candles, friday.set - 30 * MINUTE);
+  const graFriday = timesOn('2026-11-27', 'nyc', 'gra');
+  assert.equal(graFriday.candles, graFriday.set - location('nyc').candles * MINUTE);
+  const afterDark = timesOn('2026-09-12', 'nyc', 'eliyahu');
+  assert.equal(afterDark.candles, solarDay('2026-09-12', location('nyc')).pm(8.5));
+  const nearMidnightSun = timesOn('2026-05-15', 'tromso', 'eliyahu');
+  assert.ok(Number.isFinite(nearMidnightSun.set));
+  assert.equal(nearMidnightSun.night, null);
+  assert.equal(nearMidnightSun.shema, null);
+  assert.equal(nearMidnightSun.minchaSmall, null);
+  assert.equal(nearMidnightSun.plag, null);
+});
+
+test('Rav Mordechai Eliyahu agrees with sampled zman.info times within one displayed minute', () => {
+  const samples = [
+    ['tel-aviv', '2027-05-28', { rise: '05:37', shema: '07:56', set: '19:42', candles: '19:12' }],
+    ['haifa', '2026-12-05', { rise: '06:33', noon: '11:33', set: '16:33', havdalah: '17:13' }],
+    ['tiberias', '2027-03-13', { rise: '05:50', tefila: '08:57', set: '17:47', havdalah: '18:20' }],
+    ['ashdod', '2026-12-05', { rise: '06:32', set: '16:37' }],
+  ];
+  for (const [id, iso, expected] of samples) {
+    const city = location(id);
+    const result = timesOn(iso, id, 'eliyahu');
+    for (const [field, clock] of Object.entries(expected)) {
+      const actual = formatTime(result[field], city.tz);
+      close(Date.parse(iso + 'T' + actual + 'Z'), Date.parse(iso + 'T' + clock + 'Z'), 61);
+    }
+  }
 });
 
 test('Rav Mordechai Eliyahu Jerusalem uses the calendar’s seasonal and fixed-minute rules', () => {

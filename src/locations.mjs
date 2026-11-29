@@ -1,6 +1,8 @@
+import { regionalPlaces } from './locations-regional.mjs?v=1';
+
 const israeli = [
   ['jerusalem','ירושלים',31.778,35.235,800,40,'Jerusalem',true],
-  ['tel-aviv','תל אביב',32.086,34.781,20,22,'Tel Aviv'],
+  ['tel-aviv','תל אביב',32.086,34.781,20,22,'Tel Aviv|Tel Aviv-Yafo|תל אביב יפו'],
   ['bnei-brak','בני ברק',32.0853,34.8338,40,22,'Bnei Brak'],
   ['haifa','חיפה',32.794,34.99,120,30,'Haifa'],
   ['beer-sheva','באר שבע',31.252,34.791,280,20,'Beer Sheva'],
@@ -43,7 +45,7 @@ const israeli = [
   ['emanuel','עמנואל',32.163,35.137,410,40,'Emanuel'],
 ];
 const global = [
-  ['nyc','ניו יורק',40.713,-74.006,10,'America/New_York',18,'New York Manhattan'],
+  ['nyc','ניו יורק',40.713,-74.006,10,'America/New_York',18,'New York|New York City|Manhattan'],
   ['brooklyn','ברוקלין',40.678,-73.944,15,'America/New_York',18,'Brooklyn'],
   ['lakewood','לייקווד',40.097,-74.218,12,'America/New_York',18,'Lakewood'],
   ['monsey','מונסי',41.111,-74.069,165,'America/New_York',18,'Monsey'],
@@ -90,7 +92,27 @@ export const locations = [
     ({ id, name, lat, lon, elevation, candles, aliases, tz: 'Asia/Jerusalem', israel: true, walled: Boolean(walled) })),
   ...global.map(([id, name, lat, lon, elevation, tz, candles, aliases]) =>
     ({ id, name, lat, lon, elevation, tz, candles, aliases, israel: false, walled: false })),
+  ...regionalPlaces.map(([id, name, lat, lon, elevation, aliases, region, kind]) =>
+    ({ id, name, lat, lon, elevation, aliases, region, kind,
+      tz: 'Asia/Jerusalem', candles: 20, israel: true, walled: false })),
 ];
+
+let worldRequest;
+export function loadWorldLocations() {
+  worldRequest ??= fetch(new URL('./locations-world.json.gz?v=1', import.meta.url)).then(response => {
+    if (!response.ok || !response.body) throw new Error('World location catalog is unavailable');
+    const data = response.body.pipeThrough(new DecompressionStream('gzip'));
+    return new Response(data).json();
+  }).then(worldPlaces =>
+    worldPlaces.map(([id, name, lat, lon, elevation, tz, aliases, country, region]) =>
+      ({ id: 'geo-' + id, name, lat, lon, elevation, tz, aliases, country, region,
+        candles: 18, israel: false, walled: false })))
+    .catch(error => {
+      worldRequest = undefined;
+      throw error;
+    });
+  return worldRequest;
+}
 
 const localCandleAlternatives = new Map([
   ['jerusalem', [20, 30]], ['tel-aviv', [25, 30]], ['bnei-brak', [18, 20]],

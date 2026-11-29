@@ -1,5 +1,6 @@
 import { solarDay, MINUTE } from './solar.mjs';
-import { eliyahuJerusalem } from './eliyahu-jerusalem.mjs';
+import { eliyahuAshdodHorizon } from './eliyahu-ashdod.mjs';
+import { eliyahuCityHorizon, eliyahuJerusalem } from './eliyahu-jerusalem.mjs';
 import { timeVariants } from './zmanim-variants.mjs';
 
 const kosher = 'https://kosherjava.com/zmanim/docs/api/com/kosherjava/zmanim/ComprehensiveZmanimCalendar.html';
@@ -17,13 +18,14 @@ function makeDay(sun, day, location, options) {
     tefila = hours(morningStart, morningEnd, 4),
     plag = hours(afternoonStart, afternoonEnd, 10.75),
     mincha = hours(afternoonStart, afternoonEnd, 6.5),
+    minchaSmall = hours(afternoonStart, afternoonEnd, 9.5),
   } = options;
   const candleOffset = location.candleOverride ?? candleMinutes;
   return {
     dawn, dawn90: options.dawn90 ?? sun.am(19.75), tallit, rise, noon: options.noon ?? sun.noon, set, night, rt,
     shema: hours(morningStart, morningEnd, 3), tefila,
     graShema: options.graShema ?? hours(rise, set, 3), graTefila: options.graTefila ?? hours(rise, set, 4),
-    mincha, minchaSmall: options.minchaSmall ?? hours(afternoonStart, afternoonEnd, 9.5), plag,
+    mincha, minchaSmall, plag,
     musaf: hours(rise, set, 7),
     midnight: sun.nextNoon !== null && sun.noon !== null ? (sun.noon + sun.nextNoon) / 2 : null,
     candles: day.candles ? fixed(candleBase, -candleOffset) : day.candlesAfterDark ? havdalah ?? null : null,
@@ -84,22 +86,36 @@ method('seasonal-strict', '72 זמניות · מנחה לחומרא', 'לפי א
     };
   });
 
-method('eliyahu', 'הרב מרדכי אליהו', 'מאמר מרדכי · שחזור', 'לירושלים חל שחזור לפי כללי מעשה ניסים ולוח תשפ״ג, עם תיקון עונתי לאופק המודפס. עלות השחר בקירוב שמינית היום לפני הנץ, טלית ותפילין 60–75 דקות לפניו, צאת בחול 25–28 דקות אחרי השקיעה, מנחה גדולה 30 דקות קבועות אחרי חצות, והדלקת נרות 40 דקות לפני השקיעה. הכיול נבדק מול מהדורת תשפ״ג בירושלים ומקצת ערכי הדפוס חורגים ממנו. בערים אחרות מוצג החשבון הכללי לפי מאמר מרדכי, עם צאת אחרי 20 דקות ומנחה גדולה חצי שעה זמנית אחרי חצות. צאת השבת מחוץ לירושלים נאמדת לפי שמש בגובה ‎8.5° מתחת לאופק.', [
+export function defaultCandleMinutes(location, methodId) {
+  return methodId === 'eliyahu' && location.id !== 'jerusalem' && location.id !== 'custom'
+    ? 30 : location.candles;
+}
+
+method('eliyahu', 'הרב מרדכי אליהו', 'מעשה ניסים · שחזור', 'עלות השחר בקירוב שמינית היום לפני הנץ, שעות מג״א מעלות השחר עד צאת הכוכבים בחול, וחצות באמצע בין הנץ לשקיעה. מנחה גדולה 30 דקות קבועות אחרי חצות. בירושלים החישוב מכויל ללוח תשפ״ג. בתל אביב–יפו, בחיפה ובטבריה משמשים תיקוני אופק עונתיים, ובאשדוד נץ לפי תוואי השטח ותיקון מקומי לשקיעה. בשאר המקומות הנץ והשקיעה נאמדים לפי האופק הגאומטרי והגובה המקומי. מחוץ לירושלים צאת הכוכבים בחול ובשבת נאמדים לפי זוויות שמש, וברירת המחדל להדלקת נרות ביישובים המובנים היא 30 דקות, לפי zman.info.', [
+  ['https://harav.org/luach/', 'לוח הרב אליהו תשפ״ג, עמוד 2'],
   ['https://harav.org/torat-harav/smeared-various-sabbath-72/', 'שיעור הרב על עלות השחר'],
   ['https://harav.org/books/mahamar_mordechay_shabat_1_25/', 'מאמר מרדכי, פרק כ״ה'],
   ['https://harav.org/books/yemot_hachol_25/', 'מאמר מרדכי לימות החול, תפילת מנחה'],
-  ['https://harav.org/books/yemot_hachol_7/', 'מאמר מרדכי לימות החול, תחילת זמן טלית'],
   ['https://harav.org/books/mahamar_mordechay_shabat_41/', 'מאמר מרדכי, צאת השבת'],
   ['https://zman.info/mekorot.php', 'כללי מעשה ניסים, מאת הרב ניסים כצ׳ורי'],
 ], (sun, day, location) => {
   if (location.id === 'jerusalem') return eliyahuJerusalem(sun, day);
-  const dawn = at(sun.rise, -length(sun.rise, sun.set) / 8);
-  const night = fixed(sun.set, 20);
+  const horizon = location.id === 'ashdod' ? eliyahuAshdodHorizon(day, location) : eliyahuCityHorizon(day, location);
+  const { rise, set } = horizon ?? { rise: sun.riseHigh, set: sun.setHigh };
+  const daylight = hour(rise, set);
+  const noon = at(rise, 6 * daylight);
+  const dawn = at(rise, -1.5 * daylight);
+  // Solar depressions checked against published zman.info times for the three cities.
+  const night = set === null ? null : sun.pm(6.4);
+  const shabbatEnd = set === null ? null : sun.pm(8.5);
+  const havdalah = day.yomKippur && location.israel ? fixed(set, 35) : shabbatEnd;
+  const seasonalHour = hour(dawn, night);
   return {
-    rise: sun.rise, set: sun.set, dawn, night, rt: fixed(sun.set, 72),
-    morningStart: dawn, morningEnd: night, afternoonStart: dawn, afternoonEnd: night,
-    mincha: at(sun.noon, hour(dawn, night) / 2),
-    tallit: fixed(sun.rise, -60), havdalah: sun.pm(8.5), fast: night,
+    rise, set, noon, dawn, night, havdalah, rt: fixed(set, 72), fast: night,
+    candleMinutes: defaultCandleMinutes(location, 'eliyahu'),
+    tallit: at(rise, -1.11 * daylight), morningStart: dawn, morningEnd: night,
+    mincha: fixed(noon, 30), minchaSmall: at(night, -2.5 * seasonalHour),
+    plag: at(night, -1.25 * seasonalHour),
   };
 });
 

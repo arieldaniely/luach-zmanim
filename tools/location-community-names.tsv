@@ -1,0 +1,295 @@
+# Country/admin codes from GeoNames, followed by the city name and Hebrew search/display spelling.
+US	NY	Kiryas Joel	קריית יואל
+US	NY	New Square	ניו סקוור
+US	NY	Kaser	קאסר
+US	NY	Airmont	איירמונט
+US	NY	Wesley Hills	וסלי הילס
+US	NY	Spring Valley	ספרינג ואלי
+US	NY	Pomona	פומונה
+US	NY	Suffern	סאפרן
+US	NY	Woodmere	וודמיר
+US	NY	Cedarhurst	סידרהרסט
+US	NY	Lawrence	לורנס
+US	NY	Hewlett	יולט
+US	NY	Inwood	אינווד
+US	NY	Great Neck	גרייט נק
+US	NY	Forest Hills	פורסט הילס
+US	NY	Queens	קווינס
+US	NY	Borough Park	בורו פארק
+US	NY	Crown Heights	קראון הייטס
+US	NY	Williamsburg	ויליאמסבורג
+US	NY	Flatbush	פלטבוש
+US	NY	Staten Island	סטטן איילנד
+US	NY	Scarsdale	סקרסדייל
+US	NY	New Rochelle	ניו רושל
+US	NY	White Plains	וייט פליינס
+US	NJ	Teaneck	טינק
+US	NJ	Passaic	פסאיק
+US	NJ	Clifton	קליפטון
+US	NJ	Bergenfield	ברגנפילד
+US	NJ	Englewood	אנגלווד
+US	NJ	Fair Lawn	פייר לון
+US	NJ	Fort Lee	פורט לי
+US	NJ	Highland Park	היילנד פארק
+US	NJ	Edison	אדיסון
+US	NJ	Deal	דיל
+US	NJ	Long Branch	לונג בראנץ׳
+US	NJ	Toms River	טומס ריבר
+US	NJ	Cherry Hill	צ׳רי היל
+US	NJ	West Orange	ווסט אורנג׳
+US	NJ	Livingston	ליווינגסטון
+US	FL	Boca Raton	בוקה רטון
+US	FL	Surfside	סרפסייד
+US	FL	Bal Harbour	באל הארבור
+US	FL	Aventura	אוונטורה
+US	FL	Hollywood	הוליווד
+US	FL	Fort Lauderdale	פורט לודרדייל
+US	FL	Miami Beach	מיאמי ביץ׳
+US	FL	Sunny Isles Beach	סאני איילס ביץ׳
+US	FL	North Miami Beach	צפון מיאמי ביץ׳
+US	FL	West Palm Beach	ווסט פאלם ביץ׳
+US	FL	Palm Beach	פאלם ביץ׳
+US	FL	Orlando	אורלנדו
+US	FL	Tampa	טמפה
+US	IL	Skokie	סקוקי
+US	IL	Lincolnwood	לינקולנווד
+US	IL	Highland Park	היילנד פארק
+US	OH	Beachwood	ביצ׳ווד
+US	OH	Cleveland	קליבלנד
+US	OH	Cleveland Heights	קליבלנד הייטס
+US	OH	Columbus	קולומבוס
+US	OH	Cincinnati	סינסינטי
+US	MI	Southfield	סאות׳פילד
+US	MI	Oak Park	אוק פארק
+US	MI	Farmington Hills	פרמינגטון הילס
+US	MD	Pikesville	פייקסוויל
+US	MD	Silver Spring	סילבר ספרינג
+US	MD	Rockville	רוקוויל
+US	MA	Brookline	ברוקליין
+US	MA	Newton	ניוטון
+US	MA	Cambridge	קיימברידג׳
+US	PA	Philadelphia	פילדלפיה
+US	PA	Pittsburgh	פיטסבורג
+US	GA	Atlanta	אטלנטה
+US	CO	Denver	דנוור
+US	TX	Houston	יוסטון
+US	TX	Dallas	דאלאס
+US	TX	Austin	אוסטין
+US	AZ	Phoenix	פיניקס
+US	AZ	Scottsdale	סקוטסדייל
+US	NV	Las Vegas	לאס וגאס
+US	MO	St. Louis	סנט לואיס
+US	MO	Kansas City	קנזס סיטי
+US	MN	Minneapolis	מיניאפוליס
+US	DC	Washington	וושינגטון
+US	CA	Beverly Hills	בוורלי הילס
+US	CA	Santa Monica	סנטה מוניקה
+US	CA	San Diego	סן דייגו
+US	CA	Palo Alto	פאלו אלטו
+US	CA	Berkeley	ברקלי
+US	CA	Oakland	אוקלנד
+US	CA	San Jose	סן חוזה
+US	WA	Mercer Island	מרסר איילנד
+US	OR	Portland	פורטלנד
+CA		Thornhill	ת׳ורנהיל
+CA		Vaughan	ווהן
+CA		Richmond Hill	ריצ׳מונד היל
+CA		North York	נורת׳ יורק
+CA		Côte-Saint-Luc	קוט סן לוק
+CA		Hampstead	המפסטד
+CA		Westmount	ווסטמאונט
+CA		Vancouver	ונקובר
+CA		Calgary	קלגרי
+CA		Edmonton	אדמונטון
+CA		Ottawa	אוטווה
+CA		Winnipeg	ויניפג
+GB	ENG	Golders Green	גולדרס גרין
+GB	ENG	Stamford Hill	סטמפורד היל
+GB	ENG	Hendon	הנדון
+GB	ENG	Edgware	אדג׳וור
+GB	ENG	Borehamwood	בורהמווד
+GB	ENG	Radlett	רדלט
+GB	ENG	Bushey	בושי
+GB	ENG	Gateshead	גייטסהד
+GB	ENG	Salford	סלפורד
+GB	ENG	Prestwich	פרסטוויץ׳
+GB	ENG	Bury	ברי
+GB	ENG	Leeds	לידס
+GB	ENG	Liverpool	ליברפול
+GB	ENG	Birmingham	ברמינגהאם
+GB	ENG	Brighton	ברייטון
+GB	SCT	Glasgow	גלאזגו
+GB	SCT	Edinburgh	אדינבורו
+IE		Dublin	דבלין
+FR		Sarcelles	סרסל
+FR		Créteil	קרטיי
+FR		Vincennes	ונסן
+FR		Strasbourg	שטרסבורג
+FR		Lyon	ליון
+FR		Nice	ניס
+FR		Toulouse	טולוז
+FR		Bordeaux	בורדו
+FR		Montpellier	מונפלייה
+FR		Grenoble	גרנובל
+FR		Cannes	קאן
+BE		Brussels	בריסל
+NL		Amstelveen	אמסטלפיין
+NL		Rotterdam	רוטרדם
+NL		The Hague	האג
+CH		Geneva	ז׳נבה
+CH		Basel	בזל
+CH		Lausanne	לוזאן
+CH		Lugano	לוגאנו
+DE		Frankfurt am Main	פרנקפורט
+DE		Munich	מינכן
+DE		Hamburg	המבורג
+DE		Düsseldorf	דיסלדורף
+DE		Köln	קלן
+DE		Stuttgart	שטוטגרט
+IT		Milan	מילאנו
+IT		Venice	ונציה
+IT		Florence	פירנצה
+IT		Turin	טורינו
+IT		Naples	נאפולי
+IT		Trieste	טריאסטה
+ES		Madrid	מדריד
+ES		Barcelona	ברצלונה
+ES		Málaga	מאלגה
+PT		Lisbon	ליסבון
+PT		Porto	פורטו
+PT		Belmonte	בלמונטה
+CZ		Prague	פראג
+PL		Warsaw	ורשה
+PL		Kraków	קרקוב
+PL		Lublin	לובלין
+PL		Łódź	לודז׳
+PL		Wrocław	ורוצלב
+LT		Vilnius	וילנה
+LT		Kaunas	קובנה
+LV		Riga	ריגה
+EE		Tallinn	טאלין
+BY		Minsk	מינסק
+BY		Brest	בריסק
+UA		Odesa	אודסה
+UA		Dnipro	דניפרו
+UA		Medzhybizh	מז׳יבוז׳
+UA		Berdychiv	ברדיצ׳ב
+UA		Lviv	לבוב
+UA		Kharkiv	חרקוב
+UA		Zhytomyr	ז׳יטומיר
+UA		Chernivtsi	צ׳רנוביץ
+RU		Saint Petersburg	סנט פטרבורג
+RU		Yekaterinburg	יקטרינבורג
+RU		Novosibirsk	נובוסיבירסק
+RU		Kazan	קאזאן
+RO		Bucharest	בוקרשט
+RO		Iași	יאשי
+MD		Chisinau	קישינב
+BG		Sofia	סופיה
+RS		Belgrade	בלגרד
+HR		Zagreb	זאגרב
+BA		Sarajevo	סרייבו
+GR		Athens	אתונה
+GR		Thessaloniki	סלוניקי
+GR		Ioannina	יואנינה
+CY		Larnaca	לרנקה
+CY		Limassol	לימסול
+CY		Paphos	פאפוס
+CY		Ayia Napa	איה נאפה
+TR		Istanbul	איסטנבול
+TR		İzmir	איזמיר
+GE		Tbilisi	טביליסי
+GE		Batumi	בטומי
+AZ		Baku	באקו
+AZ		Qırmızı Qəsəbə	העיירה האדומה
+KZ		Almaty	אלמטי
+UZ		Tashkent	טשקנט
+UZ		Bukhara	בוכרה
+UZ		Samarkand	סמרקנד
+SE		Stockholm	סטוקהולם
+SE		Gothenburg	גטבורג
+SE		Malmö	מאלמו
+DK		Copenhagen	קופנהגן
+NO		Oslo	אוסלו
+FI		Helsinki	הלסינקי
+MA		Marrakesh	מרקש
+MA		Fes	פס
+MA		Tangier	טנג׳יר
+MA		Rabat	רבאט
+MA		Essaouira	אסווירה
+TN		Tunis	תוניס
+TN		Houmt Souk	חומת א-סוק
+EG		Cairo	קהיר
+EG		Alexandria	אלכסנדריה
+ZA		Cape Town	קייפטאון
+ZA		Durban	דרבן
+ZA		Pretoria	פרטוריה
+KE		Nairobi	ניירובי
+ET		Addis Ababa	אדיס אבבה
+AE		Abu Dhabi	אבו דאבי
+SG		Singapore	סינגפור
+IN		New Delhi	ניו דלהי
+IN		Kolkata	קולקטה
+IN		Kochi	קוצ׳ין
+IN		Pune	פונה
+IN		Manali	מנאלי
+IN		Pushkar	פושקר
+IN		Dharamsala	דרמסאלה
+NP		Kathmandu	קטמנדו
+NP		Pokhara	פוקרה
+LK		Colombo	קולומבו
+TH		Chiang Mai	צ׳יאנג מאי
+TH		Phuket	פוקט
+TH		Ko Samui	קו סמוי
+TH		Pai	פאי
+VN		Hanoi	האנוי
+VN		Ho Chi Minh City	הו צ׳י מין סיטי
+KH		Phnom Penh	פנום פן
+KH		Siem Reap	סיאם ריפ
+JP		Kobe	קובה
+JP		Kyoto	קיוטו
+CN		Shanghai	שנגחאי
+CN		Beijing	בייג׳ינג
+TW		Taipei	טאיפיי
+KR		Seoul	סיאול
+PH		Manila	מנילה
+AU		Bondi	בונדי
+AU		Caulfield	קולפילד
+AU		Saint Kilda	סנט קילדה
+AU		Perth	פרת׳
+AU		Adelaide	אדלייד
+AU		Brisbane	בריסביין
+AU		Gold Coast	גולד קוסט
+AU		Canberra	קנברה
+NZ		Wellington	ולינגטון
+NZ		Christchurch	קרייסטצ׳רץ׳
+MX		Cancún	קנקון
+MX		Playa del Carmen	פלאיה דל כרמן
+MX		Guadalajara	גואדלחרה
+MX		Monterrey	מונטריי
+PA		Panama City	פנמה סיטי
+CR		San José	סן חוסה
+GT		Guatemala City	גואטמלה סיטי
+CU		Havana	הוואנה
+PR		San Juan	סן חואן
+DO		Santo Domingo	סנטו דומינגו
+BS		Nassau	נסאו
+CO		Bogotá	בוגוטה
+CO		Medellín	מדיין
+CO		Cartagena	קרטחנה
+PE		Lima	לימה
+PE		Cusco	קוסקו
+CL		Santiago	סנטיאגו
+UY		Montevideo	מונטווידאו
+PY		Asunción	אסונסיון
+AR		Rosario	רוסאריו
+AR		Córdoba	קורדובה
+AR		Mendoza	מנדוסה
+AR		San Miguel de Tucumán	טוקומאן
+AR		Moises Ville	מויסס ויל
+BR		Rio de Janeiro	ריו דה ז׳ניירו
+BR		Porto Alegre	פורטו אלגרה
+BR		Recife	רסיפה
+BR		Curitiba	קוריטיבה
+BR		Belo Horizonte	בלו הוריזונטה
+BR		Brasília	ברזיליה

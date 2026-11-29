@@ -38,7 +38,8 @@ export function groupObservances(items, selected) {
     if (id === 'nachyomi') id = 'nachYomi';
     if (id === 'pirkeiAvotSummer') id = 'pirkeiAvot';
     if (!selected.includes(id)) continue;
-    const name = (id === 'modern' && Object.hasOwn(modernNames, item.title_orig)) ? modernNames[item.title_orig] : item.hebrew || item.title;
+    if (id === 'modern' && !Object.hasOwn(modernNames, item.title_orig)) continue;
+    const name = id === 'modern' ? modernNames[item.title_orig] : item.hebrew || item.title;
     if (typeof name !== 'string' || !name) continue;
     if (!dates.has(item.date)) dates.set(item.date, []);
     dates.get(item.date).push({ id, name });

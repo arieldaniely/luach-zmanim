@@ -15,6 +15,15 @@ test('Calendar content keeps parasha, special Shabbatot, modern observances, and
     ['פרשת אחרי מות־קדשים', 'שבת הגדול', 'יום ירושלים', 'פרקי אבות ג׳']);
 });
 
+test('Modern observances include only the selected national days', () => {
+  const date = '2026-05-01';
+  const items = ["Yom HaAtzma'ut", 'Yom HaZikaron', 'Yom HaShoah', 'Yom Yerushalayim', 'Yom HaAliyah', 'Sigd']
+    .map(title_orig => ({ date, category: 'holiday', subcat: 'modern', title_orig, hebrew: title_orig }));
+  assert.deepEqual(groupObservances(items, ['modern']).get(date).map(item => item.name),
+    ['יום העצמאות', 'יום הזיכרון', 'יום השואה', 'יום ירושלים']);
+  assert.equal(groupObservances(items, []).size, 0);
+});
+
 test('The feed request uses dates and regional calendar without sharing city details', async () => {
   const request = { start: '2026-04-01', end: '2026-05-31', israel: false, ids: ['parashat', 'modern', 'dafyomi'] };
   const feed = await loadObservances(request, async url => {

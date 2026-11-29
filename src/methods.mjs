@@ -1,5 +1,6 @@
 import { solarDay, MINUTE } from './solar.mjs';
 import { eliyahuJerusalem } from './eliyahu-jerusalem.mjs';
+import { timeVariants } from './zmanim-variants.mjs';
 
 const kosher = 'https://kosherjava.com/zmanim/docs/api/com/kosherjava/zmanim/ComprehensiveZmanimCalendar.html';
 const at = (instant, delta) => Number.isFinite(instant) && Number.isFinite(delta) ? instant + delta : null;
@@ -165,14 +166,19 @@ export const times = [
   ['fastStart', 'תחילת צום בבוקר', 'שבת וחג'], ['fastEvening', 'תחילת צום בערב', 'שבת וחג'],
   ['fastEnd', 'סיום צום', 'שבת וחג'], ['chametzEat', 'סוף אכילת חמץ', 'שבת וחג'],
   ['chametzBurn', 'סוף ביעור חמץ', 'שבת וחג'],
-].map(([id, name, group]) => ({ id, name, group }));
+].map(([id, name, group]) => ({ id, name, group })).concat(timeVariants);
 export const timeMap = new Map(times.map(item => [item.id, item]));
 export const defaultTimes = ['rise', 'shema', 'set', 'night', 'candles', 'havdalah', 'havdalahRt'];
 export const disclaimer = 'לוח עצמאי המציג שחזור חישובי של שיטות שפורסמו. אין קשר לעורכי הלוחות, למכונים או לבעלי השיטות. לשימוש מעשי יש לבדוק בלוח המקומי המוסמך.';
 export const onlyEvent = new Set(['candles', 'havdalah', 'havdalahRt', 'fastStart', 'fastEvening', 'fastEnd', 'chametzEat', 'chametzBurn']);
 
-export function calculateDay(day, location, selected) {
+export function calculateDay(day, location, selected, timeIds = []) {
   const sun = solarDay(day.iso, location);
+  const variants = {};
+  for (const id of timeIds) {
+    const calculate = timeMap.get(id)?.calculate;
+    if (calculate) variants[id] = calculate(sun);
+  }
   return Object.fromEntries(selected.map(id =>
-    [id, makeDay(sun, day, location, methodMap.get(id).calculate(sun, day, location))]));
+    [id, { ...makeDay(sun, day, location, methodMap.get(id).calculate(sun, day, location)), ...variants }]));
 }

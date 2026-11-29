@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f6f4ed">
+  <meta name="theme-color" content="#eef2f7">
   <meta name="description" content="זמני היום בהלכה, לוח עברי ולועזי מותאם לעיר, השוואת שיטות והדפסה.">
   <title>אופק | לוח זמני היום</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=5">
-  <script type="module" src="./src/app.mjs?v=5"></script>
+  <link rel="stylesheet" href="./style.css?v=6">
+  <script type="module" src="./src/app.mjs?v=7"></script>
 </head>
 <body>
   <a class="skip" href="#calendar">דילוג ללוח</a>
@@ -19,22 +19,46 @@
         <span><strong>אופק</strong><small>לוח זמני היום</small></span>
       </a>
       <div class="top-actions">
+        <nav class="main-nav" aria-label="ניווט ראשי">
+          <a href="#daily">היום</a>
+          <a href="#calendar">לוח שנה</a>
+          <a href="#settings">הגדרות</a>
+        </nav>
         <button type="button" class="button ghost" id="sources-top"><span data-icon="book"></span> מקורות ושיטות</button>
         <a class="button ghost code-link" href="https://github.com/arieldaniely/luach-zmanim"><span data-icon="code"></span> <span>GitHub</span></a>
       </div>
     </div>
   </header>
   <main class="shell">
-    <section class="hero" aria-labelledby="intro">
-      <div class="hero-copy">
-        <div class="eyebrow"><span></span> לוח שנה עברי ולועזי</div>
-        <h1 id="intro">זמני היום בהלכה</h1>
-        <p>בחרו עיר, השוו שיטות והפיקו לוח להדפסה.</p>
+    <section class="daily" id="daily" aria-labelledby="daily-heading">
+      <header class="daily-header">
+        <div class="daily-date">
+          <h1 id="daily-heading">זמני היום</h1>
+          <p id="daily-meta"></p>
+        </div>
+        <div class="daily-nav" aria-label="בחירת יום">
+          <button type="button" class="button icon-button" id="day-back" aria-label="היום הקודם" data-icon="right"></button>
+          <input type="date" id="daily-date" dir="ltr" aria-label="תאריך לתצוגה יומית" min="1900-01-01" max="2100-12-31" required>
+          <button type="button" class="button icon-button" id="day-forward" aria-label="היום הבא" data-icon="left"></button>
+          <button type="button" class="button daily-today" id="daily-today">היום</button>
+        </div>
+      </header>
+      <div class="daily-core">
+        <div class="daily-times">
+          <div id="daily-slots"></div>
+          <div class="daily-footer">
+            <span id="daily-method"></span>
+            <button type="button" class="button primary" id="daily-details">כל זמני היום <span data-icon="left"></span></button>
+          </div>
+        </div>
+        <aside class="daily-context" aria-labelledby="daily-context-heading">
+          <h2 id="daily-context-heading">בלוח היום</h2>
+          <div id="daily-context"></div>
+        </aside>
       </div>
-      <div class="horizon" aria-hidden="true"><div class="orbit"></div><div class="sun"></div><div class="horizon-line"></div><i></i><i></i><i></i></div>
     </section>
     <div class="workspace">
-      <aside class="settings" aria-labelledby="settings-heading">
+      <aside class="settings" id="settings" aria-labelledby="settings-heading">
         <div class="settings-heading">
           <div class="accent-icon" data-icon="sliders"></div>
           <h2 id="settings-heading">הגדרות הלוח</h2>
@@ -101,8 +125,7 @@
       <section id="calendar" class="calendar" aria-labelledby="calendar-heading" tabindex="-1">
         <div class="preview-bar">
           <div>
-            <div class="preview-label">תצוגת הלוח</div>
-            <h2 id="calendar-heading">לוח זמני היום</h2>
+            <h2 id="calendar-heading">לוח שנה</h2>
             <p id="calendar-meta"></p>
           </div>
           <div class="exports">
@@ -114,6 +137,8 @@
         <div class="active-methods" id="active-methods"></div>
         <p class="data-status" id="observance-status" role="status" hidden></p>
         <button type="button" id="observance-retry" class="text-button" hidden>טעינה מחדש של נתוני הלוח</button>
+        <p class="data-status" id="terrain-status" role="status" hidden></p>
+        <button type="button" id="terrain-retry" class="text-button" hidden>טעינה מחדש של נתוני האופק</button>
         <div class="sheet" id="sheet">
           <div class="sheet-bar">
             <div class="page-identity">

@@ -83,6 +83,7 @@ svg { width: 1.08em; height: 1.08em; display: block; }
 .daily-context dl, .daily-context p { margin: 0; font-size: 13px; color: var(--muted); }
 .daily-context dl > div + div { margin-block-start: 6px; }
 .daily-context dd { margin: 1px 0 0; color: var(--ink); font-weight: 700; }
+.daily-context dd a { color: var(--brand); }
 .daily-context dt { font-size: 11px; }
 .detail-note { border-inline-start: 2px solid var(--line); padding-inline-start: 12px; margin-block: 12px; }
 .detail-note h4 { margin: 2px 0; }

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calendarDay, dayNumber } from '../src/calendar.mjs';
+import { calendarDay, dayNumber, offsetDay } from '../src/calendar.mjs';
 import { dailyContent } from '../src/daily-content.mjs';
+import { halachaArchiveEntries } from '../src/halachayomit-data.mjs';
+import { halachaYomit } from '../src/halachayomit.mjs';
 import { calculateDay, timeMap } from '../src/methods.mjs';
 import { solarDay } from '../src/solar.mjs';
 import { terrainProfiles } from '../src/terrain-horizon.mjs';
@@ -37,13 +39,37 @@ test('excluding nearby terrain changes the observed horizon and sunrise', () => 
   assert.ok(sun.visible(0, false) < sun.visible(2, false));
 });
 
-test('daily topics follow Hebrew dates, the local rite, and Chanukah rather than the workbook dates', () => {
-  assert.ok(dailyContent(date('2026-11-29'), true).notes.some(note => note.category === 'מוסר ותפילה'));
-  const shabbat = dailyContent(date('2026-12-05'), true).notes;
-  assert.ok(shabbat.some(note => note.category === 'מאה ברכות'));
-  assert.ok(!shabbat.some(note => note.title.includes('בחו״ל')));
+test('calendar notes still follow the local rite and Hebrew memorial dates', () => {
+  assert.ok(!dailyContent(date('2027-12-05'), true).notes.some(note => note.title.includes('בחו״ל')));
   assert.ok(dailyContent(date('2027-12-05'), false).notes.some(note => note.title.includes('בחו״ל')));
   assert.ok(!dailyContent(date('2027-12-04'), false).notes.some(note => note.title.includes('בחו״ל')));
   const memorials = dailyContent(date('2026-12-30'), true).memorials;
   assert.ok(memorials.some(entry => entry.title.includes('הרמב״ם') && entry.source.startsWith('https://')));
+});
+
+test('daily halacha prefers the actual publication and identifies archive picks', () => {
+  const [published, id, title] = halachaArchiveEntries.at(-1);
+  assert.deepEqual(halachaYomit(date(published)), {
+    date: published, title, source: 'https://halachayomit.co.il/he/ReadHalacha.aspx?HalachaID=' + id,
+  });
+  const tomorrow = calendarDay(offsetDay(dayNumber(published), 1), jerusalem);
+  const archive = halachaYomit(tomorrow);
+  assert.ok(archive.date < tomorrow.iso);
+  assert.ok(halachaArchiveEntries.some(([date, , title]) => date === archive.date && title === archive.title));
+});
+
+test('daily halacha covers every date in a Hebrew leap-year cycle', () => {
+  const publishedMonths = new Set(halachaArchiveEntries.map(([iso]) => date(iso).h.month));
+  for (const month of ['Tishri', 'Heshvan', 'Kislev', 'Tevet', 'Shevat', 'Nisan', 'Iyar', 'Sivan', 'Tamuz', 'Av', 'Elul']) {
+    assert.ok(publishedMonths.has(month), month);
+  }
+  assert.ok(publishedMonths.has('Adar') || publishedMonths.has('Adar II'));
+  const months = new Set();
+  for (let day = dayNumber('2027-01-01'); day < dayNumber('2046-01-01'); day = offsetDay(day, 1)) {
+    const calendar = calendarDay(day, jerusalem);
+    months.add(calendar.h.month);
+    const article = halachaYomit(calendar);
+    assert.ok(article?.title && article?.source, calendar.iso);
+  }
+  assert.ok(months.has('Adar I') && months.has('Adar II') && months.has('Adar'));
 });

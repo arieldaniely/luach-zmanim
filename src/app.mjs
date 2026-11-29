@@ -5,6 +5,7 @@ import { calculateDay, defaultCandleMinutes, defaultTimes, disclaimer, methodMap
 import { defaultObservances, loadObservances, observanceCredit, observanceMap, observances } from './observances.mjs';
 import { dateInZone, formatTime, solarDay } from './solar.mjs';
 import { dailyContent } from './daily-content.mjs';
+import { halachaYomit } from './halachayomit.mjs';
 import { loadTerrainHorizon } from './terrain-horizon.mjs';
 import { drawPdfPage, exportPdfCalendar, loadPdfResources, pdfDesigns, pdfTimeLabels, planPdfCalendar } from './pdf-calendar.mjs?v=10';
 import { loadPrintEditorial } from './pdf-editorial.mjs?v=10';
@@ -419,16 +420,25 @@ function renderDaily() {
       : content) + '</dd></div>';
   }).join('') + '</dl>';
   const { notes, memorials } = dailyContent(day, state.place.israel);
+  const halacha = halachaYomit(day);
   const featured = [
     ...calendarNotes(day, state.observances).map(title => ['מועד', title]),
     ...(day.omer ? [['ספירת העומר', 'יום ' + day.omer + ' לעומר']] : []),
     ...notes.map(({ category, title }) => [category, title]),
     ...memorials.map(({ title }) => ['נפטרו היום', title]),
     ...dayContent(day, state.observances, 'study').map(({ id, name }) => [observanceMap.get(id).label, name]),
-  ].slice(0, 3);
-  $('daily-context').innerHTML = featured.length ? '<dl>' + featured.map(([label, title]) =>
-    '<div><dt>' + enc(label) + '</dt><dd>' + enc(title) + '</dd></div>').join('') + '</dl>'
-    : '<p>' + (editorialLoading ? 'טוען את נתוני היום…' : 'אין רשומות נוספות ליום זה.') + '</p>';
+  ].slice(0, 2);
+  $('daily-context').innerHTML = '<dl><div><dt>' + halachaLabel(day, halacha) +
+    '</dt><dd>' + halachaLink(halacha) + '</dd></div>' + featured.map(([label, title]) =>
+    '<div><dt>' + enc(label) + '</dt><dd>' + enc(title) + '</dd></div>').join('') + '</dl>';
+}
+
+function halachaLabel(day, halacha) {
+  return day.iso === halacha.date ? 'הלכה יומית' : 'הלכה יומית מהארכיון';
+}
+
+function halachaLink(halacha) {
+  return '<a href="' + enc(halacha.source) + '" target="_blank" rel="noopener">' + enc(halacha.title) + '</a>';
 }
 
 function moveDay(offset) {
@@ -530,6 +540,7 @@ function renderDetailTerrain(date) {
 function openDayDetails(date) {
   const day = getDay(date);
   const { notes, memorials } = dailyContent(day, state.place.israel);
+  const halacha = halachaYomit(day);
   const eventLabel = [...calendarNotes(day, state.observances), day.omer ? 'יום ' + day.omer + ' לעומר' : ''].filter(Boolean).join(' · ');
   const articles = entries => entries.map(({ category, title, text, source }) =>
     '<article class="detail-note"><small>' + enc(category) + '</small><h4>' + enc(title) + '</h4>' +
@@ -538,7 +549,10 @@ function openDayDetails(date) {
   const study = studyNotes(day, state.observances, true);
   showDialog(day.hebrewLabel + ' · ' + gDate.format(day.date),
     '<div class="dialog-scroll daily-details"><p>' + enc(state.place.name) + (eventLabel ? ' · ' + enc(eventLabel) : '') +
-    '</p>' + (study ? '<div class="study-lines">' + study + '</div>' : '') +
+    '</p><section><h3>' + halachaLabel(day, halacha) + '</h3><article class="detail-note"><h4>' + halachaLink(halacha) +
+    '</h4><p>הלכה יומית על פי פסקי הרב עובדיה יוסף' +
+    (day.iso !== halacha.date ? ' · פורסם ב־' + enc(gDate.format(dayNumber(halacha.date))) : '') +
+    '</p></article></section>' + (study ? '<div class="study-lines">' + study + '</div>' : '') +
     (notes.length ? '<section><h3>מידע ליום זה</h3>' + articles(notes) + '</section>' : '') +
     (memorials.length ? '<section><h3>נפטרו היום</h3>' + articles(memorials) + '</section>' : '') +
     '<section><div class="detail-title"><h3>זמני היום לפי שיטה</h3><button type="button" class="text-button" id="detail-time-choice">בחירת זמנים ללוח</button></div>' +
@@ -944,15 +958,18 @@ $('csv').addEventListener('click', () => {
   const csv = [['תאריך', 'תאריך עברי', 'יום', 'מועד', 'עיר', 'אזור זמן', 'אופן הדלקת נרות', 'מנהג הדלקה',
     ...state.observances.map(id => observanceMap.get(id).label),
     ...(includeCredit ? ['מקור נתוני הפרשות, המועדים והלימוד'] : []),
-    ...columns.map(({ id, method }) => timeMap.get(id).name + ' · ' + methodMap.get(method).name)]];
+    ...columns.map(({ id, method }) => timeMap.get(id).name + ' · ' + methodMap.get(method).name),
+    'הלכה יומית', 'קישור להלכה יומית', 'תאריך פרסום ההלכה']];
   for (const day of daysOf(selectedRange())) {
+    const halacha = halachaYomit(day);
     csv.push([day.iso, day.hebrewLabel + ' ' + hebrewNumber(day.h.year), weekdays[day.dow], day.event,
       state.place.name, state.place.tz,
       state.times.includes('candles') && day.candlesAfterDark ? 'אחרי החשכה' : '',
       candleLabel(),
       ...state.observances.map(id => (editorial.get(day.iso) ?? []).filter(item => item.id === id).map(item => item.name).join(' · ')),
       ...(includeCredit ? [observanceCredit + ' https://www.hebcal.com/home/developer-apis · https://creativecommons.org/licenses/by/4.0/'] : []),
-      ...columns.map(({ id, method }) => eventApplies(day, id) ? localClock(day.values[method][id], id) : '')]);
+      ...columns.map(({ id, method }) => eventApplies(day, id) ? localClock(day.values[method][id], id) : ''),
+      halacha.title, halacha.source, halacha.date]);
   }
   const blob = new Blob(['\ufeff' + csv.map(row => row.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);

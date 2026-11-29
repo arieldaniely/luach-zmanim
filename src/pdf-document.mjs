@@ -6,6 +6,8 @@ const files = [
   { family: 'Ofek Sans', weight: 400, file: 'NotoSansHebrew-Regular.ttf' },
   { family: 'Ofek Sans', weight: 700, file: 'NotoSansHebrew-Bold.ttf' },
   { family: 'Ofek Serif', weight: 700, file: 'FrankRuhlLibre-Bold.ttf' },
+  { family: 'Ofek David', weight: 400, file: 'DavidLibre-Regular.ttf' },
+  { family: 'Ofek David', weight: 700, file: 'DavidLibre-Bold.ttf' },
 ];
 let fonts;
 let library;

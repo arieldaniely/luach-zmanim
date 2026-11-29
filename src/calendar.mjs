@@ -14,6 +14,13 @@ export const isoDate = date => new Date(date).toISOString().slice(0, 10);
 export const offsetDay = (date, amount) => date + amount * DAY;
 export const weekday = date => new Date(date).getUTCDay();
 
+export function completePdfRange(start, end, weeksPerPage) {
+  const firstSunday = offsetDay(start, -weekday(start));
+  const daysPerPage = weeksPerPage * 7;
+  const dayCount = (end - firstSunday) / DAY + 1;
+  return { start: firstSunday, end: offsetDay(firstSunday, Math.ceil(dayCount / daysPerPage) * daysPerPage - 1) };
+}
+
 export function hebrewDate(date) {
   const parts = Object.fromEntries(hebrew.formatToParts(date).map(({ type, value }) => [type, value]));
   return { day: Number(parts.day), month: parts.month, year: Number(parts.year) };

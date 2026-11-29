@@ -1,11 +1,13 @@
-import { createPdf, writePdfText } from './pdf-document.mjs?v=5';
-export { loadPdfFonts } from './pdf-document.mjs?v=5';
+import { createPdf, writePdfText } from './pdf-document.mjs?v=8';
+import { drawReferencePage } from './pdf-reference-layout.mjs';
+export { loadPdfFonts as loadPdfResources } from './pdf-document.mjs?v=8';
 
 const shabbatTimes = ['candles', 'havdalah', 'havdalahRt'];
 const basic = ['dawn', 'rise', 'shema', 'noon', 'set', 'night', ...shabbatTimes];
 const expanded = ['dawn', 'tallit', 'rise', 'shema', 'tefila', 'noon', 'mincha', 'plag', 'set', 'night', ...shabbatTimes];
 const referenceTimes = ['dawn', 'tallit', 'rise', 'shema', 'graShema', 'tefila', 'graTefila',
   'noon', 'mincha', 'minchaSmall', 'plag', 'set', 'night', ...shabbatTimes];
+const referenceEvents = ['fastStart', 'fastEvening', 'fastEnd', 'chametzEat', 'chametzBurn'];
 const plain = { paper: '#ffffff', ink: '#20262a', accent: '#283945', secondary: '#283945',
   gold: '#a4adb3', light: '#edf1f3', rule: '#d0d7dc', background: '#ffffff', columns: 1 };
 
@@ -21,8 +23,8 @@ export const pdfDesigns = [
   {
     id: 'illustrated', name: 'מהדורה מאוירת', detail: 'שבועיים בעמוד, במסגרת צבעונית',
     format: '\u206630 × 20\u2069 ס״מ לרוחב', width: 300, height: 200, columns: 2,
-    times: referenceTimes, paper: '#fffdf8', ink: '#18323e', accent: '#345ca1', secondary: '#825719', gold: '#b2864a',
-    light: '#edf1f7', rule: '#ced7df', background: '#34515b',
+    times: [...referenceTimes, ...referenceEvents], paper: '#ffffff', ink: '#151515', accent: '#5973b8', secondary: '#151515', gold: '#797979',
+    light: '#ffffff', rule: '#777777', background: '#56636c',
   },
   {
     id: 'classic', name: 'מהדורת דפוס', detail: 'שבועיים בעמוד, בגוני נייר וזהב',
@@ -48,7 +50,6 @@ const sans = 'Ofek Sans';
 const textLayers = new WeakMap();
 const range = (first, last) => first === last ? first : first + ' – ' + last;
 const timeLineHeight = 10;
-const minWeekScale = 0.85;
 
 function chunks(items, count) {
   return Array.from({ length: Math.ceil(items.length / count) }, (_, index) => items.slice(index * count, (index + 1) * count));
@@ -168,32 +169,17 @@ function measureDay(ctx, day, panel, box, timeSlots) {
     if (panel.studies.includes(study.id)) add(study.label + ' · ' + study.name, 'study');
   }
 
-  const slots = timeSlots.map(({ id, ...heading }) => ({ ...heading, value: day.times[panel.method][id].value }));
+  const slots = timeSlots.map(({ id, ...heading }) => ({ id, ...heading, value: day.times[panel.method][id].value }));
   const timeHeight = slots.length ? 15 + Math.max(...slots.map(slot => slot.lines.length)) * timeLineHeight : 0;
   const noteHeight = notes.reduce((sum, note) => sum + noteStyles[note.kind].line, 0);
   const dateHeight = box.dateWidth > 75 ? 58 : 47;
   return { day, notes, slots, timeHeight, height: Math.max(dateHeight, noteHeight + 8) + timeHeight + 4 };
 }
 
-function weekPanels(ctx, week, series, box) {
-  const maxHeight = (box.dayBottom - box.weekTop - box.weekHeader) / minWeekScale;
+function measureWeek(ctx, week, series, box) {
   const slotWidth = box.panelWidth / Math.max(1, series.times.length);
   const timeSlots = series.times.map(({ id, label }) => ({ id, ...timeHeading(ctx, label, slotWidth - 7) }));
-  const panels = [];
-  let rows = [];
-  let height = 0;
-  for (const day of week) {
-    const row = measureDay(ctx, day, series, box, timeSlots);
-    if (rows.length && height + row.height > maxHeight) {
-      panels.push(rows);
-      rows = [];
-      height = 0;
-    }
-    rows.push(row);
-    height += row.height;
-  }
-  panels.push(rows);
-  return panels;
+  return week.map(day => measureDay(ctx, day, series, box, timeSlots));
 }
 
 export function planPdfCalendar(calendar, design) {
@@ -209,12 +195,14 @@ export function planPdfCalendar(calendar, design) {
   const limit = design.table === 'month' ? 9 : design.table === 'week' || (calendar.usingPreset && design.columns === 2) ? 13 : 9;
   const groupCount = Math.max(1, Math.ceil(scheduled.length / limit));
   const timeGroups = scheduled.length ? chunks(scheduled, Math.ceil(scheduled.length / groupCount)) : [[]];
+  const mainStudies = design.id === 'illustrated' ? [] : calendar.studies.slice(0, 1);
   const series = calendar.methods.flatMap(method => timeGroups.map((times, index) => ({
     method: method.id, label: method.label, times, alerts: index === 0 ? alerts : [],
-    studies: index === 0 ? calendar.studies.slice(0, 1) : [], showEvents: index === 0,
+    studies: index === 0 ? mainStudies : [], showEvents: index === 0,
     part: timeGroups.length > 1 ? (index + 1) + '/' + timeGroups.length : '',
   })));
-  const studyGroups = chunks(calendar.studies.slice(1), 4);
+  const remainingStudies = design.id === 'illustrated' ? calendar.studies.filter(id => id !== 'dafyomi') : calendar.studies.slice(1);
+  const studyGroups = chunks(remainingStudies, 4);
   studyGroups.forEach((studies, index) => {
     series.push({
       label: 'לימוד יומי', times: [], alerts: [], studies, showEvents: false,
@@ -222,13 +210,12 @@ export function planPdfCalendar(calendar, design) {
     });
   });
   if (design.table) return planTables(ctx, weeks, series, design, box, calendar);
-  return chunks(weeks, design.columns).flatMap(period => series.flatMap(item => {
-    const panels = period.flatMap(week => weekPanels(ctx, week, item, box));
-    return chunks(panels, design.columns).map(columns => ({ columns, ...item }));
-  }));
+  return chunks(weeks, design.columns).flatMap(period => series.map(item => ({
+    ...item, columns: period.map(week => measureWeek(ctx, week, item, box)),
+  })));
 }
 
-function paintBackdrop(ctx, design, { width, height }) {
+function paintBackdrop(ctx, design, { width, height }, reference = false) {
   ctx.fillStyle = design.background;
   ctx.fillRect(0, 0, width, height);
   if (design.id === 'illustrated') {
@@ -265,6 +252,7 @@ function paintBackdrop(ctx, design, { width, height }) {
       ctx.stroke();
     }
   }
+  if (reference) return;
   const inset = design.id === 'monochrome' ? 24 : 23;
   const radius = design.id === 'illustrated' ? 15 : 1;
   rect(ctx, inset, inset, width - inset * 2, height - inset * 2, design.paper, radius);
@@ -509,6 +497,11 @@ export function drawPdfPage(canvas, calendar, design, pages, index, density = 1)
 }
 
 function renderPage(ctx, calendar, design, box, page, index, total) {
+  if (design.id === 'illustrated' && page.method) {
+    paintBackdrop(ctx, design, box, true);
+    drawReferencePage(ctx, calendar, design, page, index, total, { font, write, rect, rule, wrap });
+    return;
+  }
   paintBackdrop(ctx, design, box);
   drawHeader(ctx, design, box, calendar, page);
   if (design.table) drawTable(ctx, design, box, page);

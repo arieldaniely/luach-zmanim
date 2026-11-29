@@ -1,3 +1,5 @@
+import { hebrewNumber } from './calendar.mjs?v=8';
+
 const books = {
   Genesis: 'בראשית', Exodus: 'שמות', Leviticus: 'ויקרא', Numbers: 'במדבר', Deuteronomy: 'דברים',
   Joshua: 'יהושע', Judges: 'שופטים', 'I Samuel': 'שמואל א׳', 'II Samuel': 'שמואל ב׳',
@@ -7,8 +9,9 @@ const books = {
 };
 const englishBook = new RegExp('\\b(' + Object.keys(books).join('|') + ') (?=\\d)', 'g');
 const stripVowels = text => text.replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g, '');
-const scripture = value => value.split(' | ')[0].replace(englishBook, (_, book) => books[book])
-  .replace(/\d+[\d:–,-]*/g, match => '\u2066' + match + '\u2069');
+const scripture = value => value.split(' | ')[0].replace(englishBook, (_, book) => books[book] + ' ')
+  .replace(/\d+/g, digits => hebrewNumber(Number(digits)))
+  .replace(/-/g, '–');
 
 export function summarizePrintEditorial(items) {
   const dates = new Map();

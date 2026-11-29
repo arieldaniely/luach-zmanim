@@ -1,12 +1,13 @@
 import { calendarDay, completePdfRange, dayNumber, gregorianMonths, hebrewDate, hebrewMonths, hebrewNumber, isoDate, offsetDay, weekdays, weekday, yearMonths } from './calendar.mjs?v=8';
 import { candleChoices, locations, validateLocation } from './locations.mjs?v=2';
-import { calculateDay, defaultTimes, disclaimer, methodMap, methods, onlyEvent, timeMap, times } from './methods.mjs?v=6';
+import { calculateDay, defaultTimes, disclaimer, methodMap, methods, onlyEvent, timeMap, times } from './methods.mjs?v=11';
 import { defaultObservances, loadObservances, observanceCredit, observanceMap, observances } from './observances.mjs';
-import { dateInZone, formatTime } from './solar.mjs';
+import { dateInZone, formatTime, solarDay } from './solar.mjs';
 import { dailyContent } from './daily-content.mjs';
 import { loadTerrainHorizon } from './terrain-horizon.mjs';
-import { drawPdfPage, exportPdfCalendar, loadPdfResources, pdfDesigns, pdfTimeLabels, planPdfCalendar } from './pdf-calendar.mjs?v=8';
-import { loadPrintEditorial } from './pdf-editorial.mjs';
+import { drawPdfPage, exportPdfCalendar, loadPdfResources, pdfDesigns, pdfTimeLabels, planPdfCalendar } from './pdf-calendar.mjs?v=10';
+import { loadPrintEditorial } from './pdf-editorial.mjs?v=10';
+import { moonBlessingNotes } from './moon-blessing.mjs';
 
 const $ = id => document.getElementById(id);
 const enc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -880,7 +881,24 @@ function pdfCalendar(extra, referenceWarning) {
   const clean = text => text.replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g, '');
   const monthOf = day => state.system === 'hebrew' ? hebrewMonths[day.h.month] : gregorianMonths[new Date(day.date).getUTCMonth()];
   const getBoundary = date => ({ iso: isoDate(date), month: monthOf(getDay(date)) });
-  const days = daysOf(exportRange(2));
+  const range = exportRange(2);
+  const days = daysOf(range);
+  const primaryMethod = state.methods[0];
+  const moonNotes = moonBlessingNotes(range.start, range.end, instant => dateInZone(instant, state.place.tz), date => {
+    const current = getDay(date);
+    const tomorrow = getDay(offsetDay(date, 1));
+    if (tomorrow.sacred || (current.h.month === 'Tishri' && current.h.day < 10) ||
+        (current.h.month === 'Av' && current.h.day < 10 && current.kind !== 'longFast')) return null;
+    const dusk = solarDay(current.iso, state.place).pm(8.5);
+    const dawn = solarDay(tomorrow.iso, state.place).am(16.1);
+    if (dusk === null || dawn === null) return null;
+    const { havdalah, fastEnd } = current.values[primaryMethod];
+    return { start: Math.max(dusk, havdalah ?? dusk, fastEnd ?? dusk), end: dawn };
+  }, (instant, boundary) => {
+    const precision = state.seconds ? 1000 : 60000;
+    const round = boundary === 'start' ? Math.ceil : Math.floor;
+    return formatTime(round(instant / precision) * precision, state.place.tz, state.seconds);
+  });
   const otherCity = { jerusalem: 'tel-aviv', 'tel-aviv': 'jerusalem' }[state.place.id];
   const secondPlace = otherCity ? cityMap.get(otherCity) : undefined;
   const secondLocation = secondPlace && { ...secondPlace, candleOverride: state.candleOffsets[otherCity] };
@@ -911,6 +929,7 @@ function pdfCalendar(extra, referenceWarning) {
       year: state.system === 'hebrew' ? hebrewNumber(day.h.year) : String(new Date(day.date).getUTCFullYear()),
       weekStart: day.dow === 0, weekday: weekdays[day.dow], sacred: day.sacred,
       shabbat: day.shabbat, omer: day.omer, printEditorial: extra?.get(day.iso), compared,
+      moonNotes: moonNotes.get(day.iso) ?? [],
       civilDay: String(civil.getUTCDate()), civilMonth: gregorianMonths[civil.getUTCMonth()], civilYear: String(civil.getUTCFullYear()),
       hebrewDate: hebrewNumber(day.h.day).replace(/[׳״]/g, ''), hebrewLabel: day.hebrewLabel,
       fullDate: exportDate.format(day.date), shortDate: shortDate.format(day.date),

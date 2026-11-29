@@ -88,6 +88,7 @@ method('eliyahu', 'הרב מרדכי אליהו', 'מאמר מרדכי · שחז
   ['https://harav.org/torat-harav/smeared-various-sabbath-72/', 'שיעור הרב על עלות השחר'],
   ['https://harav.org/books/mahamar_mordechay_shabat_1_25/', 'מאמר מרדכי, פרק כ״ה'],
   ['https://harav.org/books/yemot_hachol_25/', 'מאמר מרדכי לימות החול, תפילת מנחה'],
+  ['https://harav.org/books/yemot_hachol_7/', 'מאמר מרדכי לימות החול, תחילת זמן טלית'],
   ['https://harav.org/books/mahamar_mordechay_shabat_41/', 'מאמר מרדכי, צאת השבת'],
   ['https://zman.info/mekorot.php', 'כללי מעשה ניסים, מאת הרב ניסים כצ׳ורי'],
 ], (sun, day, location) => {
@@ -98,7 +99,7 @@ method('eliyahu', 'הרב מרדכי אליהו', 'מאמר מרדכי · שחז
     rise: sun.rise, set: sun.set, dawn, night, rt: fixed(sun.set, 72),
     morningStart: dawn, morningEnd: night, afternoonStart: dawn, afternoonEnd: night,
     mincha: at(sun.noon, hour(dawn, night) / 2),
-    tallit: null, havdalah: null, fast: night,
+    tallit: fixed(sun.rise, -60), havdalah: null, fast: night,
   };
 });
 
@@ -168,7 +169,7 @@ export const times = [
   ['chametzBurn', 'סוף ביעור חמץ', 'שבת וחג'],
 ].map(([id, name, group]) => ({ id, name, group })).concat(timeVariants);
 export const timeMap = new Map(times.map(item => [item.id, item]));
-export const defaultTimes = ['rise', 'shema', 'set', 'night', 'candles', 'havdalah', 'havdalahRt'];
+export const defaultTimes = ['tallit', 'rise', 'shema', 'set', 'night', 'candles', 'havdalah', 'havdalahRt'];
 export const disclaimer = 'לוח עצמאי המציג שחזור חישובי של שיטות שפורסמו. אין קשר לעורכי הלוחות, למכונים או לבעלי השיטות. לשימוש מעשי יש לבדוק בלוח המקומי המוסמך.';
 export const onlyEvent = new Set(['candles', 'havdalah', 'havdalahRt', 'fastStart', 'fastEvening', 'fastEnd', 'chametzEat', 'chametzBurn']);
 

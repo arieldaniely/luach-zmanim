@@ -1,9 +1,9 @@
 import { createPdf, writePdfText } from './pdf-document.mjs?v=8';
-import { drawReferencePage } from './pdf-reference-layout.mjs';
+import { drawReferencePage } from './pdf-reference-layout.mjs?v=10';
 export { loadPdfFonts as loadPdfResources } from './pdf-document.mjs?v=8';
 
 const shabbatTimes = ['candles', 'havdalah', 'havdalahRt'];
-const basic = ['dawn', 'rise', 'shema', 'noon', 'set', 'night', ...shabbatTimes];
+const basic = ['dawn', 'tallit', 'rise', 'shema', 'noon', 'set', 'night', ...shabbatTimes];
 const expanded = ['dawn', 'tallit', 'rise', 'shema', 'tefila', 'noon', 'mincha', 'plag', 'set', 'night', ...shabbatTimes];
 const referenceTimes = ['dawn', 'tallit', 'rise', 'shema', 'graShema', 'tefila', 'graTefila',
   'noon', 'mincha', 'minchaSmall', 'plag', 'set', 'night', ...shabbatTimes];
@@ -158,6 +158,7 @@ function measureDay(ctx, day, panel, box, timeSlots) {
   };
   if (panel.showEvents) {
     for (const label of day.events) add(label, day.sacred ? 'sacred' : 'event');
+    for (const label of day.moonNotes) add(label, 'study');
     const alerts = panel.alerts.flatMap(column => {
       const time = day.times[panel.method][column.id];
       if (!time) return [];
@@ -192,7 +193,7 @@ export function planPdfCalendar(calendar, design) {
   }
   const scheduled = calendar.times.filter(time => design.table || !time.event);
   const alerts = design.table ? [] : calendar.times.filter(time => time.event);
-  const limit = design.table === 'month' ? 9 : design.table === 'week' || (calendar.usingPreset && design.columns === 2) ? 13 : 9;
+  const limit = design.table === 'month' ? 10 : design.table === 'week' || (calendar.usingPreset && design.columns === 2) ? 13 : 9;
   const groupCount = Math.max(1, Math.ceil(scheduled.length / limit));
   const timeGroups = scheduled.length ? chunks(scheduled, Math.ceil(scheduled.length / groupCount)) : [[]];
   const mainStudies = design.id === 'illustrated' ? [] : calendar.studies.slice(0, 1);
@@ -407,7 +408,7 @@ function planTables(ctx, weeks, series, design, box, calendar) {
     font(ctx, 11);
     for (const week of period.weeks) {
       const measured = week.map(day => {
-        const notes = item.showEvents ? [...day.events] : [];
+        const notes = item.showEvents ? [...day.events, ...day.moonNotes] : [];
         notes.push(...day.studies.filter(study => item.studies.includes(study.id))
           .map(study => study.label + ' · ' + study.name));
         const lines = notes.flatMap(note => wrap(ctx, note, tableNoteWidth - 10));

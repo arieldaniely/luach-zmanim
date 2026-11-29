@@ -96,7 +96,7 @@ export function drawReferencePage(ctx, calendar, design, page, index, count, { f
           .filter(event => !extra.some(label => label !== event && label.startsWith(event + ' ')));
         const special = events.join(' · ');
         const notes = [
-          ...meta?.notes ?? [], meta?.torah && 'קריאת התורה: ' + meta.torah,
+          ...day.moonNotes, ...meta?.notes ?? [], meta?.torah && 'קריאת התורה: ' + meta.torah,
           meta?.noTachanun && !day.sacred ? 'אין אומרים תחנון' : '', day.omer && 'לעומר: ' + day.omer,
         ].filter(Boolean);
         const alarms = eventTimes(day, page, calendar);

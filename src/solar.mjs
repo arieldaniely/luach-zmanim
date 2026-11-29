@@ -83,8 +83,44 @@ export function solarDay(iso, location) {
   const dip = Math.acos(6356.9 / (6356.9 + Math.max(0, elevation) / 1000)) / RAD;
   const apparentHorizon = noon === null ? 5 / 6
     : 0.2666 / coordinates(noon).distance + 0.5694 * Math.exp(-Math.max(elevation, 0) / 10500);
+  const positions = new Map();
+  function position(timestamp) {
+    if (!positions.has(timestamp)) {
+      const { equation, declination } = coordinates(timestamp);
+      const angle = (timestamp / MINUTE % 1440 + 1440 + equation + 4 * lon) / 4 - 180;
+      const altitude = Math.asin(sin(lat) * sin(declination) + cos(lat) * cos(declination) * cos(angle)) / RAD;
+      const azimuth = (Math.atan2(sin(angle), cos(angle) * sin(lat) - Math.tan(declination * RAD) * cos(lat)) / RAD + 180) % 360;
+      positions.set(timestamp, { altitude, azimuth });
+    }
+    return positions.get(timestamp);
+  }
+  function visible(excluded, morning) {
+    const profile = location.horizon?.get(excluded);
+    if (!profile || noon === null) return null;
+    const clearance = timestamp => {
+      const { altitude, azimuth } = position(timestamp);
+      const index = Math.floor(azimuth);
+      const angle = profile[index] + (profile[(index + 1) % 360] - profile[index]) * (azimuth - index);
+      return altitude + apparentHorizon - angle;
+    };
+    const step = 4 * MINUTE * (morning ? 1 : -1);
+    let before = noon - step * 180;
+    if (clearance(before) >= 0) return null;
+    for (let after = before + step; morning ? after <= noon : after >= noon; after += step) {
+      if (clearance(after) >= 0) {
+        while (Math.abs(after - before) > 500) {
+          const mid = (before + after) / 2;
+          if (clearance(mid) < 0) before = mid;
+          else after = mid;
+        }
+        return (before + after) / 2;
+      }
+      before = after;
+    }
+    return null;
+  }
   return {
-    noon,
+    noon, visible,
     rise: crossing(5 / 6, true),
     set: crossing(5 / 6, false),
     riseHigh: crossing(5 / 6 + dip, true),

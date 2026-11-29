@@ -21,6 +21,7 @@ const icons = {
   pin: '<path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/>',
   globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
+  today: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/><circle cx="12" cy="15.5" r="2"/>',
   swap: '<path d="M4 8h15l-3-3m4 11H5l3 3"/>',
   sliders: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="11" cy="18" r="2" fill="currentColor"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',
@@ -468,7 +469,7 @@ async function openSky(date, eventId = 'set', methodId = state.methods[0]) {
   if (!skyDialog.open) skyDialog.showModal();
   skyDialog.scrollTop = 0;
   try {
-    const { skyView } = await import('./sky-view.mjs');
+    const { skyView } = await import('./sky-view.mjs?v=2');
     const show = await skyView();
     if (!skyDialog.open || request !== skyRequest) return;
     show({ iso: day.iso, place, methods: methodsForView, selectedMethod: methodId,

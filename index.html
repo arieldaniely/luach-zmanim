@@ -7,8 +7,8 @@
   <meta name="description" content="זמני היום בהלכה, לוח עברי ולועזי מותאם לעיר, השוואת שיטות והדפסה.">
   <title>אופק | לוח זמני היום</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=7">
-  <script type="module" src="./src/app.mjs?v=13"></script>
+  <link rel="stylesheet" href="./style.css?v=8">
+  <script type="module" src="./src/app.mjs?v=14"></script>
 </head>
 <body>
   <a class="skip" href="#calendar">דילוג ללוח</a>
@@ -170,7 +170,7 @@
       <button type="button" class="button date-period" id="date-period">
         <strong id="date-month"></strong><small id="date-other-month"></small>
       </button>
-      <button type="button" class="button icon-button" id="date-now" aria-label="בחירת היום" title="בחירת היום" data-icon="pin"></button>
+      <button type="button" class="button icon-button" id="date-now" aria-label="בחירת היום" title="בחירת היום" data-icon="today"></button>
       <button type="button" class="button icon-button" id="date-swap" aria-label="החלפה בין לוח עברי ללועזי" title="החלפה בין לוח עברי ללועזי" data-icon="swap"></button>
       <button type="button" class="button icon-button" id="date-next" data-icon="left"></button>
     </div>
@@ -228,10 +228,17 @@
           <div class="sky-panorama" id="sky-panorama" aria-hidden="true" dir="ltr">
             <span class="sky-stars"></span>
             <span class="sky-horizon"></span>
+            <svg class="sky-paths" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+              <path id="sky-sun-path" class="sky-sun-path"></path>
+              <path id="sky-moon-path" class="sky-moon-path"></path>
+              <path id="sky-sun-path-below" class="sky-sun-path sky-below-path"></path>
+              <path id="sky-moon-path-below" class="sky-moon-path sky-below-path"></path>
+            </svg>
             <span id="sky-sun-marker" class="sky-sun-marker"></span>
             <span id="sky-moon-marker" class="sky-moon-marker"></span>
             <div class="sky-compass"><span>צפון</span><span>מזרח</span><span>דרום</span><span>מערב</span><span>צפון</span></div>
           </div>
+          <p class="sky-path-legend"><span class="sun-path-label">מסלול השמש</span><span class="moon-path-label">מסלול הירח</span><span>הקו המקווקו מציין מסלול מתחת לאופק</span></p>
           <div class="sky-coordinates">
             <p><strong>שמש</strong> <span id="sky-sun-position"></span></p>
             <p><strong>ירח</strong> <span id="sky-moon-position"></span></p>

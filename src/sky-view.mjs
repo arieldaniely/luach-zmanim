@@ -90,6 +90,30 @@ function skyPosition(id, { altitude, azimuth }) {
     + ' · גובה ' + degrees.format(altitude) + '° · אזימוט ' + degrees.format(azimuth) + '°';
 }
 
+function drawPaths(start, end, place) {
+  const paths = { sun: '', moon: '' };
+  const previous = {};
+  for (let index = 0; index <= 288; index += 1) {
+    const positions = skyAt(start + (end - start) * index / 288, place);
+    for (const body of ['sun', 'moon']) {
+      const { altitude, azimuth } = positions[body];
+      if (altitude < -20) {
+        previous[body] = undefined;
+        continue;
+      }
+      const x = (3 + azimuth / 360 * 94) * 10;
+      const y = (68 - altitude * (altitude >= 0 ? 60 / 90 : 0.75)) * 10;
+      const move = previous[body] === undefined || Math.abs(azimuth - previous[body]) > 180;
+      paths[body] += (move ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1);
+      previous[body] = azimuth;
+    }
+  }
+  for (const body of ['sun', 'moon']) {
+    $('sky-' + body + '-path').setAttribute('d', paths[body]);
+    $('sky-' + body + '-path-below').setAttribute('d', paths[body]);
+  }
+}
+
 function trackColor(altitude) {
   if (altitude <= -12) return '#142e51';
   if (altitude <= 0) return '#d09b66';
@@ -226,6 +250,7 @@ function createView(earthMap, moonMap) {
     const utcMidnight = Date.parse(model.iso + 'T00:00:00Z');
     const midnight = civilDayStart(utcMidnight, model.place.tz);
     const lastMinute = civilDayStart(utcMidnight + DAY, model.place.tz) - MINUTE;
+    drawPaths(midnight, lastMinute + MINUTE, model.place);
     const instants = model.methods.flatMap(item => item.events.map(entry => entry.instant));
     start = Math.floor(Math.min(midnight, ...instants) / MINUTE) * MINUTE;
     end = Math.ceil(Math.max(lastMinute, ...instants) / MINUTE) * MINUTE;

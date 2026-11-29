@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calendarDay, dayNumber, hebrewDate, isoDate, yearMonths } from '../src/calendar.mjs';
+import { calendarDay, completePdfRange, dayNumber, hebrewDate, isoDate, yearMonths } from '../src/calendar.mjs';
 import { candleChoices, locations } from '../src/locations.mjs';
 import { calculateDay, methods } from '../src/methods.mjs';
 import { dateInZone, formatTime, MINUTE, solarDay } from '../src/solar.mjs';
@@ -21,6 +21,15 @@ test('Hebrew leap years include both Adars without gaps', () => {
   for (let index = 1; index < months.length; index += 1) {
     assert.equal(months[index].start - months[index - 1].end, 86400000);
   }
+});
+
+test('PDF dates fill all weeks of the last sheet', () => {
+  const [tishrei, cheshvan] = yearMonths('hebrew', 5787);
+  const dates = (end, weeks) => Object.values(completePdfRange(tishrei.start, end, weeks)).map(isoDate);
+  assert.deepEqual(dates(cheshvan.end, 1), ['2026-09-06', '2026-11-14']);
+  assert.deepEqual(dates(cheshvan.end, 2), ['2026-09-06', '2026-11-14']);
+  assert.deepEqual(dates(dayNumber('2026-09-15'), 1), ['2026-09-06', '2026-09-19']);
+  assert.deepEqual(dates(dayNumber('2026-09-22'), 2), ['2026-09-06', '2026-10-03']);
 });
 
 test('Shabbat and consecutive festival transitions distinguish the evening lighting', () => {

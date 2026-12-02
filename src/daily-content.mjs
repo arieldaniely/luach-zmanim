@@ -25,6 +25,24 @@ export const monthVerse = month => monthVerses[month] || '';
 
 // Hebrew calendar month names match Intl.DateTimeFormat('en-u-ca-hebrew').
 const anniversaries = [
+  ['Tishri', 15, 'הרב אברהם אלקנה כהנא שפירא', 'רבני הציונות הדתית', 'https://tashma.co.il/rabanan/658'],
+  ['Heshvan', 24, 'הרב שלמה גורן', 'רבני הציונות הדתית', 'https://ph.yhb.org.il/06-11-15/'],
+  ['Kislev', 7, 'הרב יעקב משה חרל״פ', 'רבני הציונות הדתית', 'https://gravez.me/deceased/B3897472-AF9B-41E9-926D-6D2A3EE1E8F9'],
+  ['Kislev', 19, 'הרב משה צבי נריה', 'רבני הציונות הדתית', 'https://tashma.co.il/rabanan/2343'],
+  ['Tevet', 2, 'הרב חיים מאיר דרוקמן', 'רבני הציונות הדתית', 'https://fs.knesset.gov.il/25/law/25_ls1_2965368.pdf'],
+  ['Iyar', 1, 'הרב אהרן ליכטנשטיין', 'רבני הציונות הדתית', 'https://etzion.haretzion.org/about-us/rav-aharon-lichtenstein-ztl'],
+  ['Iyar', 12, 'הרב נחום אליעזר רבינוביץ׳', 'רבני הציונות הדתית', 'https://www.hamichlol.org.il/נחום_אליעזר_רבינוביץ%27'],
+  ['Sivan', 19, 'הרב שאול ישראלי', 'רבני הציונות הדתית', 'https://www.yeshiva.org.il/midrash/3588'],
+  ['Tamuz', 19, 'הרב יצחק אייזיק הלוי הרצוג', 'רבני ארץ ישראל', 'https://thekotel.org/he/57957/2/'],
+  ['Tamuz', 27, 'הרב יהודה עמיטל', 'רבני הציונות הדתית', 'https://etzion.haretzion.org/6-homepage/homepage/501-archives-yeshiva-pesach5777-5782'],
+  ['Kislev', 13, 'רבינא האחרון', 'אמוראים', 'https://ateret-shlomo.org/archive_of_articles/73792/', 'לפי איגרת רב שרירא גאון; יש דעות נוספות בתיארוך.'],
+  ['Kislev', 15, 'רבי יהודה הנשיא', 'תנאים · יום הילולה במסורת', 'https://he.wikisource.org/wiki/מחבר:רבי_יהודה_הנשיא', 'התאריך מובא בלוחות כיום זיכרונו.'],
+  ['Iyar', 18, 'רבי שמעון בר יוחאי', 'תנאים · יום הילולה במסורת', 'https://www.nli.org.il/he/discover/music/jewish-music/piyut/yearly-cycle/lag-baomer', 'ל״ג בעומר נקשר במסורת ליום פטירתו ולהילולתו.'],
+  ['Sivan', 26, 'רבי יונתן בן עוזיאל', 'תנאים · יום הילולה במסורת', 'https://karvenu.co.il/en/hillulot/rabbi-yonatan-ben-uziel/', 'יום ההילולה מקובל במסורת; יום הפטירה אינו ידוע בוודאות.'],
+  ['Nisan', 20, 'רב האי גאון', 'גאונים', 'https://forum-otzar-hatorah.co.il/threads/כ-ניסן-יום-פטירת-רב-האי-גאון.3210/'],
+  ['Iyar', 26, 'רב סעדיה גאון', 'גאונים', 'https://hameir-laarets.org.il/hilulots/רב-סעדיה-גאון/'],
+  ['Sivan', 3, 'רבי עובדיה מברטנורא', 'ראשונים · יום הילולה במסורת', 'https://hevratpinto.org/parsha_hebrew/5782/1130_Bamidbar.pdf', 'התאריך מובא במסורת; קיימות דעות נוספות.'],
+  ['Tamuz', 29, 'רבי שלמה יצחקי, רש״י', 'ראשונים', 'https://meyda.education.gov.il/files/Pop/0files/bible-Hamad/Elementary/vaikra-rashi-talmidim.pdf'],
   ['Shevat', 13, 'רבי ברוך סורוצקין', 'ראשי ישיבות', 'https://karvenu.co.il/hillulot/rav-baruch-sorotzkin/'],
   ['Sivan', 27, 'רבי שמעון אשריקי', 'רבני ירושלים', 'https://www.emess.co.il/wp-content/uploads/2026/06/מלוגמא-שלח.pdf'],
   ['Tamuz', 16, 'רבי אברהם יהושע השיל מקופיטשניץ', 'חסידות', 'https://karvenu.co.il/hillulot/rebbe-avraham-yehoshua-heschel-of-kopyczynitz/'],
@@ -38,6 +56,18 @@ const anniversaries = [
   ['Av', 5, 'רבי יצחק לוריא, האר״י', 'מקובלים', chabad + 'calendar/view/day.asp?hdate=5%2F5&mode=j'],
   ['Av', 5, 'הרב חיים עוזר גרודזינסקי', 'פוסקים', chabad + 'calendar/view/day.asp?hdate=5%2F5&mode=j'],
   ['Elul', 3, 'הרב אברהם יצחק הכהן קוק', 'ראשי ישיבות ורבני ישראל', yeshiva + 'wiki/index.php/הרב_אברהם_יצחק_הכהן_קוק'],
+];
+
+// Alternative names in the imported catalog for people listed above.
+const memorialAliases = [
+  ['Tishri', 15, /אברהם אלקנה כהנא שפירא/], ['Kislev', 7, /יעקב משה חרל/],
+  ['Kislev', 19, /משה צבי נריה/], ['Tevet', 2, /חיים (?:מאיר )?דרוקמן/],
+  ['Iyar', 1, /אהרן ליכטנשטיין/], ['Iyar', 12, /נחום אליעזר רבינוביץ/],
+  ['Sivan', 19, /שאול ישראלי/], ['Tamuz', 19, /יצחק אייזיק הלוי הרצוג/],
+  ['Tamuz', 27, /יהודה עמיטל/], ['Kislev', 13, /רבינא/], ['Kislev', 15, /יהודה הנשיא/],
+  ['Iyar', 18, /שמעון בר יוחאי/], ['Sivan', 26, /יונתן בן עוזיאל/],
+  ['Nisan', 20, /האי גאון/], ['Iyar', 26, /סעדיה גאון/],
+  ['Sivan', 3, /עובדיה מברטנורא/], ['Tamuz', 29, /רש״י|שלמה יצחקי/],
 ];
 
 export function dailyContent(day, israel) {
@@ -57,10 +87,12 @@ export function dailyContent(day, israel) {
       'מנהג ארץ ישראל להתחיל את הבקשה לגשם בערבית של ליל ז׳ בחשוון.', chabad + 'library/article_cdo/aid/487204/jewish/Mar-Cheshvan.htm');
   }
   const memorials = anniversaries.filter(([m, d]) => (m === month || (m === 'Adar' && month === 'Adar II')) && d === date)
-    .map(([, , title, category, source]) => ({ category, title, source }));
+    .map(([, , title, category, source, text]) => ({ category, title, source, ...(text ? { text } : {}) }));
   for (const [m, d, title, source] of memorialEntries) {
     const sameMonth = m === month || (month === 'Adar II' && m === 'Adar') || (month === 'Adar' && m === 'Adar II');
-    if (sameMonth && d === date && !memorials.some(entry => entry.title === title)) {
+    const duplicate = memorialAliases.some(([aliasMonth, aliasDay, pattern]) =>
+      aliasMonth === m && aliasDay === d && pattern.test(title));
+    if (sameMonth && d === date && !duplicate && !memorials.some(entry => entry.title === title)) {
       memorials.push({ category: m === 'Adar' ? 'יום הילולה · תאריך אדר כפי שמופיע במקור' : 'יום הילולה', title, source });
     }
   }

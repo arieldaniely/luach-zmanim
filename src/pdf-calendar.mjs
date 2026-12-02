@@ -1,5 +1,5 @@
 import { createPdf, writePdfText } from './pdf-document.mjs?v=8';
-import { drawReferencePage } from './pdf-reference-layout.mjs?v=10';
+import { drawReferencePage } from './pdf-reference-layout.mjs?v=11';
 export { loadPdfFonts as loadPdfResources } from './pdf-document.mjs?v=8';
 
 const shabbatTimes = ['candles', 'havdalah', 'havdalahRt'];
@@ -12,8 +12,8 @@ const plain = { paper: '#ffffff', ink: '#20262a', accent: '#283945', secondary: 
   gold: '#a4adb3', light: '#edf1f3', rule: '#d0d7dc', background: '#ffffff', columns: 1 };
 
 export const pdfTimeLabels = {
-  dawn90: 'עלות 90 דק׳ (מעלות)', shema: 'סוף קריאת שמע', graShema: 'סוף ק״ש לגר״א',
-  tefila: 'סוף זמן תפילה', graTefila: 'סוף תפילה לגר״א', musaf: 'סוף זמן מוסף',
+  dawn90: 'עלות נוספת', shema: 'סוף קריאת שמע', graShema: 'סוף ק״ש מנץ לשקיעה',
+  tefila: 'סוף זמן תפילה', graTefila: 'סוף תפילה מנץ לשקיעה', musaf: 'סוף זמן מוסף',
   rt: 'צאת רבנו תם', rtFixed: 'רבנו תם · 72 דק׳', rtSeasonal: 'רבנו תם · 72 דק׳ זמניות',
   rtDegrees: 'רבנו תם · 16.1°', stars85: 'צאת הכוכבים · 8.5°', stars928: 'צאת הכוכבים · 9.28°',
   fastStart: 'תחילת הצום', fastEvening: 'תחילת הצום בערב', fastEnd: 'סיום הצום',
@@ -78,6 +78,28 @@ function write(ctx, value, x, y, { align = 'right', direction = 'rtl', maxWidth 
   } else {
     ctx.fillText(value, x, baseline, maxWidth);
   }
+}
+
+function writeClock(ctx, value, x, y, size, maxWidth, family = sans) {
+  const clock = /^(\d{1,2}:\d{2})(:\d{2})$/.exec(value);
+  font(ctx, size, true, family);
+  if (!clock) {
+    write(ctx, value, x, y, { align: 'center', direction: 'ltr', maxWidth });
+    return;
+  }
+  const direction = { align: 'left', direction: 'ltr' };
+  const main = ctx.measureText(clock[1]);
+  font(ctx, size * .68, true, family);
+  const seconds = ctx.measureText(clock[2]);
+  const total = main.width + seconds.width;
+  const scale = Math.min(1, maxWidth / total);
+  const left = x - total * scale / 2;
+  const baselineOffset = metrics => (metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2;
+  font(ctx, size, true, family);
+  write(ctx, clock[1], left, y, { ...direction, maxWidth: main.width * scale });
+  font(ctx, size * .68, true, family);
+  write(ctx, clock[2], left + main.width * scale, y + baselineOffset(main) - baselineOffset(seconds),
+    { ...direction, maxWidth: seconds.width * scale });
 }
 
 function wrap(ctx, value, width) {
@@ -335,8 +357,7 @@ function drawDay(ctx, design, box, row, x, top, height) {
       font(ctx, size);
       lines.forEach((line, lineIndex) => write(ctx, line, slotX, timeTop + 3 + lineIndex * timeLineHeight,
         { align: 'center', maxWidth: slotWidth - 7 }));
-      font(ctx, 14, true);
-      write(ctx, value, slotX, bottom - 9, { align: 'center', direction: 'ltr', maxWidth: slotWidth - 7 });
+      writeClock(ctx, value, slotX, bottom - 9, 14, slotWidth - 7);
     });
   }
   rule(ctx, x, right, bottom, design.rule);
@@ -473,9 +494,7 @@ function drawTable(ctx, design, box, page) {
       center + (index - (lines.length - 1) / 2) * tableNoteLine, { maxWidth: tableNoteWidth - 10 }));
     clocks.forEach((clock, index) => {
       const x = timesRight - cell * (index + 0.5);
-      font(ctx, design.table === 'week' ? 18 : 13, true);
-      write(ctx, clock?.value ?? '—', x, center - (clock?.afterDark ? 6 : 0),
-        { align: 'center', direction: 'ltr', maxWidth: cell - 8 });
+      writeClock(ctx, clock?.value ?? '—', x, center - (clock?.afterDark ? 6 : 0), design.table === 'week' ? 18 : 13, cell - 8);
       if (clock?.afterDark) {
         font(ctx, 9);
         write(ctx, 'אחרי החשכה', x, center + 9, { align: 'center', maxWidth: cell - 8 });
@@ -500,7 +519,7 @@ export function drawPdfPage(canvas, calendar, design, pages, index, density = 1)
 function renderPage(ctx, calendar, design, box, page, index, total) {
   if (design.id === 'illustrated' && page.method) {
     paintBackdrop(ctx, design, box, true);
-    drawReferencePage(ctx, calendar, design, page, index, total, { font, write, rect, rule, wrap });
+    drawReferencePage(ctx, calendar, design, page, index, total, { font, write, writeClock, rect, rule, wrap });
     return;
   }
   paintBackdrop(ctx, design, box);

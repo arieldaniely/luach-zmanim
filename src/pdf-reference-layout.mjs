@@ -43,7 +43,7 @@ function eventTimes(day, page, calendar) {
   return lines;
 }
 
-export function drawReferencePage(ctx, calendar, design, page, index, count, { font, write, rect, rule, wrap }) {
+export function drawReferencePage(ctx, calendar, design, page, index, count, { font, write, writeClock, rect, rule, wrap }) {
   const text = (value, x, y, size, options = {}) => {
     if (!value) return;
     const { family = body, bold = false, color = design.ink, max, ...position } = options;
@@ -127,7 +127,8 @@ export function drawReferencePage(ctx, calendar, design, page, index, count, { f
         const labels = headings[id] ?? (lines.length > 2 ? [lines[0], lines.slice(1).join(' ')] : lines);
         labels.forEach((label, i) => text(label, x, top + (labels.length === 1 ? 55 : 52 + i * 5.7), 6,
           { bold: true, align: 'center', max: timeWidth - 1.5 }));
-        text(clock(value), x, top + 63, 7.2, { bold: true, align: 'center', direction: 'ltr', max: timeWidth - 1.5 });
+        ctx.fillStyle = design.ink;
+        writeClock(ctx, clock(value), x * unit, (top + 63) * unit, 7.2 * unit, (timeWidth - 1.5) * unit, body);
       });
       line(left, right, top + rowHeight);
     });

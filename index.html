@@ -7,8 +7,8 @@
   <meta name="description" content="זמני היום בהלכה, לוח עברי ולועזי מותאם לעיר, השוואת שיטות והדפסה.">
   <title>אופק | לוח זמני היום</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=9">
-  <script type="module" src="./src/app.mjs?v=15"></script>
+  <link rel="stylesheet" href="./style.css?v=12">
+  <script type="module" src="./src/app.mjs?v=18"></script>
 </head>
 <body>
   <a class="skip" href="#calendar">דילוג ללוח</a>
@@ -148,7 +148,7 @@
           <div class="sheet-bar">
             <div class="page-identity">
               <div class="page-icon" data-icon="calendar"></div>
-              <div><h3 id="page-title"></h3><div id="page-subtitle"></div></div>
+              <div><h3 id="page-title"></h3><div id="page-subtitle"></div><div id="month-verse"></div></div>
             </div>
             <div class="page-nav">
               <button type="button" id="previous" aria-label="עמוד קודם" class="button icon-button" data-icon="right"></button>
@@ -159,7 +159,7 @@
           <div id="calendar-body"></div>
         </div>
         <p class="notice"><span data-icon="info"></span> <span id="notice-text"></span></p>
-        <p class="data-credit" id="observance-credit" hidden>נתוני פרשות, מועדים ולימוד באדיבות <a href="https://www.hebcal.com/home/developer-apis">Hebcal.com</a>, ברישיון <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. התצוגה מותאמת באופק.</p>
+        <p class="data-credit" id="observance-credit" hidden>חישובי הפרשות, המועדים והלימוד פועלים מקומית באמצעות <a href="https://github.com/hebcal">ספריות Hebcal</a>.</p>
       </section>
     </div>
   </main>

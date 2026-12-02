@@ -1,4 +1,5 @@
 import { hebrewNumber } from './calendar.mjs?v=8';
+import { localEvents, localLearning, localReadings } from './local-calendar.mjs';
 
 const books = {
   Genesis: 'בראשית', Exodus: 'שמות', Leviticus: 'ויקרא', Numbers: 'במדבר', Deuteronomy: 'דברים',
@@ -6,6 +7,7 @@ const books = {
   'I Kings': 'מלכים א׳', 'II Kings': 'מלכים ב׳', Isaiah: 'ישעיהו', Jeremiah: 'ירמיהו', Ezekiel: 'יחזקאל',
   Hosea: 'הושע', Joel: 'יואל', Amos: 'עמוס', Obadiah: 'עובדיה', Jonah: 'יונה', Micah: 'מיכה',
   Nahum: 'נחום', Habakkuk: 'חבקוק', Zephaniah: 'צפניה', Haggai: 'חגי', Zechariah: 'זכריה', Malachi: 'מלאכי',
+  'Song of Songs': 'שיר השירים', Ruth: 'רות', Lamentations: 'איכה', Ecclesiastes: 'קהלת', Esther: 'אסתר',
 };
 const englishBook = new RegExp('\\b(' + Object.keys(books).join('|') + ') (?=\\d)', 'g');
 const stripVowels = text => text.replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g, '');
@@ -23,9 +25,9 @@ export function summarizePrintEditorial(items) {
     if (item.category === 'dafyomi') entry.study = name;
     if (item.category === 'parashat') entry.parasha = name;
     if (item.category === 'mevarchim') {
-      entry.events.push('שבת ' + name);
-      if (typeof item.memo === 'string') entry.notes.push(stripVowels(item.memo));
+      entry.events.push(name.startsWith('שבת ') ? name : 'שבת ' + name);
     }
+    if (item.category === 'molad') entry.notes.push(name);
     if (item.category === 'holiday' || item.category === 'roshchodesh') {
       if (/^Chanukah: [1-8] Candles?$/.test(item.title_orig)) entry.notes.push('הערב: ' + name);
       else entry.events.push(name);
@@ -42,23 +44,13 @@ export function summarizePrintEditorial(items) {
 }
 
 let cached;
-export function loadPrintEditorial(start, end, israel, fetcher = fetch) {
-  const url = new URL('https://www.hebcal.com/hebcal');
-  url.search = new URLSearchParams({
-    v: '1', cfg: 'json', lg: 'he', start, end, i: israel ? 'on' : 'off', s: 'on', ss: 'on',
-    maj: 'on', min: 'on', nx: 'on', mvch: 'on', mf: 'on', F: 'on',
-  });
-  if (cached?.key === url.href) return cached.promise;
-  const promise = (async () => {
-    const response = await fetcher(url, { signal: AbortSignal.timeout(8000), referrerPolicy: 'no-referrer' });
-    if (!response.ok) throw new Error('Print calendar data could not be loaded');
-    const { items } = await response.json();
-    if (!Array.isArray(items)) throw new Error('Unexpected calendar data');
-    return summarizePrintEditorial(items);
-  })().catch(error => {
-    if (cached?.promise === promise) cached = undefined;
-    throw error;
-  });
-  cached = { key: url.href, promise };
+export function loadPrintEditorial(start, end, israel) {
+  const key = JSON.stringify([start, end, israel]);
+  if (cached?.key === key) return cached.promise;
+  const promise = Promise.resolve().then(() => summarizePrintEditorial([
+    ...localEvents(start, end, israel), ...localLearning(start, end, israel, ['dafyomi']),
+    ...localReadings(start, end, israel),
+  ]));
+  cached = { key, promise };
   return promise;
 }

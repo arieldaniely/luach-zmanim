@@ -75,9 +75,9 @@ export async function loadTerrainHorizon(place, fetcher = fetch) {
   await Promise.all(Array.from({ length: 8 }, async () => {
     while (queue.length) {
       const key = queue.pop();
-      const response = await fetcher('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/' + zoom + '/' + key + '.png',
-        { signal, referrerPolicy: 'no-referrer' });
-      if (!response.ok) throw new Error('Elevation tile returned ' + response.status);
+      const url = new URL('../assets/terrain/' + zoom + '/' + key + '.png', import.meta.url);
+      const response = await fetcher(url, { signal });
+      if (!response.ok) throw new Error('Local elevation tile unavailable: ' + zoom + '/' + key);
       const bitmap = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
       context.clearRect(0, 0, tileSize, tileSize);
       context.drawImage(bitmap, 0, 0);

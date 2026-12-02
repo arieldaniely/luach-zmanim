@@ -250,7 +250,7 @@ function renderTerrainStatus() {
   const terrain = wantsTerrain() ? activeTerrain() : null;
   $('terrain-status').hidden = !terrain || (!terrain.loading && !terrain.error);
   $('terrain-status').textContent = terrain?.loading ? 'טוען נתוני תוואי שטח לחישוב האופק…'
-    : 'נתוני תוואי השטח אינם זמינים למיקום הזה כרגע.';
+    : 'נתוני תוואי השטח המקומיים אינם זמינים למיקום הזה. יש להוסיף אריחים לתיקיית assets/terrain.';
   $('terrain-retry').hidden = !terrain?.error;
 }
 
@@ -553,7 +553,7 @@ function renderDetailTerrain(date) {
     block.innerHTML = '<p role="status">טוען נתוני תוואי שטח לחישוב האופק…</p>';
     return;
   }
-  block.innerHTML = (terrain?.error ? '<p role="status">נתוני האופק אינם זמינים למיקום הזה כרגע.</p>' : '') +
+  block.innerHTML = (terrain?.error ? '<p role="status">נתוני האופק המקומיים אינם זמינים למיקום הזה. יש להוסיף אריחים לתיקיית assets/terrain.</p>' : '') +
     '<button type="button" class="button outlined" id="load-detail-terrain">' +
     (terrain?.error ? 'ניסיון נוסף' : 'חישוב נץ ושקיעה לפי תוואי שטח') + '</button>';
   $('load-detail-terrain').addEventListener('click', () => {

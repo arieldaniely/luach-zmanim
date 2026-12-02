@@ -1,7 +1,8 @@
 const radians = Math.PI / 180;
 const earthRadius = 6_371_000;
 const tileSize = 256;
-const exclusions = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 16, 20, 25, 30, 35, 40, 45, 50, 55];
+export const horizonDistances = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 16, 20, 25, 30, 35, 40, 45, 50, 55];
+export const maximumExclusion = 100;
 
 function pixel(latitude, longitude, width) {
   const north = Math.asinh(Math.tan(Math.max(-85.05, Math.min(85.05, latitude)) * radians));
@@ -25,17 +26,19 @@ function horizonAngle(observer, ground, distance) {
   return Math.atan2(vertical, radius * Math.sin(angular)) / radians;
 }
 
-export function terrainProfiles(observer, rays, distances = exclusions) {
+export function terrainProfiles(observer, rays, distances = horizonDistances) {
   return new Map(distances.map(excluded => [excluded, rays.map(ray => {
-    let angle = -90;
+    let angle = -Infinity;
     for (const [distance, ground] of ray) {
-      if (distance > excluded * 1000) angle = Math.max(angle, horizonAngle(observer, ground, distance));
+      if (distance > excluded * 1000 && Number.isFinite(ground)) {
+        angle = Math.max(angle, horizonAngle(observer, ground, distance));
+      }
     }
-    return angle;
+    return Number.isFinite(angle) ? angle : NaN;
   })]));
 }
 
-export async function loadTerrainHorizon(place, fetcher = fetch) {
+export function terrainSurvey(place) {
   if (Math.abs(place.lat) > 83) throw new Error('Terrain latitude is outside the coverage area');
   // Lower tile zoom near the poles keeps the 110 km survey bounded in size.
   const zoom = Math.max(7, 11 + Math.ceil(Math.log2(Math.cos(place.lat * radians))));
@@ -48,15 +51,22 @@ export async function loadTerrainHorizon(place, fetcher = fetch) {
     return [key, ((y % tileSize) * tileSize + x % tileSize) * 4];
   }
 
-  const rays = Array.from({ length: 360 }, (_, bearing) => {
+  const bearingCount = 720;
+  const rays = Array.from({ length: bearingCount }, (_, index) => {
+    const bearing = index * 2 * Math.PI / bearingCount;
     const ray = [];
-    for (let distance = 150; distance <= 110_000; distance += distance < 2000 ? 100 : distance < 12_000 ? 250 : 500) {
-      const [lat, lon] = destination(place.lat * radians, place.lon * radians, bearing * radians, distance);
+    for (let distance = 50; distance <= 110_000; distance += distance < 2000 ? 65 : distance < 12_000 ? 200 : 450) {
+      const [lat, lon] = destination(place.lat * radians, place.lon * radians, bearing, distance);
       ray.push([distance, sample(lat, lon)]);
     }
     return ray;
   });
   const center = sample(place.lat, place.lon);
+  return { zoom, tiles, rays, center };
+}
+
+export async function loadTerrainHorizon(place, fetcher = fetch) {
+  const { zoom, tiles, rays, center } = terrainSurvey(place);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = tileSize;
   const context = canvas.getContext('2d', { willReadFrequently: true });
@@ -78,8 +88,17 @@ export async function loadTerrainHorizon(place, fetcher = fetch) {
   const elevation = ([key, index]) => {
     const colors = tiles.get(key);
     const height = colors[index] * 256 + colors[index + 1] + colors[index + 2] / 256 - 32768;
-    return colors[index + 3] === 0 || height < -500 ? 0 : height;
+    return colors[index + 3] === 0 || height < -500 ? NaN : height;
   };
-  const observer = (place.id === 'custom' ? place.elevation : elevation(center)) + 1.7;
-  return terrainProfiles(observer, rays.map(ray => ray.map(([distance, point]) => [distance, elevation(point)])));
+  const modelElevation = elevation(center);
+  const ground = place.id === 'custom' || !Number.isFinite(modelElevation) ? place.elevation : modelElevation;
+  const observer = ground + 1.7;
+  const sampled = rays.map(ray => ray.map(([distance, point]) => [distance, elevation(point)]));
+  const profiles = new Map();
+  return { get(excluded) {
+    if (!profiles.has(excluded) && Number.isFinite(excluded) && excluded >= 0 && excluded <= maximumExclusion) {
+      profiles.set(excluded, terrainProfiles(observer, sampled, [excluded]).get(excluded));
+    }
+    return profiles.get(excluded);
+  } };
 }

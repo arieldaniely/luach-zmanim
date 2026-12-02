@@ -2,6 +2,8 @@
 const RAD = Math.PI / 180;
 const DAY = 86_400_000;
 export const MINUTE = 60_000;
+const standardHorizon = 5 / 6;
+export const horizonDip = elevation => Math.acos(6356.9 / (6356.9 + Math.max(0, elevation) / 1000)) / RAD;
 const sin = angle => Math.sin(angle * RAD);
 const cos = angle => Math.cos(angle * RAD);
 const formatters = new Map();
@@ -65,12 +67,18 @@ export function solarDay(iso, location) {
     return Math.asin(sin(lat) * sin(declination) - cos(lat) * cos(declination) * cos(angle)) / RAD;
   };
   const cache = new Map();
+  const halfDay = DAY / 2;
+  function lowerTransit(morning) {
+    const direction = morning ? -1 : 1;
+    const estimate = noon + direction * halfDay;
+    return estimate + (coordinates(noon).equation - coordinates(estimate).equation) * MINUTE;
+  }
   function crossing(depression, morning) {
     if (noon === null) return null;
     const key = depression + '/' + morning;
     if (cache.has(key)) return cache.get(key);
     // Bracket the event between upper transit and the neighboring lower transit.
-    const relativeNoon = noon + (morning ? -12 : 12) * 60 * MINUTE;
+    const relativeNoon = lowerTransit(morning);
     let low = 0;
     let high = Math.abs(relativeNoon - noon);
     const direction = morning ? -1 : 1;
@@ -87,9 +95,9 @@ export function solarDay(iso, location) {
     cache.set(key, result);
     return result;
   }
-  const dip = Math.acos(6356.9 / (6356.9 + Math.max(0, elevation) / 1000)) / RAD;
+  const dip = horizonDip(elevation);
   const noonCoordinates = noon === null ? null : coordinates(noon);
-  const apparentHorizon = noonCoordinates === null ? 5 / 6
+  const apparentHorizon = noonCoordinates === null ? standardHorizon
     : 0.2666 / noonCoordinates.distance + 0.5694 * Math.exp(-Math.max(elevation, 0) / 10500);
   const positions = new Map();
   function position(timestamp) {
@@ -105,34 +113,52 @@ export function solarDay(iso, location) {
   function visible(excluded, morning) {
     const profile = location.horizon?.get(excluded);
     if (!profile || noon === null) return null;
+    const key = 'visible/' + excluded + '/' + morning;
+    if (cache.has(key)) return cache.get(key);
+    // No edge can cross while the limb is below even the lowest part of the horizon.
+    const lowest = Math.min(...profile.filter(Number.isFinite));
+    if (!Number.isFinite(lowest)) return null;
+    if (absAltitude(noon) + apparentHorizon < lowest) return null;
+    const bound = crossing(apparentHorizon - lowest, morning);
     const clearance = timestamp => {
       const { altitude, azimuth } = position(timestamp);
-      const index = Math.floor(azimuth);
-      const angle = profile[index] + (profile[(index + 1) % 360] - profile[index]) * (azimuth - index);
+      const bearing = azimuth * profile.length / 360;
+      const index = Math.floor(bearing);
+      const next = profile[(index + 1) % profile.length];
+      const angle = profile[index] + (next - profile[index]) * (bearing - index);
       return altitude + apparentHorizon - angle;
     };
-    const step = 4 * MINUTE * (morning ? 1 : -1);
-    let before = noon - step * 180;
-    if (clearance(before) >= 0) return null;
-    for (let after = before + step; morning ? after <= noon : after >= noon; after += step) {
-      if (clearance(after) >= 0) {
+    const step = 30_000 * (morning ? 1 : -1);
+    const lower = lowerTransit(morning);
+    let before = bound === null ? lower : morning ? Math.max(lower, bound - step) : Math.min(lower, bound - step);
+    const initialClearance = clearance(before);
+    if (!Number.isFinite(initialClearance) || initialClearance >= 0) return null;
+    let result = null;
+    for (let after = before + step; morning ? before < noon : before > noon; after += step) {
+      if (morning ? after > noon : after < noon) after = noon;
+      const currentClearance = clearance(after);
+      if (!Number.isFinite(currentClearance)) break;
+      if (currentClearance >= 0) {
         while (Math.abs(after - before) > 500) {
           const mid = (before + after) / 2;
           if (clearance(mid) < 0) before = mid;
           else after = mid;
         }
-        return (before + after) / 2;
+        result = (before + after) / 2;
+        break;
       }
       before = after;
     }
-    return null;
+    cache.set(key, result);
+    return result;
   }
   return {
     noon, declination: noonCoordinates?.declination ?? null, visible,
-    rise: crossing(5 / 6, true),
-    set: crossing(5 / 6, false),
-    riseHigh: crossing(5 / 6 + dip, true),
-    setHigh: crossing(5 / 6 + dip, false),
+    rise: crossing(standardHorizon, true),
+    set: crossing(standardHorizon, false),
+    riseHigh: crossing(standardHorizon + dip, true),
+    setHigh: crossing(standardHorizon + dip, false),
+    atElevation: (height, morning) => crossing(standardHorizon + horizonDip(height), morning),
     am: degrees => crossing(degrees, true),
     pm: degrees => crossing(degrees, false),
     apparentAm: degrees => crossing(apparentHorizon + degrees, true),
@@ -144,7 +170,7 @@ export function solarDay(iso, location) {
 }
 
 export function formatTime(value, zone, seconds = false) {
-  if (value === null || value === undefined) return '—';
+  if (!Number.isFinite(value)) return '—';
   if (seconds) return formatter(zone, 'seconds').format(Math.round(value / 1000) * 1000);
   return formatter(zone, 'time').format(Math.round(value / MINUTE) * MINUTE);
 }

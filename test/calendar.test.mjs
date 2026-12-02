@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calendarDay, completePdfRange, dayNumber, hebrewDate, isoDate, yearMonths } from '../src/calendar.mjs';
 import { candleChoices, locations } from '../src/locations.mjs';
-import { calculateDay, methods } from '../src/methods.mjs';
+import { calculateDay, formatProfileTime, methodMap, methods, saveCustomMethod } from '../src/methods.mjs';
+import { profileFields, usesTerrain, validRule } from '../src/profile-rules.mjs';
 import { dateInZone, formatTime, MINUTE, solarDay } from '../src/solar.mjs';
+import { terrainProfiles } from '../src/terrain-horizon.mjs';
 
 const location = id => locations.find(place => place.id === id);
 const date = (iso, id = 'jerusalem') => calendarDay(dayNumber(iso), location(id));
@@ -186,10 +188,216 @@ test('Timezone conversion handles daylight saving and the date line', () => {
 test('Polar events without a solar crossing stay unavailable across all profiles', () => {
   const loc = location('tromso');
   const result = calculateDay(date('2026-06-21', loc.id), loc, methods.map(method => method.id));
-  for (const day of Object.values(result)) {
+  for (const [id, day] of Object.entries(result)) {
     assert.equal(day.rise, null);
     assert.equal(day.shema, null);
     assert.equal(day.rt, null);
-    assert.ok(Number.isFinite(day.noon));
+    if (methodMap.get(id).settings.noon === 'transit') assert.ok(Number.isFinite(day.noon));
+    else assert.equal(day.noon, null);
   }
+});
+
+test('Every built-in profile uses a complete and valid set of rules', () => {
+  for (const method of methods) {
+    assert.equal(Object.keys(method.settings).length, profileFields.length, method.id);
+    for (const { key } of profileFields) assert.ok(validRule(key, method.settings[key]), method.id + '/' + key);
+  }
+});
+
+test('All twelve expanded MGA days preserve their fixed, proportional or angular endpoints', () => {
+  const profiles = [
+    ...[72, 90, 96, 120].map(minutes => ['mga-' + minutes + 'f', () => minutes * MINUTE]),
+    ...[[72, 1 / 10], [90, 1 / 8], [96, 2 / 15], [120, 1 / 6]].map(([minutes, fraction]) =>
+      ['mga-' + minutes + 's', sun => (sun.set - sun.rise) * fraction]),
+    ...[16.1, 18, 19.8, 26].map(angle => ['mga-angle-' + angle, null, angle]),
+  ];
+  for (const [id, iso] of [
+    ['jerusalem', '2026-03-20'], ['london', '2026-12-21'],
+    ['melbourne', '2026-06-21'], ['melbourne', '2026-12-21'],
+  ]) {
+    const place = location(id);
+    const sun = solarDay(iso, place);
+    const result = calculateDay(date(iso, id), place, profiles.map(([profile]) => profile));
+    for (const [profile, duration, angle] of profiles) {
+      const start = duration ? sun.rise - duration(sun) : sun.am(angle);
+      const end = duration ? sun.set + duration(sun) : sun.pm(angle);
+      assert.ok(Number.isFinite(start) && Number.isFinite(end), id + '/' + profile);
+      const values = result[profile];
+      close(values.dawn, start, .001);
+      close(values.rt, end, .001);
+      for (const [field, fraction] of [
+        ['shema', 1 / 4], ['tefila', 1 / 3], ['mincha', 13 / 24],
+        ['minchaSmall', 19 / 24], ['plag', 43 / 48],
+      ]) {
+        close(values[field], start + (end - start) * fraction, .001);
+      }
+      assert.equal(values.night, sun.pm(8.5));
+    }
+  }
+});
+
+test('Custom rules combine independent horizons, offsets, prayer ranges and event times', () => {
+  const record = saveCustomMethod({
+    id: 'custom-test-mixed', base: 'gra', name: 'Mixed', rules: {
+      rise: 'angle:1.37', set: 'elevated', dawn: 'seasonal-horizon:84',
+      morningStart: 'fixed-flat:70', morningEnd: 'angle:16', afternoonStart: 'dawn',
+      afternoonEnd: 'night', tefila: 'custom-range', tefilaStart: 'angle:18', tefilaEnd: 'fixed-horizon:29',
+      plag: 'plag-night-fixed:70',
+      night: 'angle:6.5', havdalah: 'fixed-flat:44', 'festival-end': 'angle:9.28',
+      'festival-lighting': 'fixed-horizon:60', fastStart: 'angle:17', fast: 'fixed-horizon:24',
+      longFast: 'angle:8', kippur: 'fixed-horizon:52', candles: 'before-set:23',
+      kippurStart: 'before-flat:33', dawn90: 'angle:Infinity', unrecognized: 'angle:10',
+    },
+  });
+  assert.ok(!Object.hasOwn(record.rules, 'dawn90') && !Object.hasOwn(record.rules, 'unrecognized'));
+  assert.equal(methodMap.get(record.id).settings.dawn90, 'angle:19.75');
+  assert.equal(usesTerrain(methodMap.get(record.id).settings), false);
+  const city = location('jerusalem');
+  const on = (iso, place = city, event = {}) => calculateDay(
+    { ...date(iso, place.id), ...event }, place, [record.id],
+  )[record.id];
+  const iso = '2026-11-28';
+  const sun = solarDay(iso, city);
+  const result = on(iso);
+  const rise = sun.am(1.37);
+  const set = sun.setHigh;
+  const morningStart = sun.rise - 70 * MINUTE;
+  assert.equal(result.rise, rise);
+  assert.equal(result.set, set);
+  close(result.dawn, rise - (set - rise) * 84 / 720, .001);
+  close(result.shema, morningStart + (sun.pm(16) - morningStart) / 4, .001);
+  const tefilaStart = sun.am(18);
+  close(result.tefila, tefilaStart + (set + 29 * MINUTE - tefilaStart) / 3, .001);
+  assert.equal(result.plag, sun.pm(6.5) - 70 * MINUTE);
+  assert.equal(result.havdalah, sun.set + 44 * MINUTE);
+  assert.equal(on(iso, city, { shabbat: false, kind: 'holy' }).havdalah, sun.pm(9.28));
+  assert.equal(on(iso, city, { candlesAfterDark: true }).candles, set + 60 * MINUTE);
+  assert.equal(on(iso, { ...city, candleOverride: 40 }, { candles: true }).candles, set - 23 * MINUTE);
+  const fast = on(iso, city, { kind: 'fast' });
+  assert.equal(fast.fastStart, sun.am(17));
+  assert.equal(fast.fastEnd, set + 24 * MINUTE);
+  assert.equal(on(iso, city, { kind: 'longFast' }).fastEnd, sun.pm(8));
+  assert.equal(on(iso, city, { yomKippur: true }).fastEnd, set + 52 * MINUTE);
+  assert.equal(on(iso, city, { kippurTomorrow: true }).fastEvening, sun.set - 33 * MINUTE);
+});
+
+test('A selected terrain horizon propagates missing data only to dependent times', () => {
+  const record = saveCustomMethod({
+    id: 'custom-test-terrain', base: 'gra', name: 'Terrain', rules: { rise: 'terrain:4', dawn: 'seasonal-horizon:72' },
+  });
+  assert.ok(usesTerrain(methodMap.get(record.id).settings));
+  const city = location('jerusalem');
+  const iso = '2026-12-01';
+  const missing = timesOn(iso, city.id, record.id);
+  assert.equal(missing.rise, null);
+  assert.equal(missing.dawn, null);
+  assert.equal(missing.shema, null);
+  assert.equal(missing.tallit, solarDay(iso, city).am(11.5));
+  const withTerrain = { ...city, horizon: new Map([[4, Array(360).fill(2)]]) };
+  const found = calculateDay(date(iso), withTerrain, [record.id])[record.id];
+  assert.equal(found.rise, solarDay(iso, withTerrain).visible(4, true));
+  assert.ok(Number.isFinite(found.shema));
+});
+
+test('A fractional terrain exclusion and the geometric reference day are independent', () => {
+  const rays = Array.from({ length: 720 }, () => [[2300, 700], [2500, 100], [3500, 80]]);
+  const horizon = terrainProfiles(100, rays, [2.25, 2.35]);
+  const city = location('beit-shemesh');
+  const iso = '2024-09-29';
+  const sun = solarDay(iso, { ...city, horizon });
+  assert.ok(sun.visible(2.25, true) > sun.visible(2.35, true));
+  assert.ok(sun.visible(2.25, false) < sun.visible(2.35, false));
+  assert.ok(validRule('rise', 'terrain:2.35'));
+  assert.equal(sun.visible(2.2, true), null);
+  const result = calculateDay(date(iso, city.id), { ...city, horizon: terrainProfiles(100, rays, [2]) },
+    ['itim-bet-shemesh-5785'])['itim-bet-shemesh-5785'];
+  assert.equal(result.set, sun.set - 20_000);
+  close(result.graShema, sun.rise + (result.set - sun.rise) / 4, .001);
+  assert.notEqual(result.rise, sun.rise);
+});
+
+test('Displayed minute marks are half-minute intervals and Itim horizons keep quarter-minute precision', () => {
+  const start = Date.parse('2026-12-02T06:59:00Z');
+  const display = (offset, id, method, seconds = false) =>
+    formatProfileTime(start + offset * 1000, 'UTC', seconds, id, method);
+  assert.equal(display(29.99, 'shema', 'gra'), '06:59.');
+  assert.equal(display(30, 'shema', 'gra'), '06:59:');
+  assert.equal(display(59.99, 'shema', 'gra'), '06:59:');
+  assert.equal(display(37, 'shema', 'gra', true), '06:59:37');
+  assert.equal(display(41, 'rise', 'itim-jerusalem'), '06:59:45');
+  assert.equal(display(41, 'shema', 'itim-jerusalem'), '06:59:');
+  assert.equal(display(56, 'rtFixed', 'itim-jerusalem'), '07:00');
+});
+
+test('Chabad uses published visible horizons and applies true horizons to proportional hours', () => {
+  const city = location('jerusalem');
+  const iso = '2026-03-21';
+  const sun = solarDay(iso, city);
+  const result = timesOn(iso, city.id, 'tanya');
+  const start = sun.am(1.583), end = sun.pm(1.583);
+  assert.equal(result.rise, sun.rise);
+  assert.equal(result.set, sun.set);
+  assert.equal(result.dawn, sun.am(16.9));
+  assert.equal(result.tallit, sun.am(10.2));
+  assert.equal(result.night, sun.pm(6));
+  close(result.shema, start + (end - start) / 4, .001);
+  close(result.mincha, start + (end - start) * 6.5 / 12, .001);
+  close(result.noon, (start + end) / 2, .001);
+  // Published Chabad of Baka calendar for March 20–21, 2026.
+  assert.equal(formatTime(result.havdalah, city.tz), '18:27');
+  const friday = timesOn('2026-03-20', city.id, 'tanya');
+  close(friday.candles, Date.parse('2026-03-20T17:11:00+02:00'), 90);
+  const london = location('london');
+  const midsummer = '2026-06-21';
+  const londonSun = solarDay(midsummer, london);
+  assert.equal(londonSun.am(16.9), null);
+  close(timesOn(midsummer, 'london', 'tanya').dawn,
+    (solarDay('2026-06-20', london).pm(1.583) + londonSun.am(1.583)) / 2, .001);
+});
+
+test('Ateret Torah uses distinct Israel and diaspora endpoints only for the proportional day', () => {
+  for (const [id, offset] of [['jerusalem', 25], ['nyc', 40]]) {
+    const city = location(id);
+    const iso = '2026-11-28';
+    const result = timesOn(iso, id, 'ateret');
+    const sun = solarDay(iso, city);
+    const dawn = sun.rise - (sun.set - sun.rise) / 10;
+    const end = sun.set + offset * MINUTE;
+    close(result.shema, dawn + (end - dawn) / 4, .001);
+    close(result.mincha, dawn + (end - dawn) * 6.5 / 12, .001);
+    assert.equal(result.havdalah, sun.pm(8.5));
+  }
+});
+
+test('Ateret Torah omits afternoon times computed beyond sunset on short winter days', () => {
+  const city = location('tromso');
+  for (const [iso, minchaSmallAvailable] of [['2026-01-17', false], ['2026-01-22', true]]) {
+    const sun = solarDay(iso, city);
+    const result = timesOn(iso, city.id, 'ateret');
+    const start = sun.rise - (sun.set - sun.rise) / 10;
+    const dayLength = sun.set + 40 * MINUTE - start;
+    assert.ok(Number.isFinite(sun.rise) && Number.isFinite(sun.set));
+    close(result.mincha, start + dayLength * 13 / 24, .001);
+    assert.ok(start + dayLength * 43 / 48 > sun.set);
+    assert.equal(result.plag, null);
+    if (minchaSmallAvailable) {
+      const expected = start + dayLength * 19 / 24;
+      assert.ok(expected <= sun.set);
+      close(result.minchaSmall, expected, .001);
+    } else {
+      assert.ok(start + dayLength * 19 / 24 > sun.set);
+      assert.equal(result.minchaSmall, null);
+    }
+  }
+});
+
+test('When Erev Pesach is Shabbat, the calendar puts burning on Friday and eating on Shabbat', () => {
+  const friday = date('2025-04-11');
+  const shabbat = date('2025-04-12');
+  assert.equal(friday.chametzEat, false);
+  assert.equal(friday.chametzBurn, true);
+  assert.equal(shabbat.chametzEat, true);
+  assert.equal(shabbat.chametzBurn, false);
+  assert.equal(timesOn(friday.iso, 'jerusalem', 'gra').chametzEat, null);
+  assert.equal(timesOn(shabbat.iso, 'jerusalem', 'gra').chametzBurn, null);
 });

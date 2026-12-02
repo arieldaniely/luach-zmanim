@@ -29,7 +29,7 @@ export function eliyahuCityHorizon(day, location) {
   const offsets = cityOffsets.get(location.id);
   if (!offsets) return null;
   const sun = solarDay(day.iso, jerusalem);
-  const { rise, set } = eliyahuJerusalem(sun, day);
+  const { rise, set } = eliyahuJerusalemCalibration(sun, day);
   const season = Math.min(1, Math.abs(sun.declination) / 23.44);
   const solstice = sun.declination < 0 ? 0 : 2;
   const offset = values => values[1] + (values[solstice] - values[1]) * season;
@@ -51,31 +51,21 @@ function nightfallMinutes(month, day) {
   return 25;
 }
 
-export function eliyahuJerusalem(sun, day) {
+export function eliyahuJerusalemCalibration(sun, day) {
   const date = new Date(day.date);
   const year = date.getUTCFullYear();
   const yearStart = Date.UTC(year, 0, 1);
   const angle = 2 * Math.PI * (day.date - yearStart) / (Date.UTC(year + 1, 0, 1) - yearStart);
   const rise = sun.rise + MINUTE * seasonalMinutes(angle, sunriseOffset);
   const set = sun.set + MINUTE * seasonalMinutes(angle, sunsetOffset);
-  const noon = (rise + set) / 2;
-  const daylight = (set - rise) / 12;
-  const dawn = rise - 1.5 * daylight + MINUTE * seasonalMinutes(angle, [.196, -.294, .268]);
   const springDays = (day.date - Date.UTC(year, 1, 15)) / DAY;
   const autumnDays = (day.date - Date.UTC(year, 7, 15)) / DAY;
   const tallitMinutes = Math.min(75, Math.max(60, 60 + springDays / 5), Math.max(60, 75 - autumnDays / 5));
-  const night = set + MINUTE * nightfallMinutes(date.getUTCMonth() + 1, date.getUTCDate());
-  const seasonalHour = (night - dawn) / 12;
-  const havdalah = set + MINUTE * (day.yomKippur ? 40 : seasonalMinutes(angle, havdalahOffset));
   return {
-    rise, set, noon, dawn, tallit: rise - MINUTE * tallitMinutes,
-    night, fast: night, havdalah, rt: set + 72 * MINUTE, candleMinutes: 40,
-    morningStart: dawn, morningEnd: night,
-    tefila: dawn + 4 * seasonalHour - MINUTE / 3,
-    graShema: rise + 3 * daylight - MINUTE / 4,
-    graTefila: rise + 4 * daylight - MINUTE / 3,
-    mincha: noon + 30 * MINUTE,
-    minchaSmall: night - 2.5 * seasonalHour + MINUTE * seasonalMinutes(angle, [.305, .251, .047, -.492, .11]),
-    plag: night - 1.25 * seasonalHour + .5 * MINUTE,
+    rise, set, tallitMinutes,
+    dawnCorrection: seasonalMinutes(angle, [.196, -.294, .268]),
+    nightMinutes: nightfallMinutes(date.getUTCMonth() + 1, date.getUTCDate()),
+    havdalahMinutes: seasonalMinutes(angle, havdalahOffset),
+    minchaCorrection: seasonalMinutes(angle, [.305, .251, .047, -.492, .11]),
   };
 }

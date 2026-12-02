@@ -1,4 +1,5 @@
 import { MINUTE } from './solar.mjs';
+import { horizonDistances } from './terrain-horizon.mjs';
 
 const offset = (value, minutes) => Number.isFinite(value) && Number.isFinite(minutes) ? value + minutes * MINUTE : null;
 const hour = (start, end) => Number.isFinite(start) && Number.isFinite(end) ? (end - start) / (12 * MINUTE) : NaN;
@@ -38,7 +39,7 @@ variant('rise-flat', 'נץ מישורי', horizon, sun => sun.rise);
 variant('rise-elevated', 'נץ · תיקון גובה גאומטרי', horizon, sun => sun.riseHigh);
 variant('set-flat', 'שקיעה מישורית', horizon, sun => sun.set);
 variant('set-elevated', 'שקיעה · תיקון גובה גאומטרי', horizon, sun => sun.setHigh);
-for (const distance of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 16, 20, 25, 30, 35, 40, 45, 50, 55]) {
+for (const distance of horizonDistances) {
   variant('rise-visible-' + distance, 'נץ נראה · ' + (distance ? 'ניכוי ' + distance + ' ק״מ' : 'ללא ניכוי'),
     horizon, sun => sun.visible(distance, true), { terrain: true });
 }

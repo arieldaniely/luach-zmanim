@@ -1,174 +1,168 @@
-import { solarDay, MINUTE } from './solar.mjs';
-import { eliyahuAshdodHorizon } from './eliyahu-ashdod.mjs';
-import { eliyahuCityHorizon, eliyahuJerusalem } from './eliyahu-jerusalem.mjs';
+import { formatTime, solarDay, MINUTE } from './solar.mjs';
+import { at, candleRule, hour, profileFields, profileTimes, validRule } from './profile-rules.mjs';
 import { timeVariants } from './zmanim-variants.mjs';
 
-const kosher = 'https://kosherjava.com/zmanim/docs/api/com/kosherjava/zmanim/ComprehensiveZmanimCalendar.html';
-const at = (instant, delta) => Number.isFinite(instant) && Number.isFinite(delta) ? instant + delta : null;
-const fixed = (instant, minutes) => at(instant, minutes * MINUTE);
-const length = (from, to) => from !== null && to !== null ? to - from : NaN;
-const hour = (from, to) => length(from, to) / 12;
-const later = (noon, shaah) => at(noon, Math.max(30 * MINUTE, shaah / 2));
-const hours = (start, end, count) => at(start, hour(start, end) * count);
-
-function makeDay(sun, day, location, options) {
-  const { rise, set, dawn, tallit, night, havdalah, rt, fast, candleBase = set,
-    candleMinutes = location.candles, eveningStart = set, morningEnd = set,
-    morningStart = rise, afternoonStart = rise, afternoonEnd = set,
-    tefila = hours(morningStart, morningEnd, 4),
-    plag = hours(afternoonStart, afternoonEnd, 10.75),
-    mincha = hours(afternoonStart, afternoonEnd, 6.5),
-    minchaSmall = hours(afternoonStart, afternoonEnd, 9.5),
-  } = options;
-  const candleOffset = location.candleOverride ?? candleMinutes;
-  return {
-    dawn, dawn90: options.dawn90 ?? sun.am(19.75), tallit, rise, noon: options.noon ?? sun.noon, set, night, rt,
-    shema: hours(morningStart, morningEnd, 3), tefila,
-    graShema: options.graShema ?? hours(rise, set, 3), graTefila: options.graTefila ?? hours(rise, set, 4),
-    mincha, minchaSmall, plag,
-    musaf: hours(rise, set, 7),
-    midnight: sun.nextNoon !== null && sun.noon !== null ? (sun.noon + sun.nextNoon) / 2 : null,
-    candles: day.candles ? fixed(candleBase, -candleOffset) : day.candlesAfterDark ? havdalah ?? null : null,
-    havdalah: day.havdalah ? havdalah ?? null : null,
-    havdalahRt: day.shabbat && day.havdalah ? rt ?? null : null,
-    fastStart: day.kind === 'fast' ? dawn ?? null : null,
-    fastEvening: day.fastTomorrow ? eveningStart : day.kippurTomorrow ? fixed(candleBase, -candleOffset) : null,
-    fastEnd: day.yomKippur ? havdalah ?? null : ['fast', 'longFast'].includes(day.kind) ? fast ?? null : null,
-    chametzEat: day.chametz ? tefila : null,
-    chametzBurn: day.chametz ? hours(morningStart, morningEnd, 5) : null,
-    rtFixed: fixed(sun.set, 72), rtSeasonal: at(sun.set, length(sun.rise, sun.set) / 10),
-    rtDegrees: sun.pm(16.1), stars85: sun.pm(8.5), stars928: sun.pm(9.28),
-  };
-}
-
-const common = sun => ({
-  rise: sun.rise, set: sun.set, dawn: sun.am(16.1), tallit: sun.am(11.5), night: sun.pm(8.5),
-  havdalah: sun.pm(8.5), fast: sun.pm(6.45), rt: fixed(sun.set, 72),
-});
 const sources = {
-  kosher: [kosher, 'תיעוד KosherJava'],
-  astronomy: ['https://gml.noaa.gov/grad/solcalc/calcdetails.html', 'משוואות השמש וקירוב האופק'],
+  kosher: ['https://kosherjava.com/zmanim/docs/api/com/kosherjava/zmanim/ComprehensiveZmanimCalendar.html', 'נוסחאות KosherJava'],
+  astronomy: ['https://gml.noaa.gov/grad/solcalc/calcdetails.html', 'NOAA · חישוב השמש והאופק'],
+  gra: ['https://he.wikisource.org/wiki/שולחן_ערוך_אורח_חיים_רלג_א#ביאור_הגר"א', 'ביאור הגר״א, או״ח רל״ג'],
+  mga: ['https://www.sefaria.org/Magen_Avraham.58.1', 'מגן אברהם, או״ח נ״ח ס״ק א׳'],
+  mincha: ['https://www.sefaria.org/Mishnah_Berurah.233.14', 'משנה ברורה, או״ח רל״ג ס״ק י״ד'],
+  pesachim: ['https://www.sefaria.org/Pesachim.94a', 'פסחים צ״ד ע״א · שיעורי מיל'],
+  itim: ['https://itimlabina.co.il/developers/lists', 'עתים לבינה · הגדרות הזמנים'],
+  itimJerusalem: ['https://itimlabina.co.il/calendar/daily', 'עתים לבינה · לוח ירושלים'],
+  itimBetShemesh: ['https://itimlabina.co.il/pdfs/זמן%20ציצית%20בבית%20שמש.pdf#page=3', 'עתים לבינה · הסבר הלוח לבית שמש, תשפ״ה'],
+  itimRounding: ['https://itimlabina.co.il/articles/אפשרויות_העיגול_באתר', 'עתים לבינה · כללי העיגול'],
+  tanya: ['https://www.chabad.org/library/article_cdo/aid/3209349/jewish/About-Our-Zmanim-Calculations.htm', 'חב״ד · הגדרות זמני היום'],
+  tanyaCode: ['https://kosherjava.com/tag/baal-hatanya/', 'KosherJava · נוסחאות ופירושים בחב״ד'],
+  tuk: ['https://www.nli.org.il/he/books/NNL_ALEPH990011987790205171/NLI', 'הגרי״מ טוקצ׳ינסקי · בין השמשות'],
 };
-const methods = [];
-function method(id, name, subtitle, detail, refs, calculate) {
-  methods.push({ id, name, subtitle, detail, refs, calculate });
+const defaults = {
+  rise: 'flat', set: 'flat', noon: 'transit', midnight: 'transits-mid',
+  daylightRise: 'displayed-horizon', daylightSet: 'displayed-horizon', rounding: 'half-minute-marks',
+  dawn: 'angle:16.1', dawn90: 'angle:19.75', tallit: 'angle:11.5', night: 'angle:8.5', rt: 'fixed-horizon:72',
+  morningStart: 'horizon', morningEnd: 'horizon', afternoonStart: 'horizon', afternoonEnd: 'horizon',
+  shema: 'morning-range', tefila: 'morning-range', mincha: 'afternoon-range', musaf: 'daylight-range',
+  minchaSmall: 'afternoon-range', plag: 'afternoon-range',
+  candles: 'local-candles', havdalah: 'angle:8.5', 'festival-end': 'havdalah', 'festival-lighting': 'sacred-end',
+  fastStart: 'dawn', fastEvening: 'horizon', fast: 'angle:6.45', longFast: 'fast', kippurStart: 'candles', kippur: 'havdalah',
+  chametzEat: 'morning-range', chametzBurn: 'morning-range',
+  ...Object.fromEntries(profileFields.filter(field => field.dependsOn).map(field => [field.key, 'horizon'])),
+};
+const groups = {
+  documented: 'בסיסי חישוב מתועדים',
+  mga: 'חלופות מגן אברהם',
+  local: 'שילובים מקומיים ומודלים אסטרונומיים',
+};
+export const methods = [];
+function method(id, name, category, subtitle, detail, refs, settings = {}) {
+  methods.push({ id, name, group: groups[category], subtitle, detail, refs, settings: Object.freeze({ ...defaults, ...settings }) });
 }
 
-method('gra', 'הגר״א', 'מזריחה עד שקיעה', 'שעות זמניות מהנץ עד השקיעה במישור. זמני הדמדומים הנלווים הם 16.1° לעלות, 11.5° למשיכיר, 8.5° לצאת, 6.45° לסיום צום ו־72 דקות קבועות לר״ת.', [sources.kosher],
-  sun => common(sun));
+method('gra', 'הגר״א · יום מנץ לשקיעה', 'documented', 'יום מישורי ושעות זמניות',
+  'המחלוקת על י״ב שעות היום עוסקת בגבולות היום. בפרופיל זה הן נמדדות מנץ לשקיעה. שימוש באופק מישורי, ערכי הדמדומים ומנהגי שבת וצום הם הגדרות לוח שניתן לשנות.', [sources.gra, sources.mincha, sources.itim]);
 
-method('mga-angle-local', 'מג״א 19.75° · צאת 6.45°', 'חישוב מקומי במעלות', 'עלות השחר ומג״א ב־19.75° בשני קצות היום. משיכיר 11.5° ברוב הערים ו־10.5° במודיעין עילית ובזכרון יעקב. מנחה גדולה המאוחר מבין חצי שעה קבועה וחצי שעה זמנית אחרי חצות. צאת 6.45°, מוצאי שבת ב־8.5° ור״ת ב־16.1°. הנץ במישור, ושקיעה בתיקון גובה גאומטרי מחוץ לבני ברק.', [sources.kosher, sources.astronomy],
-  (sun, day, location) => ({
-    ...common(sun), dawn: sun.am(19.75), tallit: sun.am(['modiin-illit', 'zichron'].includes(location.id) ? 10.5 : 11.5),
-    morningStart: sun.am(19.75), morningEnd: sun.pm(19.75), mincha: later(sun.noon, hour(sun.rise, sun.set)),
-    set: location.id === 'bnei-brak' ? sun.set : sun.setHigh,
-    night: sun.pm(6.45), rt: sun.pm(16.1),
-  }));
-
-method('mga-fixed-apparent', 'מג״א 72 קבועות · תיקון שבירה', 'זוויות ביחס לאופק מחושב',
-  'עלות 72 ו־90 נמדדות ב־15.2193° וב־18.9712° ביחס לאופק המתוקן. מג״א נספר מ־72 דקות קבועות לפני הנץ ועד 72 קבועות אחרי השקיעה. צאת יומיומי ב־3.8217° ור״ת ב־15.2193° ביחס לאותו אופק. רדיוס השמש ושבירה אטמוספירית משמשים לקירוב האופק.', [sources.astronomy, sources.kosher], sun => {
-    const rise = sun.apparentAm(0), set = sun.apparentPm(0);
-    return {
-      ...common(sun), rise, set, dawn: sun.apparentAm(15.2193), dawn90: sun.apparentAm(18.9712),
-      morningStart: fixed(rise, -72), morningEnd: fixed(set, 72),
-      night: sun.apparentPm(3.8217), rt: sun.apparentPm(15.2193),
-    };
+method('tanya', 'בעל התניא · לפי לוח חב״ד', 'documented', 'הנץ והשקיעה האמיתיים כבסיס לשעות הזמניות',
+  'הנץ והשקיעה המוצגים הם במישור, כפי שמפרסם חב״ד. השעות הזמניות וחצות מחושבים לפי נץ ושקיעה אמיתיים ב־1.583°. עלות 16.9°, ובאין חצייה משתמשים בחצות הלילה כשאפשר לחשב אותו. משיכיר 10.2°, צאת חול וסיום צומות 6°, וצאת שבת, חג ויום כיפור 8.5°. רבנו תם ועלות נוספת הם זמני השוואה של אופק.',
+  [sources.tanya, sources.tanyaCode], {
+    dawn: 'chabad-dawn:16.9', tallit: 'angle:10.2', night: 'angle:6', fast: 'night',
+    morningStart: 'angle:1.583', morningEnd: 'angle:1.583',
+    afternoonStart: 'angle:1.583', afternoonEnd: 'angle:1.583', musaf: 'morning-range',
+    noon: 'morning-mid', midnight: 'angle-night-mid:1.583', candles: 'local-candles-flat',
   });
 
-method('seasonal-strict', '72 זמניות · מנחה לחומרא', 'לפי אורך היום ומנהג ספרדי', 'עלות ומג״א 72 דקות זמניות, משיכיר 66 זמניות, פלג 75 זמניות לפני צאת של 13.5 זמניות. מנחה גדולה מחצות בתוספת המאוחר מבין 30 דקות קבועות וזמניות. צאת הצום 20 דקות וצאת שבת 30 דקות. נץ ושקיעה מתוקנים לגובה גאומטרי.', [sources.kosher, sources.astronomy],
-  sun => {
-    const rise = sun.riseHigh, set = sun.setHigh;
-    const shaah = hour(rise, set);
-    const dawn = at(rise, -1.2 * shaah), rt = at(set, 1.2 * shaah), night = at(set, .225 * shaah);
-    return {
-      rise, set, dawn, rt, night, tallit: at(rise, -1.1 * shaah), morningStart: dawn, morningEnd: rt,
-      mincha: later(sun.noon, shaah), plag: at(night, -1.25 * shaah), fast: fixed(set, 20), havdalah: fixed(set, 30),
-    };
+method('ateret', 'עטרת תורה · 25 בארץ / 40 בחו״ל', 'documented', 'יום מורחב שאינו סימטרי',
+  'לפי התיעוד של חכם יוסף הררי־רפול, היום לצורך שמע, תפילה ומנחה מתחיל 72 דקות זמניות לפני הנץ ומסתיים 25 דקות קבועות אחרי השקיעה בארץ ישראל ו־40 בחו״ל. קצה היום משמש בסיס לחישוב. צאת חול ושבת, חצות, משיכיר, מוסף, צומות, נרות ורבנו תם הם הגדרות משלימות של אופק.',
+  [sources.kosher], {
+    dawn: 'seasonal-horizon:72', morningStart: 'dawn', morningEnd: 'ateret-end',
+    afternoonStart: 'dawn', afternoonEnd: 'ateret-end', minchaSmall: 'afternoon-until-set', plag: 'afternoon-until-set',
   });
 
-export function defaultCandleMinutes(location, methodId) {
-  return methodId === 'eliyahu' && location.id !== 'jerusalem' && location.id !== 'custom'
-    ? 30 : location.candles;
-}
+method('eliyahu', 'הרב מרדכי אליהו · מעשה ניסים', 'documented', 'שחזור לוח תשפ״ג בירושלים וקירובים מקומיים',
+  'יום שמע, תפילה ומנחה נמדד מעלות השחר עד צאת שלושה כוכבים בינוניים. חצות הוא אמצע נץ–שקיעה ומנחה גדולה 30 דקות אחריו. בירושלים האופק וערכים עונתיים כוילו ללוח תשפ״ג וכוללים תיקוני עיגול. בכמה ערים נוספו תיקוני אופק מקומיים. מחוץ לירושלים, 6.4° לצאת חול ו־8.5° לצאת שבת הם קירובים של אופק. רבנו תם ב־72 דקות קבועות משחזר את תצוגת הלוח שנבדק.',
+  [
+    ['https://harav.org/luach/', 'לוח הרב אליהו תשפ״ג'],
+    ['https://zman.info/mekorot.php', 'כללי מעשה ניסים · הרב ניסים כצ׳ורי'],
+    ['https://harav.org/books/yemot_hachol_25/', 'מאמר מרדכי לימות החול · תפילת מנחה'],
+    ['https://harav.org/books/mahamar_mordechay_shabat_41/', 'מאמר מרדכי · צאת השבת'],
+  ], {
+    rise: 'eliyahu-horizon', set: 'eliyahu-horizon', noon: 'daylight-mid',
+    dawn: 'eliyahu-dawn', tallit: 'eliyahu-tallit', night: 'eliyahu-night',
+    morningStart: 'dawn', morningEnd: 'night', afternoonStart: 'dawn', afternoonEnd: 'night',
+    mincha: 'fixed-noon:30', minchaSmall: 'eliyahu-afternoon', plag: 'eliyahu-afternoon',
+    candles: 'eliyahu-candles', havdalah: 'eliyahu-havdalah', fast: 'night', kippur: 'eliyahu-kippur',
+  });
 
-method('eliyahu', 'הרב מרדכי אליהו', 'מעשה ניסים · שחזור', 'עלות השחר בקירוב שמינית היום לפני הנץ, שעות מג״א מעלות השחר עד צאת הכוכבים בחול, וחצות באמצע בין הנץ לשקיעה. מנחה גדולה 30 דקות קבועות אחרי חצות. בירושלים החישוב מכויל ללוח תשפ״ג. בתל אביב–יפו, בחיפה ובטבריה משמשים תיקוני אופק עונתיים, ובאשדוד נץ לפי תוואי השטח ותיקון מקומי לשקיעה. בשאר המקומות הנץ והשקיעה נאמדים לפי האופק הגאומטרי והגובה המקומי. מחוץ לירושלים צאת הכוכבים בחול ובשבת נאמדים לפי זוויות שמש, וברירת המחדל להדלקת נרות ביישובים המובנים היא 30 דקות, לפי zman.info.', [
-  ['https://harav.org/luach/', 'לוח הרב אליהו תשפ״ג, עמוד 2'],
-  ['https://harav.org/torat-harav/smeared-various-sabbath-72/', 'שיעור הרב על עלות השחר'],
-  ['https://harav.org/books/mahamar_mordechay_shabat_1_25/', 'מאמר מרדכי, פרק כ״ה'],
-  ['https://harav.org/books/yemot_hachol_25/', 'מאמר מרדכי לימות החול, תפילת מנחה'],
-  ['https://harav.org/books/mahamar_mordechay_shabat_41/', 'מאמר מרדכי, צאת השבת'],
-  ['https://zman.info/mekorot.php', 'כללי מעשה ניסים, מאת הרב ניסים כצ׳ורי'],
-], (sun, day, location) => {
-  if (location.id === 'jerusalem') return eliyahuJerusalem(sun, day);
-  const horizon = location.id === 'ashdod' ? eliyahuAshdodHorizon(day, location) : eliyahuCityHorizon(day, location);
-  const { rise, set } = horizon ?? { rise: sun.riseHigh, set: sun.setHigh };
-  const daylight = hour(rise, set);
-  const noon = at(rise, 6 * daylight);
-  const dawn = at(rise, -1.5 * daylight);
-  // Solar depressions checked against published zman.info times for the three cities.
-  const night = set === null ? null : sun.pm(6.4);
-  const shabbatEnd = set === null ? null : sun.pm(8.5);
-  const havdalah = day.yomKippur && location.israel ? fixed(set, 35) : shabbatEnd;
-  const seasonalHour = hour(dawn, night);
-  return {
-    rise, set, noon, dawn, night, havdalah, rt: fixed(set, 72), fast: night,
-    candleMinutes: defaultCandleMinutes(location, 'eliyahu'),
-    tallit: at(rise, -1.11 * daylight), morningStart: dawn, morningEnd: night,
-    mincha: fixed(noon, 30), minchaSmall: at(night, -2.5 * seasonalHour),
-    plag: at(night, -1.25 * seasonalHour),
-  };
+const itimBasis = {
+  daylightRise: 'flat', daylightSet: 'flat', noon: 'flat-mid', midnight: 'flat-mid-plus-12',
+  rounding: 'itim-rounding', dawn: 'angle:19.75', tallit: 'angle:11.5', night: 'angle:6.45', rt: 'angle:16',
+  morningStart: 'dawn', morningEnd: 'angle:19.75', mincha: 'later-flat:30',
+  minchaSmall: 'daylight-range', plag: 'daylight-range',
+};
+method('itim-jerusalem', 'עתים לבינה · כללי אופק ירושלים', 'documented', 'נץ בניכוי 25 ק״מ, שעות לפי המישור',
+  'תצורת ההשוואה לירושלים מבוססת על עמודות עתים לבינה. לנץ המוצג משמש אומדן תוואי שטח בניכוי 25 ק״מ. בסיס הגר״א וחצות מחושבים במישור. ק״ש ותפילה בפרופיל הן העמודות הסימטריות של 90 במעלות. צאת חול בפרופיל הוא עמודת 6.45°, ורבנו תם במעלות הוא 16°. כללי העיגול מוצגים בנפרד. נקודת התצפית ונתוני הגובה באופק עשויים להיות שונים מאלה ששימשו את הלוח.',
+  [sources.itimJerusalem, sources.itim, sources.itimRounding],
+  { ...itimBasis, rise: 'terrain:25', set: 'elevated', dawn90: 'angle:16' });
+
+method('itim-bet-shemesh-5785', 'עתים לבינה · בית שמש תשפ״ה', 'documented', 'נץ נראה ושקיעה כאילו בעיר מישורית',
+  'מבוסס על דוגמת בית שמש תשפ״ה. עלות א׳ 19.75°, עלות ב׳ 16.02°, משיכיר 11.5°, וצאת חול 3.65°. שמע לחומרא מחושב מעלות א׳ עד צאת 6.45°, ותפילה לפי גבולות 19.75°. בבחירת בית שמש, לנץ משמש אומדן אופק מנקודה בחזון עובדיה ברמה ג׳, בגובה 410 מטר ובניכוי 2 ק״מ. נקודת התצפית המדויקת של הלוח המודפס לא פורסמה בביאור. בבחירת מיקום אחר, הנץ מחושב בניכוי 2 ק״מ באותו מיקום. השקיעה כוללת תיקון של 20 שניות לפי שבוע הדוגמה.',
+  [sources.itimBetShemesh, sources.itimRounding, ['https://www.openstreetmap.org/node/10908652555', 'נקודת הייחוס הנבחרת בחזון עובדיה']], {
+    ...itimBasis, rise: 'itim-rbs-g', set: 'itim-rbs-g-set', daylightSet: 'displayed-horizon',
+    dawn90: 'angle:16.02', night: 'angle:3.65', candles: 'local-candles-elevated',
+    shema: 'custom-range', shemaStart: 'dawn', shemaEnd: 'angle:6.45',
+    havdalah: 'angle:8.5',
+  });
+
+const angular = {
+  dawn: 'angle:19.75', morningStart: 'dawn', morningEnd: 'angle:19.75', mincha: 'later-flat:30',
+};
+method('mga-angle-local', 'מג״א 19.75° · צאת חול 6.45°', 'local', 'נץ במישור ושקיעה עם חריג מקומי',
+  'שילוב של אופק עם גבולות סימטריים לשמע ותפילה, צאת חול נפרד ושקיעה לפי גובה למעט בני ברק. גם כאשר צאת חול הוא 6.45°, סוף יום מג״א בפרופיל נשאר 19.75°.',
+  [sources.itim, sources.astronomy], { ...angular, set: 'local-set', tallit: 'local-tallit', night: 'angle:6.45', rt: 'angle:16.1' });
+
+method('mga-fixed-apparent', 'מג״א 72 קבועות · אופק עם שבירה', 'local', 'יום מג״א בדקות, דמדומים ביחס לאופק מחושב',
+  'היסטים של 72 דקות קבועות קובעים את גבולות מג״א. הזוויות 15.2193°, 18.9712° ו־3.8217° נמדדות מתחת לאופק המחושב עם שבירה ורדיוס שמש. זו הגדרה אסטרונומית של אופק.',
+  [sources.astronomy, sources.kosher], {
+    rise: 'apparent', set: 'apparent', dawn: 'from-apparent:15.2193', dawn90: 'from-apparent:18.9712',
+    morningStart: 'fixed-horizon:72', morningEnd: 'fixed-horizon:72', night: 'from-apparent:3.8217', rt: 'from-apparent:15.2193',
+  });
+
+const seasonal = {
+  rise: 'elevated', set: 'elevated', dawn: 'seasonal-horizon:72', tallit: 'seasonal-horizon:66',
+  morningStart: 'dawn', morningEnd: 'rt', night: 'seasonal-horizon:13.5', rt: 'seasonal-horizon:72',
+  plag: 'plag-night:75', fast: 'fixed-horizon:20', havdalah: 'fixed-horizon:30',
+};
+const seasonalDetail = 'כללי דקות זמניות, זמני מנחה ומנהגי ערב בשילוב של אופק. בסיס הדקות הזמניות הוא יום הנץ–שקיעה בפרופיל, הכולל תיקון גובה.';
+method('seasonal-strict', '72 זמניות · מנחה לפי המאוחר', 'local', 'חצי שעה זמנית עם מינימום 30 דקות',
+  seasonalDetail, [sources.itim, sources.astronomy], { ...seasonal, mincha: 'later-daylight:30' });
+method('seasonal-sepharad', '72 זמניות · מנחה ב־30 קבועות', 'local', 'פלג לפי צאת של 13.5 דקות זמניות',
+  seasonalDetail, [sources.itim, sources.astronomy], { ...seasonal, mincha: 'fixed-noon:30' });
+method('angular-ashkenaz', '19.75° · נץ ושקיעה במישור', 'local', 'גבולות סימטריים לשמע ותפילה',
+  'שילוב של אופק. עלות וסוף היום לשמע ותפילה הם ב־19.75°, ושעות מנחה קטנה ופלג מבוססות על נץ–שקיעה.', [sources.itim], angular);
+method('tuk', '19.75° · שקיעה עם תיקון גובה', 'local', 'גרסה קודמת שהוצגה על שם הגרי״מ טוקצ׳ינסקי',
+  'הפרופיל משמר את החישוב הקודם של אופק. לוח הגרי״מ טוקצ׳ינסקי נבנה לאופק ירושלים. נץ מישורי ותיקון גובה גאומטרי לבדם אינם משחזרים את טבלאותיו.', [sources.tuk, sources.astronomy],
+  { ...angular, set: 'elevated', mincha: 'later-daylight:30' });
+
+const extended = rule => ({
+  dawn: rule, rt: rule, morningStart: 'dawn', morningEnd: 'rt', afternoonStart: 'dawn', afternoonEnd: 'rt',
 });
-
-method('angular-ashkenaz', 'אשכנזי · דמדומים במעלות', 'עלות 19.75° ונץ ושקיעה במישור', 'עלות ראשונה ומג״א ב־19.75°. משיכיר 11.5°. מנחה גדולה המאוחר מבין 30 דקות קבועות וזמניות. נץ ושקיעה במישור. צאת לערבית ומוצאי שבת ב־8.5°, סיום צום 6.45° ור״ת 72 דקות קבועות.', [sources.kosher],
-  sun => ({ ...common(sun), dawn: sun.am(19.75), morningStart: sun.am(19.75), morningEnd: sun.pm(19.75),
-    mincha: later(sun.noon, hour(sun.rise, sun.set)) }));
-
-method('seasonal-sepharad', 'ספרדי · דקות זמניות', 'מנחה גדולה בחצי שעה קבועה', '72 זמניות לעלות ולר״ת, משיכיר 66 זמניות, מג״א מעלות עד ר״ת, מנחה גדולה 30 דקות קבועות, פלג 75 זמניות לפני צאת של 13.5 זמניות. צאת שבת 30 דקות וסיום צום 20 דקות. הנץ מחושב לפי גובה גאומטרי.', [sources.kosher, sources.astronomy],
-  sun => ({ ...methods.find(item => item.id === 'seasonal-strict').calculate(sun), mincha: fixed(sun.noon, 30) }));
-
-method('tuk', 'הגרי״מ טוקצ׳ינסקי', 'עלות במעלות · שקיעה לפי גובה', 'עלות ומג״א ב־19.75°, מנחה גדולה לחומרא, שקיעה מתוקנת לגובה ומוצאי שבת ב־8.5°. הנץ מחושב במישור. יתר זמני הדמדומים לפי הפרופיל האשכנזי.', [sources.kosher, sources.astronomy],
-  sun => ({
-    ...common(sun), set: sun.setHigh, dawn: sun.am(19.75), morningStart: sun.am(19.75), morningEnd: sun.pm(19.75),
-    mincha: later(sun.noon, hour(sun.rise, sun.setHigh)), rt: fixed(sun.setHigh, 72),
-  }));
-
-function extended(sun, dawn, night) {
-  return { ...common(sun), dawn, morningStart: dawn, morningEnd: night, afternoonStart: dawn, afternoonEnd: night, rt: night };
-}
+const extendedDetail = 'חלוקה ל־12 חלקים של יום המורחב בשני קצותיו. צאת חול, צאת שבת, משיכיר, נרות ומנהגי צום הם הגדרות משלימות של אופק.';
 for (const minutes of [72, 90, 96, 120]) {
-  method('mga-' + minutes + 'f', 'מג״א · ' + minutes + ' קבועות', 'יום מורחב בדקות שעון',
-    'היום לצורך השעות הזמניות מתחיל ' + minutes + ' דקות לפני הזריחה ומסתיים ' + minutes + ' דקות אחרי השקיעה. זמני הדמדומים וההבדלה הנלווים לפי פרופיל הגר״א.', [sources.kosher],
-    sun => extended(sun, fixed(sun.rise, -minutes), fixed(sun.set, minutes)));
-  method('mga-' + minutes + 's', 'מג״א · ' + minutes + ' זמניות', 'יום מורחב לפי אורך היום',
-    'נוספים ' + minutes + ' דקות זמניות לכל צד של יום הזריחה–שקיעה. זמני הדמדומים וההבדלה הנלווים לפי פרופיל הגר״א.', [sources.kosher],
-    sun => {
-      const extension = hour(sun.rise, sun.set) * minutes / 60;
-      return extended(sun, at(sun.rise, -extension), at(sun.set, extension));
-    });
+  method('mga-' + minutes + 'f', 'מג״א · ' + minutes + ' קבועות', 'mga', 'הרחבת יום לפי דקות שעון',
+    extendedDetail, [sources.mga, sources.pesachim, sources.kosher], extended('fixed-horizon:' + minutes));
+  method('mga-' + minutes + 's', 'מג״א · ' + minutes + ' זמניות', 'mga', 'הרחבת יום לפי אורך נץ–שקיעה',
+    extendedDetail, [sources.mga, sources.pesachim, sources.kosher], extended('seasonal-horizon:' + minutes));
 }
 for (const degrees of [16.1, 18, 19.8, 26]) {
-  method('mga-angle-' + degrees, 'מג״א · ' + degrees + '°', 'יום מורחב לפי זווית שמש',
-    'חלוקת היום מעלות השחר עד לצאת המקביל באותה זווית (' + degrees + '° מתחת לאופק). זמני הדמדומים וההבדלה הנלווים לפי פרופיל הגר״א.', [sources.kosher],
-    sun => extended(sun, sun.am(degrees), sun.pm(degrees)));
+  method('mga-angle-' + degrees, 'מג״א · ' + degrees + '°', 'mga', 'הרחבת יום סימטרית לפי זווית השמש',
+    extendedDetail, [sources.mga, sources.kosher], extended('angle:' + degrees));
 }
 
-method('ateret', 'עטרת תורה', 'הרב יוסף הררי־רפול', 'עלות השחר 72 דקות זמניות לפני הנץ. היום לחישוב השעות הזמניות מסתיים 40 דקות קבועות אחרי השקיעה, כברירת המחדל המתועדת ב־KosherJava.', [sources.kosher],
-  sun => {
-    const dawn = at(sun.rise, -length(sun.rise, sun.set) / 10), night = fixed(sun.set, 40);
-    return { ...extended(sun, dawn, night), havdalah: night, rt: fixed(sun.set, 72) };
+const builtins = new Map(methods.map(item => [item.id, item]));
+export const methodMap = new Map(builtins);
+
+export function saveCustomMethod(input) {
+  if (!input || typeof input.id !== 'string' || !/^custom-[a-z0-9-]{1,60}$/.test(input.id)) return null;
+  const base = builtins.get(input.base);
+  const name = typeof input.name === 'string' ? input.name.trim().slice(0, 70) : '';
+  if (!base || !name || !input.rules || typeof input.rules !== 'object' || Array.isArray(input.rules)) return null;
+  const rules = Object.fromEntries(Object.entries(input.rules).filter(([key, rule]) =>
+    validRule(key, rule) && base.settings[key] !== rule));
+  const record = { id: input.id, base: base.id, name, rules };
+  methodMap.set(record.id, {
+    id: record.id, name: name + ' · מותאם', group: 'פרופילים שלי', subtitle: 'בסיס · ' + base.name,
+    detail: 'שילוב אישי. מקור פרופיל הבסיס חל על ההגדרות שנלקחו ממנו.',
+    refs: base.refs, settings: Object.freeze({ ...base.settings, ...rules }), custom: record,
   });
+  return record;
+}
 
-method('tanya', 'בעל התניא', 'נץ ושקיעה אמיתיים', 'לפי היישום המתועד ב־KosherJava, נץ ושקיעה אמיתיים ב־1.583°, עלות השחר ב־16.9° וצאת יומיומי ב־6°. משיכיר, נרות וצאת שבת מוצגים לפי ברירות המחדל הכלליות של הלוח.', [
-  ['https://kosherjava.com/tag/baal-hatanya/', 'הגדרות בעל התניא ב־KosherJava'], sources.kosher,
-], sun => ({
-  ...common(sun), rise: sun.am(1.583), set: sun.pm(1.583), candleBase: sun.set, dawn: sun.am(16.9), night: sun.pm(6),
-}));
-
-export { methods };
-export const methodMap = new Map(methods.map(item => [item.id, item]));
+export function defaultCandleMinutes(location, methodId) {
+  return candleRule(methodMap.get(methodId).settings.candles, location).minutes;
+}
 
 export const times = [
-  ['dawn', 'עלות השחר', 'בוקר'], ['dawn90', 'עלות השחר · 90 במעלות', 'בוקר'],
+  ['dawn', 'עלות השחר', 'בוקר'], ['dawn90', 'עלות נוספת לפי הפרופיל', 'בוקר'],
   ['tallit', 'טלית ותפילין', 'בוקר'], ['rise', 'הנץ החמה', 'בוקר'],
   ['shema', 'סוף ק״ש לפי השיטה', 'בוקר'], ['graShema', 'סוף ק״ש מזריחה לשקיעה', 'בוקר'],
   ['tefila', 'סוף תפילה לפי השיטה', 'בוקר'], ['graTefila', 'סוף תפילה מזריחה לשקיעה', 'בוקר'],
@@ -177,7 +171,7 @@ export const times = [
   ['plag', 'פלג המנחה', 'צהריים'], ['set', 'שקיעה', 'ערב'], ['night', 'צאת הכוכבים', 'ערב'],
   ['rt', 'רבנו תם לפי השיטה', 'ערב'], ['midnight', 'חצות הלילה הבא', 'ערב'], ['rtFixed', 'ר״ת · 72 קבועות במישור', 'ערב'],
   ['rtSeasonal', 'ר״ת · 72 זמניות במישור', 'ערב'], ['rtDegrees', 'ר״ת · 16.1°', 'ערב'],
-  ['stars85', 'צאת · 8.5°', 'ערב'], ['stars928', 'צאת · 9.28° (חזון איש)', 'ערב'],
+  ['stars85', 'צאת · 8.5°', 'ערב'], ['stars928', 'צאת · 9.28° (קירוב בלוח עתים לבינה)', 'ערב'],
   ['candles', 'הדלקת נרות', 'שבת וחג'], ['havdalah', 'צאת שבת וחג', 'שבת וחג'],
   ['havdalahRt', 'מוצאי שבת רבנו תם', 'שבת וחג'],
   ['fastStart', 'תחילת צום בבוקר', 'שבת וחג'], ['fastEvening', 'תחילת צום בערב', 'שבת וחג'],
@@ -186,8 +180,28 @@ export const times = [
 ].map(([id, name, group]) => ({ id, name, group })).concat(timeVariants);
 export const timeMap = new Map(times.map(item => [item.id, item]));
 export const defaultTimes = ['tallit', 'rise', 'shema', 'set', 'night', 'candles', 'havdalah', 'havdalahRt'];
-export const disclaimer = 'לוח עצמאי המציג שחזור חישובי של שיטות שפורסמו. אין קשר לעורכי הלוחות, למכונים או לבעלי השיטות. לשימוש מעשי יש לבדוק בלוח המקומי המוסמך.';
+export const disclaimer = 'לוח עצמאי להשוואת זמני היום. פרופילים כוללים כללים מתועדים, קירובים ושילובים אישיים. לשימוש מעשי יש לבדוק בלוח המקומי המוסמך.';
 export const onlyEvent = new Set(['candles', 'havdalah', 'havdalahRt', 'fastStart', 'fastEvening', 'fastEnd', 'chametzEat', 'chametzBurn']);
+
+export function formatProfileTime(value, zone, seconds, timeId, methodId, afterDark = false) {
+  const settings = methodMap.get(methodId)?.settings;
+  if (!Number.isFinite(value) || seconds || settings?.rounding === 'nearest-minute') {
+    return formatTime(value, zone, seconds);
+  }
+  if (settings?.rounding === 'itim-rounding') {
+    const horizon = ['rise', 'set'].includes(timeId) || /^(?:rise|set)-(?:flat|elevated|visible-\d+)$/.test(timeId);
+    const quarterMinute = 15_000;
+    if (horizon) return formatTime(Math.round(value / quarterMinute) * quarterMinute, zone, true);
+    const fixedAfterSunset = ['rt', 'havdalahRt'].includes(timeId) && settings.rt.startsWith('fixed-');
+    if ((timeId === 'candles' && !afterDark) || ['rtFixed', 'rt-elevated-72'].includes(timeId) || fixedAfterSunset) {
+      return formatTime(Math.floor(Math.round(value / quarterMinute) * quarterMinute / MINUTE) * MINUTE, zone);
+    }
+  }
+  const minute = Math.floor(value / MINUTE) * MINUTE;
+  // The calendar shows one mark in the first half of a minute and two in the second.
+  const suffix = value - minute < MINUTE / 2 ? '.' : ':';
+  return formatTime(minute, zone) + suffix;
+}
 
 export function calculateDay(day, location, selected, timeIds = []) {
   const sun = solarDay(day.iso, location);
@@ -196,6 +210,22 @@ export function calculateDay(day, location, selected, timeIds = []) {
     const calculate = timeMap.get(id)?.calculate;
     if (calculate) variants[id] = calculate(sun);
   }
-  return Object.fromEntries(selected.map(id =>
-    [id, { ...makeDay(sun, day, location, methodMap.get(id).calculate(sun, day, location)), ...variants }]));
+  return Object.fromEntries(selected.map(id => {
+    const {
+      candleLighting, afterDarkLighting, fast, longFast, fastStart, fastEvening, havdalah,
+      chametzEat, chametzBurn, ...values
+    } = profileTimes(methodMap.get(id).settings, sun, day, location);
+    return [id, {
+      ...values,
+      candles: day.candles ? candleLighting : day.candlesAfterDark ? afterDarkLighting : null,
+      havdalah: day.havdalah ? havdalah : null,
+      havdalahRt: day.shabbat && day.havdalah ? values.rt : null,
+      fastStart: day.kind === 'fast' ? fastStart : null,
+      fastEvening: day.fastTomorrow || day.kippurTomorrow ? fastEvening : null,
+      fastEnd: day.yomKippur ? havdalah : day.kind === 'longFast' ? longFast : day.kind === 'fast' ? fast : null,
+      chametzEat: chametzEat ?? null, chametzBurn: chametzBurn ?? null,
+      rtFixed: at(sun.set, 72 * MINUTE), rtSeasonal: at(sun.set, 1.2 * hour(sun.rise, sun.set)),
+      rtDegrees: sun.pm(16.1), stars85: sun.pm(8.5), stars928: sun.pm(9.28), ...variants,
+    }];
+  }));
 }

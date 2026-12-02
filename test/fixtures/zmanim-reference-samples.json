@@ -1,0 +1,660 @@
+[
+  {
+    "label": "Maaseh Nissim online: independent seasonal samples",
+    "source": "https://zman.info/zmanim.php",
+    "profile": "eliyahu",
+    "toleranceSeconds": 120,
+    "presentation": "minute",
+    "rows": [
+      {
+        "city": "jerusalem",
+        "date": "2026-02-14",
+        "values": {
+          "dawn": "04:55",
+          "tallit": "05:19",
+          "rise": "06:19",
+          "shema": "08:09",
+          "graShema": "09:06",
+          "tefila": "09:14",
+          "graTefila": "10:01",
+          "noon": "11:53",
+          "mincha": "12:23",
+          "minchaSmall": "15:11",
+          "plag": "16:32",
+          "set": "17:27",
+          "night": "17:52"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-08-15",
+        "values": {
+          "dawn": "04:19",
+          "tallit": "04:44",
+          "rise": "05:59",
+          "shema": "08:12",
+          "graShema": "09:20",
+          "tefila": "09:29",
+          "graTefila": "10:28",
+          "noon": "12:42",
+          "mincha": "13:13",
+          "minchaSmall": "16:38",
+          "plag": "18:15",
+          "set": "19:26",
+          "night": "19:51"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2027-10-16",
+        "values": {
+          "dawn": "05:13",
+          "tallit": "05:36",
+          "rise": "06:39",
+          "shema": "08:33",
+          "graShema": "09:31",
+          "tefila": "09:39",
+          "graTefila": "10:29",
+          "noon": "12:24",
+          "mincha": "12:54",
+          "minchaSmall": "15:48",
+          "plag": "17:12",
+          "set": "18:10",
+          "night": "18:33"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-02-14",
+        "values": {
+          "dawn": "05:04",
+          "tallit": "05:25",
+          "rise": "06:27",
+          "shema": "08:16",
+          "graShema": "09:12",
+          "tefila": "09:20",
+          "graTefila": "10:07",
+          "noon": "11:57",
+          "mincha": "12:27",
+          "minchaSmall": "15:13",
+          "plag": "16:33",
+          "set": "17:27",
+          "night": "17:53"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-08-15",
+        "values": {
+          "dawn": "04:26",
+          "tallit": "04:52",
+          "rise": "06:06",
+          "shema": "08:18",
+          "graShema": "09:26",
+          "tefila": "09:35",
+          "graTefila": "10:33",
+          "noon": "12:46",
+          "mincha": "13:16",
+          "minchaSmall": "16:40",
+          "plag": "18:16",
+          "set": "19:27",
+          "night": "19:53"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2027-10-16",
+        "values": {
+          "dawn": "05:22",
+          "tallit": "05:44",
+          "rise": "06:47",
+          "shema": "08:40",
+          "graShema": "09:37",
+          "tefila": "09:46",
+          "graTefila": "10:34",
+          "noon": "12:28",
+          "mincha": "12:58",
+          "minchaSmall": "15:49",
+          "plag": "17:12",
+          "set": "18:08",
+          "night": "18:34"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-02-14",
+        "values": {
+          "dawn": "05:07",
+          "tallit": "05:28",
+          "rise": "06:29",
+          "shema": "08:18",
+          "graShema": "09:13",
+          "tefila": "09:22",
+          "graTefila": "10:07",
+          "noon": "11:57",
+          "mincha": "12:27",
+          "minchaSmall": "15:12",
+          "plag": "16:32",
+          "set": "17:25",
+          "night": "17:52"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-08-15",
+        "values": {
+          "dawn": "04:24",
+          "tallit": "04:50",
+          "rise": "06:05",
+          "shema": "08:17",
+          "graShema": "09:26",
+          "tefila": "09:34",
+          "graTefila": "10:33",
+          "noon": "12:47",
+          "mincha": "13:17",
+          "minchaSmall": "16:40",
+          "plag": "18:17",
+          "set": "19:29",
+          "night": "19:53"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2027-10-16",
+        "values": {
+          "dawn": "05:24",
+          "tallit": "05:46",
+          "rise": "06:48",
+          "shema": "08:41",
+          "graShema": "09:38",
+          "tefila": "09:47",
+          "graTefila": "10:35",
+          "noon": "12:28",
+          "mincha": "12:58",
+          "minchaSmall": "15:49",
+          "plag": "17:11",
+          "set": "18:07",
+          "night": "18:33"
+        }
+      },
+      {
+        "city": "ashdod",
+        "date": "2026-02-14",
+        "values": {
+          "dawn": "05:07",
+          "tallit": "05:28",
+          "rise": "06:29",
+          "shema": "08:19",
+          "graShema": "09:13",
+          "tefila": "09:23",
+          "graTefila": "10:08",
+          "noon": "11:58",
+          "mincha": "12:28",
+          "minchaSmall": "15:14",
+          "plag": "16:34",
+          "set": "17:27",
+          "night": "17:54"
+        }
+      },
+      {
+        "city": "ashdod",
+        "date": "2026-08-15",
+        "values": {
+          "dawn": "04:30",
+          "tallit": "04:56",
+          "rise": "06:09",
+          "shema": "08:21",
+          "graShema": "09:28",
+          "tefila": "09:38",
+          "graTefila": "10:34",
+          "noon": "12:47",
+          "mincha": "13:17",
+          "minchaSmall": "16:41",
+          "plag": "18:17",
+          "set": "19:25",
+          "night": "19:53"
+        }
+      },
+      {
+        "city": "ashdod",
+        "date": "2027-10-16",
+        "values": {
+          "dawn": "05:25",
+          "tallit": "05:47",
+          "rise": "06:49",
+          "shema": "08:42",
+          "graShema": "09:39",
+          "tefila": "09:48",
+          "graTefila": "10:36",
+          "noon": "12:29",
+          "mincha": "12:59",
+          "minchaSmall": "15:50",
+          "plag": "17:13",
+          "set": "18:08",
+          "night": "18:35"
+        }
+      },
+      {
+        "city": "tiberias",
+        "date": "2026-02-14",
+        "values": {
+          "dawn": "05:01",
+          "tallit": "05:22",
+          "rise": "06:23",
+          "shema": "08:13",
+          "graShema": "09:08",
+          "tefila": "09:17",
+          "graTefila": "10:03",
+          "noon": "11:53",
+          "mincha": "12:23",
+          "minchaSmall": "15:09",
+          "plag": "16:29",
+          "set": "17:23",
+          "night": "17:49"
+        }
+      },
+      {
+        "city": "tiberias",
+        "date": "2026-08-15",
+        "values": {
+          "dawn": "04:19",
+          "tallit": "04:46",
+          "rise": "06:00",
+          "shema": "08:12",
+          "graShema": "09:22",
+          "tefila": "09:30",
+          "graTefila": "10:29",
+          "noon": "12:43",
+          "mincha": "13:13",
+          "minchaSmall": "16:37",
+          "plag": "18:14",
+          "set": "19:26",
+          "night": "19:51"
+        }
+      },
+      {
+        "city": "tiberias",
+        "date": "2027-10-16",
+        "values": {
+          "dawn": "05:17",
+          "tallit": "05:39",
+          "rise": "06:42",
+          "shema": "08:36",
+          "graShema": "09:33",
+          "tefila": "09:42",
+          "graTefila": "10:30",
+          "noon": "12:24",
+          "mincha": "12:54",
+          "minchaSmall": "15:46",
+          "plag": "17:08",
+          "set": "18:06",
+          "night": "18:31"
+        }
+      }
+    ]
+  },
+  {
+    "label": "Itim LaBina Jerusalem: astronomical fields and published rounding",
+    "source": "https://itimlabina.co.il/calendar/daily",
+    "profile": "itim-jerusalem",
+    "toleranceSeconds": 30,
+    "presentation": "profile",
+    "rows": [
+      {
+        "city": "jerusalem",
+        "date": "2026-11-26",
+        "values": {
+          "dawn": "04:42:",
+          "dawn90": "05:00:",
+          "tallit": "05:22:",
+          "shema": "08:04.",
+          "graShema": "08:51:",
+          "tefila": "09:11:",
+          "graTefila": "09:43.",
+          "noon": "11:26.",
+          "mincha": "11:56.",
+          "minchaSmall": "14:26:",
+          "plag": "15:30:",
+          "rise-flat": "06:17:00",
+          "set-flat": "16:35:30",
+          "set": "16:40:15",
+          "night": "17:04.",
+          "rt": "17:51:"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-11-30",
+        "values": {
+          "dawn": "04:45:",
+          "dawn90": "05:03:",
+          "tallit": "05:26.",
+          "shema": "08:06:",
+          "graShema": "08:53:",
+          "tefila": "09:13:",
+          "graTefila": "09:45.",
+          "noon": "11:27:",
+          "mincha": "11:57:",
+          "minchaSmall": "14:26:",
+          "plag": "15:30:",
+          "rise-flat": "06:20:15",
+          "set-flat": "16:34:45",
+          "set": "16:39:45",
+          "night": "17:03:",
+          "rt": "17:51."
+        }
+      }
+    ]
+  },
+  {
+    "label": "Itim LaBina Beit Shemesh: printed 5785 example, page 4",
+    "source": "https://itimlabina.co.il/pdfs/זמן%20ציצית%20בבית%20שמש.pdf#page=4",
+    "profile": "itim-bet-shemesh-5785",
+    "toleranceSeconds": 60,
+    "presentation": "profile",
+    "rows": [
+      {
+        "city": "beit-shemesh",
+        "date": "2024-09-29",
+        "values": {
+          "dawn": "05:03.",
+          "dawn90": "05:21.",
+          "tallit": "05:42:",
+          "tallit-angle-10.5": "05:47.",
+          "shema": "08:30:",
+          "plag": "17:12:",
+          "set": "18:27:00",
+          "stars85": "19:03."
+        }
+      },
+      {
+        "city": "beit-shemesh",
+        "date": "2024-09-30",
+        "values": {
+          "dawn": "05:04.",
+          "dawn90": "05:21:",
+          "tallit": "05:43.",
+          "tallit-angle-10.5": "05:47:",
+          "shema": "08:31.",
+          "plag": "17:11:",
+          "set": "18:25:30",
+          "stars85": "19:01:"
+        }
+      },
+      {
+        "city": "beit-shemesh",
+        "date": "2024-10-01",
+        "values": {
+          "dawn": "05:04:",
+          "dawn90": "05:22.",
+          "tallit": "05:43:",
+          "tallit-angle-10.5": "05:48:",
+          "shema": "08:31.",
+          "plag": "17:10.",
+          "set": "18:24:15",
+          "stars85": "19:00."
+        }
+      },
+      {
+        "city": "beit-shemesh",
+        "date": "2024-10-02",
+        "values": {
+          "dawn": "05:05.",
+          "dawn90": "05:23.",
+          "tallit": "05:44.",
+          "tallit-angle-10.5": "05:49.",
+          "shema": "08:31:",
+          "plag": "17:09.",
+          "set": "18:23:00",
+          "stars85": "18:59."
+        }
+      },
+      {
+        "city": "beit-shemesh",
+        "date": "2024-10-03",
+        "values": {
+          "dawn": "05:06.",
+          "dawn90": "05:23:",
+          "tallit": "05:45.",
+          "tallit-angle-10.5": "05:49:",
+          "shema": "08:31:",
+          "plag": "17:08.",
+          "set": "18:21:45",
+          "stars85": "18:58."
+        }
+      },
+      {
+        "city": "beit-shemesh",
+        "date": "2024-10-04",
+        "values": {
+          "dawn": "05:06:",
+          "dawn90": "05:24.",
+          "tallit": "05:45:",
+          "tallit-angle-10.5": "05:50.",
+          "shema": "08:31:",
+          "plag": "17:07.",
+          "set": "18:20:30",
+          "stars85": "18:56:"
+        }
+      },
+      {
+        "city": "beit-shemesh",
+        "date": "2024-10-05",
+        "values": {
+          "dawn": "05:07.",
+          "dawn90": "05:25.",
+          "tallit": "05:46.",
+          "tallit-angle-10.5": "05:51.",
+          "shema": "08:32.",
+          "plag": "17:06.",
+          "set": "18:19:15",
+          "stars85": "18:55:"
+        }
+      }
+    ]
+  },
+  {
+    "label": "Itim LaBina Beit Shemesh: visible sunrise from 410 m reference",
+    "source": "https://itimlabina.co.il/pdfs/זמן%20ציצית%20בבית%20שמש.pdf#page=4",
+    "profile": "itim-bet-shemesh-5785",
+    "toleranceSeconds": 45,
+    "presentation": "profile",
+    "rows": [
+      {
+        "city": "beit-shemesh",
+        "date": "2024-09-29",
+        "values": {
+          "rise": "06:42:45"
+        }
+      },
+      {
+        "city": "beit-shemesh",
+        "date": "2024-09-30",
+        "values": {
+          "rise": "06:43:30"
+        }
+      },
+      {
+        "city": "beit-shemesh",
+        "date": "2024-10-01",
+        "values": {
+          "rise": "06:44:15"
+        }
+      },
+      {
+        "city": "beit-shemesh",
+        "date": "2024-10-02",
+        "values": {
+          "rise": "06:44:45"
+        }
+      },
+      {
+        "city": "beit-shemesh",
+        "date": "2024-10-03",
+        "values": {
+          "rise": "06:45:30"
+        }
+      },
+      {
+        "city": "beit-shemesh",
+        "date": "2024-10-04",
+        "values": {
+          "rise": "06:46:30"
+        }
+      },
+      {
+        "city": "beit-shemesh",
+        "date": "2024-10-05",
+        "values": {
+          "rise": "06:47:15"
+        }
+      }
+    ]
+  },
+  {
+    "label": "Yeshiva Jerusalem: the published fixed-72 prayer and horizon fields",
+    "source": "https://www.yeshiva.org.il/calendar/timestable/",
+    "profile": "mga-72f",
+    "toleranceSeconds": 60,
+    "presentation": "minute",
+    "rows": [
+      {
+        "city": "jerusalem",
+        "date": "2026-11-11",
+        "values": {
+          "dawn": "04:52",
+          "rise-flat": "06:04",
+          "shema": "08:07",
+          "graShema": "08:43",
+          "tefila": "09:12",
+          "graTefila": "09:36",
+          "noon": "11:23",
+          "set-elevated": "16:47"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-11-14",
+        "values": {
+          "dawn": "04:55",
+          "rise-flat": "06:06",
+          "shema": "08:08",
+          "graShema": "08:44",
+          "tefila": "09:13",
+          "graTefila": "09:37",
+          "noon": "11:23",
+          "set-elevated": "16:45"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-11-19",
+        "values": {
+          "dawn": "04:59",
+          "rise-flat": "06:11",
+          "shema": "08:11",
+          "graShema": "08:47",
+          "tefila": "09:15",
+          "graTefila": "09:39",
+          "noon": "11:24",
+          "set-elevated": "16:42"
+        }
+      }
+    ]
+  },
+  {
+    "label": "Chabad Jerusalem: Baka calendar weekend",
+    "source": "https://www.chabad.org/templates/events.asp?mosadid=8730&tdate=3%2F20%2F2026",
+    "profile": "tanya",
+    "toleranceSeconds": 60,
+    "presentation": "minute",
+    "rows": [
+      {
+        "city": "jerusalem",
+        "date": "2026-03-20",
+        "values": {
+          "candles": "17:11"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-03-21",
+        "values": {
+          "havdalah": "18:27"
+        }
+      }
+    ]
+  },
+  {
+    "label": "Chabad.org: London, November 20–22, 2026",
+    "source": "https://www.chabad.org/calendar/zmanim_cdo/locationId/300/locationType/1/jewish/Halachic-Times.htm",
+    "profile": "tanya",
+    "toleranceSeconds": 60,
+    "presentation": "minute",
+    "rows": [
+      {
+        "city": "london",
+        "date": "2026-11-20",
+        "values": {
+          "dawn": "05:35", "tallit": "06:20", "rise": "07:27", "shema": "09:33", "tefila": "10:17",
+          "noon": "11:45", "mincha": "12:08", "minchaSmall": "14:21", "plag": "15:16",
+          "set": "16:05", "night": "16:43", "midnight": "23:46"
+        }
+      },
+      {
+        "city": "london",
+        "date": "2026-11-21",
+        "values": {
+          "dawn": "05:36", "tallit": "06:22", "rise": "07:28", "shema": "09:34", "tefila": "10:18",
+          "noon": "11:45", "mincha": "12:08", "minchaSmall": "14:20", "plag": "15:15",
+          "set": "16:04", "havdalah": "16:59", "midnight": "23:46"
+        }
+      },
+      {
+        "city": "london",
+        "date": "2026-11-22",
+        "values": {
+          "dawn": "05:37", "tallit": "06:23", "rise": "07:30", "shema": "09:35", "tefila": "10:18",
+          "noon": "11:46", "mincha": "12:08", "minchaSmall": "14:19", "plag": "15:14",
+          "set": "16:02", "night": "16:41", "midnight": "23:46"
+        }
+      }
+    ]
+  },
+  {
+    "label": "Chabad.org: East Melbourne, November 16–18, 2026",
+    "source": "https://www.chabad.org/calendar/zmanim_cdo/locationId/1275/locationType/1/jewish/Halachic-Times.htm",
+    "profile": "tanya",
+    "toleranceSeconds": 60,
+    "presentation": "minute",
+    "rows": [
+      {
+        "city": "melbourne",
+        "date": "2026-11-16",
+        "values": {
+          "dawn": "04:22", "tallit": "05:06", "rise": "05:59", "shema": "09:30", "tefila": "10:41",
+          "noon": "13:04", "mincha": "13:41", "minchaSmall": "17:16", "plag": "18:46",
+          "set": "20:11", "night": "20:41", "midnight": "01:04"
+        }
+      },
+      {
+        "city": "melbourne",
+        "date": "2026-11-17",
+        "values": {
+          "dawn": "04:21", "tallit": "05:05", "rise": "05:59", "shema": "09:29", "tefila": "10:41",
+          "noon": "13:05", "mincha": "13:42", "minchaSmall": "17:17", "plag": "18:47",
+          "set": "20:12", "night": "20:42", "midnight": "01:04"
+        }
+      },
+      {
+        "city": "melbourne",
+        "date": "2026-11-18",
+        "values": {
+          "dawn": "04:20", "tallit": "05:04", "rise": "05:58", "shema": "09:29", "tefila": "10:41",
+          "noon": "13:05", "mincha": "13:42", "minchaSmall": "17:18", "plag": "18:48",
+          "set": "20:13", "night": "20:43", "midnight": "01:05"
+        }
+      }
+    ]
+  }
+]

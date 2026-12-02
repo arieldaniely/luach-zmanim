@@ -11,8 +11,10 @@ const horizon = new Map([[3, Array.from({ length: 360 }, (_, bearing) => {
 
 export function eliyahuAshdodHorizon(day, location) {
   const sun = solarDay(day.iso, { ...location, horizon });
+  const visible = sun.visible(3, true);
   return {
-    rise: sun.visible(3, true) ?? sun.riseHigh,
+    // Residual against the published Ashdod calendar, checked on separate dates.
+    rise: visible === null ? sun.riseHigh : visible + MINUTE / 2,
     // One-minute coastal sunset adjustment checked against the online Ashdod calendar.
     set: sun.setHigh === null ? null : sun.setHigh - MINUTE,
   };

@@ -376,7 +376,7 @@
           "tallit": "05:43.",
           "tallit-angle-10.5": "05:47:",
           "shema": "08:31.",
-          "plag": "17:11:",
+          "plag": "17:11.",
           "set": "18:25:30",
           "stars85": "19:01:"
         }
@@ -386,13 +386,13 @@
         "date": "2024-10-01",
         "values": {
           "dawn": "05:04:",
-          "dawn90": "05:22.",
+          "dawn90": "05:22:",
           "tallit": "05:43:",
           "tallit-angle-10.5": "05:48:",
           "shema": "08:31.",
           "plag": "17:10.",
           "set": "18:24:15",
-          "stars85": "19:00."
+          "stars85": "19:00:"
         }
       },
       {
@@ -428,7 +428,7 @@
         "date": "2024-10-04",
         "values": {
           "dawn": "05:06:",
-          "dawn90": "05:24.",
+          "dawn90": "05:24:",
           "tallit": "05:45:",
           "tallit-angle-10.5": "05:50.",
           "shema": "08:31:",
@@ -596,27 +596,54 @@
         "city": "london",
         "date": "2026-11-20",
         "values": {
-          "dawn": "05:35", "tallit": "06:20", "rise": "07:27", "shema": "09:33", "tefila": "10:17",
-          "noon": "11:45", "mincha": "12:08", "minchaSmall": "14:21", "plag": "15:16",
-          "set": "16:05", "night": "16:43", "midnight": "23:46"
+          "dawn": "05:35",
+          "tallit": "06:20",
+          "rise": "07:27",
+          "shema": "09:33",
+          "tefila": "10:17",
+          "noon": "11:45",
+          "mincha": "12:08",
+          "minchaSmall": "14:21",
+          "plag": "15:16",
+          "set": "16:05",
+          "night": "16:43",
+          "midnight": "23:46"
         }
       },
       {
         "city": "london",
         "date": "2026-11-21",
         "values": {
-          "dawn": "05:36", "tallit": "06:22", "rise": "07:28", "shema": "09:34", "tefila": "10:18",
-          "noon": "11:45", "mincha": "12:08", "minchaSmall": "14:20", "plag": "15:15",
-          "set": "16:04", "havdalah": "16:59", "midnight": "23:46"
+          "dawn": "05:36",
+          "tallit": "06:22",
+          "rise": "07:28",
+          "shema": "09:34",
+          "tefila": "10:18",
+          "noon": "11:45",
+          "mincha": "12:08",
+          "minchaSmall": "14:20",
+          "plag": "15:15",
+          "set": "16:04",
+          "havdalah": "16:59",
+          "midnight": "23:46"
         }
       },
       {
         "city": "london",
         "date": "2026-11-22",
         "values": {
-          "dawn": "05:37", "tallit": "06:23", "rise": "07:30", "shema": "09:35", "tefila": "10:18",
-          "noon": "11:46", "mincha": "12:08", "minchaSmall": "14:19", "plag": "15:14",
-          "set": "16:02", "night": "16:41", "midnight": "23:46"
+          "dawn": "05:37",
+          "tallit": "06:23",
+          "rise": "07:30",
+          "shema": "09:35",
+          "tefila": "10:18",
+          "noon": "11:46",
+          "mincha": "12:08",
+          "minchaSmall": "14:19",
+          "plag": "15:14",
+          "set": "16:02",
+          "night": "16:41",
+          "midnight": "23:46"
         }
       }
     ]
@@ -632,27 +659,1476 @@
         "city": "melbourne",
         "date": "2026-11-16",
         "values": {
-          "dawn": "04:22", "tallit": "05:06", "rise": "05:59", "shema": "09:30", "tefila": "10:41",
-          "noon": "13:04", "mincha": "13:41", "minchaSmall": "17:16", "plag": "18:46",
-          "set": "20:11", "night": "20:41", "midnight": "01:04"
+          "dawn": "04:22",
+          "tallit": "05:06",
+          "rise": "05:59",
+          "shema": "09:30",
+          "tefila": "10:41",
+          "noon": "13:04",
+          "mincha": "13:41",
+          "minchaSmall": "17:16",
+          "plag": "18:46",
+          "set": "20:11",
+          "night": "20:41",
+          "midnight": "01:04"
         }
       },
       {
         "city": "melbourne",
         "date": "2026-11-17",
         "values": {
-          "dawn": "04:21", "tallit": "05:05", "rise": "05:59", "shema": "09:29", "tefila": "10:41",
-          "noon": "13:05", "mincha": "13:42", "minchaSmall": "17:17", "plag": "18:47",
-          "set": "20:12", "night": "20:42", "midnight": "01:04"
+          "dawn": "04:21",
+          "tallit": "05:05",
+          "rise": "05:59",
+          "shema": "09:29",
+          "tefila": "10:41",
+          "noon": "13:05",
+          "mincha": "13:42",
+          "minchaSmall": "17:17",
+          "plag": "18:47",
+          "set": "20:12",
+          "night": "20:42",
+          "midnight": "01:04"
         }
       },
       {
         "city": "melbourne",
         "date": "2026-11-18",
         "values": {
-          "dawn": "04:20", "tallit": "05:04", "rise": "05:58", "shema": "09:29", "tefila": "10:41",
-          "noon": "13:05", "mincha": "13:42", "minchaSmall": "17:18", "plag": "18:48",
-          "set": "20:13", "night": "20:43", "midnight": "01:05"
+          "dawn": "04:20",
+          "tallit": "05:04",
+          "rise": "05:58",
+          "shema": "09:29",
+          "tefila": "10:41",
+          "noon": "13:05",
+          "mincha": "13:42",
+          "minchaSmall": "17:18",
+          "plag": "18:48",
+          "set": "20:13",
+          "night": "20:43",
+          "midnight": "01:05"
+        }
+      }
+    ]
+  },
+  {
+    "label": "Or HaChaim official site: six astronomical and halachic columns in four cities",
+    "source": "https://maor.orhachaim.org/",
+    "profile": "or-hachaim",
+    "toleranceSeconds": 180,
+    "presentation": "minute",
+    "rows": [
+      {
+        "city": "jerusalem",
+        "date": "2026-04-02",
+        "values": {
+          "set": "19:03:45",
+          "dawn": "05:05",
+          "night": "19:19",
+          "shema": "08:54",
+          "graShema": "09:32",
+          "tefila": "10:35"
+        },
+        "columnPresentation": {
+          "set": "quarter"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-06-30",
+        "values": {
+          "set": "19:52:30",
+          "dawn": "04:04",
+          "night": "20:09",
+          "shema": "08:23",
+          "graShema": "09:06",
+          "tefila": "10:18"
+        },
+        "columnPresentation": {
+          "set": "quarter"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-08-28",
+        "values": {
+          "set": "19:12:45",
+          "dawn": "04:48",
+          "night": "19:28",
+          "shema": "08:44",
+          "graShema": "09:23",
+          "tefila": "10:29"
+        },
+        "columnPresentation": {
+          "set": "quarter"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-11-19",
+        "values": {
+          "set": "16:42:00",
+          "dawn": "05:01",
+          "night": "16:55",
+          "shema": "08:12",
+          "graShema": "08:44",
+          "tefila": "09:37"
+        },
+        "columnPresentation": {
+          "set": "quarter"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-11-21",
+        "values": {
+          "set": "16:41:00",
+          "dawn": "05:03",
+          "night": "16:54",
+          "shema": "08:13",
+          "graShema": "08:45",
+          "tefila": "09:38"
+        },
+        "columnPresentation": {
+          "set": "quarter"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-12-25",
+        "values": {
+          "set": "16:45:30",
+          "dawn": "05:29",
+          "night": "16:58",
+          "shema": "08:34",
+          "graShema": "09:04",
+          "tefila": "09:56"
+        },
+        "columnPresentation": {
+          "set": "quarter"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-04-02",
+        "values": {
+          "set": "19:02",
+          "dawn": "05:11",
+          "night": "19:17",
+          "shema": "08:57",
+          "graShema": "09:35",
+          "tefila": "10:38"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-06-30",
+        "values": {
+          "set": "19:52",
+          "dawn": "04:10",
+          "night": "20:09",
+          "shema": "08:27",
+          "graShema": "09:10",
+          "tefila": "10:21"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-08-28",
+        "values": {
+          "set": "19:11",
+          "dawn": "04:54",
+          "night": "19:26",
+          "shema": "08:47",
+          "graShema": "09:26",
+          "tefila": "10:31"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-11-19",
+        "values": {
+          "set": "16:40",
+          "dawn": "05:08",
+          "night": "16:53",
+          "shema": "08:17",
+          "graShema": "08:48",
+          "tefila": "09:41"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-11-21",
+        "values": {
+          "set": "16:39",
+          "dawn": "05:10",
+          "night": "16:52",
+          "shema": "08:18",
+          "graShema": "08:49",
+          "tefila": "09:41"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-12-25",
+        "values": {
+          "set": "16:43",
+          "dawn": "05:37",
+          "night": "16:56",
+          "shema": "08:38",
+          "graShema": "09:09",
+          "tefila": "09:59"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-04-02",
+        "values": {
+          "set": "19:04",
+          "dawn": "05:08",
+          "night": "19:19",
+          "shema": "08:55",
+          "graShema": "09:33",
+          "tefila": "10:37"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-06-30",
+        "values": {
+          "set": "19:55",
+          "dawn": "04:05",
+          "night": "20:12",
+          "shema": "08:24",
+          "graShema": "09:07",
+          "tefila": "10:19"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-08-28",
+        "values": {
+          "set": "19:13",
+          "dawn": "04:50",
+          "night": "19:28",
+          "shema": "08:45",
+          "graShema": "09:24",
+          "tefila": "10:30"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-11-19",
+        "values": {
+          "set": "16:40",
+          "dawn": "05:07",
+          "night": "16:53",
+          "shema": "08:16",
+          "graShema": "08:47",
+          "tefila": "09:40"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-11-21",
+        "values": {
+          "set": "16:39",
+          "dawn": "05:09",
+          "night": "16:52",
+          "shema": "08:17",
+          "graShema": "08:48",
+          "tefila": "09:41"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-12-25",
+        "values": {
+          "set": "16:43",
+          "dawn": "05:36",
+          "night": "16:56",
+          "shema": "08:38",
+          "graShema": "09:08",
+          "tefila": "09:58"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-04-02",
+        "values": {
+          "set": "19:03",
+          "dawn": "05:10",
+          "night": "19:18",
+          "shema": "08:57",
+          "graShema": "09:35",
+          "tefila": "10:38"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-06-30",
+        "values": {
+          "set": "19:52",
+          "dawn": "04:11",
+          "night": "20:09",
+          "shema": "08:28",
+          "graShema": "09:10",
+          "tefila": "10:22"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-08-28",
+        "values": {
+          "set": "19:11",
+          "dawn": "04:53",
+          "night": "19:27",
+          "shema": "08:47",
+          "graShema": "09:26",
+          "tefila": "10:31"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-11-19",
+        "values": {
+          "set": "16:42",
+          "dawn": "05:05",
+          "night": "16:55",
+          "shema": "08:15",
+          "graShema": "08:47",
+          "tefila": "09:40"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-11-21",
+        "values": {
+          "set": "16:42",
+          "dawn": "05:07",
+          "night": "16:54",
+          "shema": "08:16",
+          "graShema": "08:48",
+          "tefila": "09:41"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-12-25",
+        "values": {
+          "set": "16:46",
+          "dawn": "05:32",
+          "night": "16:59",
+          "shema": "08:36",
+          "graShema": "09:07",
+          "tefila": "09:58"
+        }
+      }
+    ]
+  },
+  {
+    "label": "Itim LaBina weekly, November 29 to December 5, 2026: jerusalem",
+    "source": "https://itimlabina.co.il/calendar/weekly",
+    "profile": "itim",
+    "toleranceSeconds": 60,
+    "presentation": "profile",
+    "rules": {
+      "candles": "local-candles-elevated"
+    },
+    "rows": [
+      {
+        "city": "jerusalem",
+        "date": "2026-11-29",
+        "values": {
+          "rise-flat": "06:19:30",
+          "shema-strict-mga": "07:49:",
+          "shema": "08:05:",
+          "mincha": "11:57.",
+          "plag": "15:30:",
+          "meal-before-maariv": "16:19:",
+          "set-elevated": "16:39:45",
+          "set-flat": "16:34:45",
+          "night-gaonim": "16:54:",
+          "night-fixed-20": "16:54:",
+          "rt-elevated-72": "17:51:"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-11-30",
+        "values": {
+          "rise-flat": "06:20:15",
+          "shema-strict-mga": "07:50.",
+          "shema": "08:06:",
+          "mincha": "11:57:",
+          "plag": "15:30:",
+          "meal-before-maariv": "16:19:",
+          "set-elevated": "16:39:45",
+          "set-flat": "16:34:45",
+          "night-gaonim": "16:54.",
+          "night-fixed-20": "16:54:",
+          "rt-elevated-72": "17:51:"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-12-01",
+        "values": {
+          "rise-flat": "06:21:15",
+          "shema-strict-mga": "07:50:",
+          "shema": "08:07.",
+          "mincha": "11:58.",
+          "plag": "15:30:",
+          "meal-before-maariv": "16:19:",
+          "set-elevated": "16:39:45",
+          "set-flat": "16:34:45",
+          "night-gaonim": "16:54.",
+          "night-fixed-20": "16:54:",
+          "rt-elevated-72": "17:51:"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-12-02",
+        "values": {
+          "rise-flat": "06:22:00",
+          "shema-strict-mga": "07:51.",
+          "shema": "08:07:",
+          "mincha": "11:58.",
+          "plag": "15:30:",
+          "meal-before-maariv": "16:19.",
+          "set-elevated": "16:39:30",
+          "set-flat": "16:34:45",
+          "night-gaonim": "16:54.",
+          "night-fixed-20": "16:54:",
+          "rt-elevated-72": "17:51:"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-12-03",
+        "values": {
+          "rise-flat": "06:22:45",
+          "shema-strict-mga": "07:51:",
+          "shema": "08:08.",
+          "mincha": "11:58:",
+          "plag": "15:30:",
+          "meal-before-maariv": "16:19.",
+          "set-elevated": "16:39:30",
+          "set-flat": "16:34:30",
+          "night-gaonim": "16:54.",
+          "night-fixed-20": "16:54:",
+          "rt-elevated-72": "17:51:"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-12-04",
+        "values": {
+          "rise-flat": "06:23:30",
+          "shema-strict-mga": "07:52.",
+          "shema": "08:08:",
+          "mincha": "11:59.",
+          "plag": "15:30:",
+          "candles": "15:59:",
+          "set-elevated": "16:39:30",
+          "set-flat": "16:34:30",
+          "night-gaonim": "16:54.",
+          "night-fixed-20": "16:54:",
+          "rt-elevated-72": "17:51:"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-12-05",
+        "values": {
+          "rise-flat": "06:24:15",
+          "shema-strict-mga": "07:52:",
+          "shema": "08:09.",
+          "mincha": "11:59:",
+          "plag": "15:31.",
+          "set-elevated": "16:39:45",
+          "set-flat": "16:34:45",
+          "night-gaonim": "16:54.",
+          "night-fixed-20": "16:54:",
+          "rt-elevated-72": "17:51:"
+        }
+      }
+    ]
+  },
+  {
+    "label": "Itim LaBina weekly, November 29 to December 5, 2026: tel-aviv",
+    "source": "https://itimlabina.co.il/calendar/weekly?city=תל-אביב",
+    "profile": "itim",
+    "toleranceSeconds": 60,
+    "presentation": "profile",
+    "rules": {
+      "candles": "before-flat:22"
+    },
+    "rows": [
+      {
+        "city": "tel-aviv",
+        "date": "2026-11-29",
+        "values": {
+          "rise-flat": "06:21:45",
+          "shema-strict-mga": "07:51.",
+          "shema": "08:07:",
+          "mincha": "11:59.",
+          "plag": "15:32.",
+          "meal-before-maariv": "16:20:",
+          "set-flat": "16:36:15",
+          "night-gaonim": "16:55:",
+          "night-fixed-20": "16:56.",
+          "rtFixed": "17:48."
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-11-30",
+        "values": {
+          "rise-flat": "06:22:45",
+          "shema-strict-mga": "07:51:",
+          "shema": "08:08.",
+          "mincha": "11:59.",
+          "plag": "15:32.",
+          "meal-before-maariv": "16:20:",
+          "set-flat": "16:36:00",
+          "night-gaonim": "16:55:",
+          "night-fixed-20": "16:56.",
+          "rtFixed": "17:48."
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-12-01",
+        "values": {
+          "rise-flat": "06:23:30",
+          "shema-strict-mga": "07:52.",
+          "shema": "08:08:",
+          "mincha": "11:59:",
+          "plag": "15:32.",
+          "meal-before-maariv": "16:20:",
+          "set-flat": "16:36:00",
+          "night-gaonim": "16:55:",
+          "night-fixed-20": "16:56",
+          "rtFixed": "17:48"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-12-02",
+        "values": {
+          "rise-flat": "06:24:15",
+          "shema-strict-mga": "07:52:",
+          "shema": "08:09:",
+          "mincha": "12:00.",
+          "plag": "15:32.",
+          "meal-before-maariv": "16:20:",
+          "set-flat": "16:36:00",
+          "night-gaonim": "16:55:",
+          "night-fixed-20": "16:56",
+          "rtFixed": "17:48"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-12-03",
+        "values": {
+          "rise-flat": "06:25:00",
+          "shema-strict-mga": "07:53.",
+          "shema": "08:10.",
+          "mincha": "12:00:",
+          "plag": "15:32.",
+          "meal-before-maariv": "16:20:",
+          "set-flat": "16:36:00",
+          "night-gaonim": "16:55:",
+          "night-fixed-20": "16:56",
+          "rtFixed": "17:48"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-12-04",
+        "values": {
+          "rise-flat": "06:26:00",
+          "shema-strict-mga": "07:54.",
+          "shema": "08:10:",
+          "mincha": "12:01.",
+          "plag": "15:32.",
+          "candles": "16:14",
+          "set-flat": "16:36:00",
+          "night-gaonim": "16:55:",
+          "night-fixed-20": "16:56",
+          "rtFixed": "17:48"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-12-05",
+        "values": {
+          "rise-flat": "06:26:45",
+          "shema-strict-mga": "07:54:",
+          "shema": "08:11.",
+          "mincha": "12:01.",
+          "plag": "15:32.",
+          "set-flat": "16:36:00",
+          "night-gaonim": "16:55:",
+          "night-fixed-20": "16:56",
+          "rtFixed": "17:48"
+        }
+      }
+    ]
+  },
+  {
+    "label": "Or HaChaim official site: October 23 and November 28, 2026",
+    "source": "https://maor.orhachaim.org/",
+    "profile": "or-hachaim",
+    "presentation": "minute",
+    "toleranceSeconds": 180,
+    "rows": [
+      {
+        "city": "jerusalem",
+        "date": "2026-10-23",
+        "columnPresentation": {
+          "set": "quarter"
+        },
+        "values": {
+          "set": "18:02:45",
+          "dawn": "05:34",
+          "night": "18:16",
+          "shema": "08:59",
+          "graShema": "09:33",
+          "tefila": "10:29"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-10-23",
+        "values": {
+          "set": "18:00",
+          "dawn": "05:41",
+          "night": "18:14",
+          "shema": "09:03",
+          "graShema": "09:36",
+          "tefila": "10:32"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-10-23",
+        "values": {
+          "set": "18:01",
+          "dawn": "05:39",
+          "night": "18:14",
+          "shema": "09:01",
+          "graShema": "09:35",
+          "tefila": "10:31"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-10-23",
+        "values": {
+          "set": "18:02",
+          "dawn": "05:39",
+          "night": "18:16",
+          "shema": "09:02",
+          "graShema": "09:35",
+          "tefila": "10:32"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-11-28",
+        "columnPresentation": {
+          "set": "quarter"
+        },
+        "values": {
+          "set": "16:39:15",
+          "dawn": "05:09",
+          "night": "16:52",
+          "shema": "08:18",
+          "graShema": "08:49",
+          "tefila": "09:42"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-11-28",
+        "values": {
+          "set": "16:37",
+          "dawn": "05:17",
+          "night": "16:50",
+          "shema": "08:22",
+          "graShema": "08:53",
+          "tefila": "09:45"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-11-28",
+        "values": {
+          "set": "16:37",
+          "dawn": "05:16",
+          "night": "16:50",
+          "shema": "08:22",
+          "graShema": "08:53",
+          "tefila": "09:44"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-11-28",
+        "values": {
+          "set": "16:40",
+          "dawn": "05:13",
+          "night": "16:52",
+          "shema": "08:21",
+          "graShema": "08:52",
+          "tefila": "09:44"
+        }
+      }
+    ]
+  },
+  {
+    "label": "Or HaChaim official site: four-season validation in four cities",
+    "source": "https://maor.orhachaim.org/",
+    "profile": "or-hachaim",
+    "toleranceSeconds": 180,
+    "presentation": "minute",
+    "rows": [
+      {
+        "city": "jerusalem",
+        "date": "2026-01-18",
+        "values": {
+          "set": "17:04:45",
+          "dawn": "5:29",
+          "night": "17:17",
+          "shema": "8:39",
+          "graShema": "9:11",
+          "tefila": "10:04"
+        },
+        "columnPresentation": {
+          "set": "quarter"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-01-18",
+        "values": {
+          "set": "17:02",
+          "dawn": "5:37",
+          "night": "17:15",
+          "shema": "8:44",
+          "graShema": "9:15",
+          "tefila": "10:07"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-01-18",
+        "values": {
+          "set": "17:02",
+          "dawn": "5:36",
+          "night": "17:15",
+          "shema": "8:43",
+          "graShema": "9:14",
+          "tefila": "10:06"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-01-18",
+        "values": {
+          "set": "17:05",
+          "dawn": "5:33",
+          "night": "17:18",
+          "shema": "8:42",
+          "graShema": "9:13",
+          "tefila": "10:06"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-03-22",
+        "values": {
+          "set": "17:56:30",
+          "dawn": "4:21",
+          "night": "18:11",
+          "shema": "8:03",
+          "graShema": "8:40",
+          "tefila": "9:42"
+        },
+        "columnPresentation": {
+          "set": "quarter"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-03-22",
+        "values": {
+          "set": "17:54",
+          "dawn": "4:27",
+          "night": "18:09",
+          "shema": "8:07",
+          "graShema": "8:44",
+          "tefila": "9:45"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-03-22",
+        "values": {
+          "set": "17:56",
+          "dawn": "4:24",
+          "night": "18:11",
+          "shema": "8:05",
+          "graShema": "8:42",
+          "tefila": "9:44"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-03-22",
+        "values": {
+          "set": "17:56",
+          "dawn": "4:26",
+          "night": "18:10",
+          "shema": "8:07",
+          "graShema": "8:43",
+          "tefila": "9:45"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-04-26",
+        "values": {
+          "set": "19:20:15",
+          "dawn": "4:32",
+          "night": "19:36",
+          "shema": "8:34",
+          "graShema": "9:15",
+          "tefila": "10:22"
+        },
+        "columnPresentation": {
+          "set": "quarter"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-04-26",
+        "values": {
+          "set": "19:18",
+          "dawn": "4:38",
+          "night": "19:34",
+          "shema": "8:38",
+          "graShema": "9:18",
+          "tefila": "10:25"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-04-26",
+        "values": {
+          "set": "19:21",
+          "dawn": "4:34",
+          "night": "19:37",
+          "shema": "8:36",
+          "graShema": "9:16",
+          "tefila": "10:23"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-04-26",
+        "values": {
+          "set": "19:19",
+          "dawn": "4:38",
+          "night": "19:35",
+          "shema": "8:38",
+          "graShema": "9:18",
+          "tefila": "10:25"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-06-21",
+        "values": {
+          "set": "19:52:00",
+          "dawn": "4:01",
+          "night": "20:09",
+          "shema": "8:21",
+          "graShema": "9:04",
+          "tefila": "10:16"
+        },
+        "columnPresentation": {
+          "set": "quarter"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-06-21",
+        "values": {
+          "set": "19:51",
+          "dawn": "4:07",
+          "night": "20:08",
+          "shema": "8:25",
+          "graShema": "9:08",
+          "tefila": "10:19"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-06-21",
+        "values": {
+          "set": "19:54",
+          "dawn": "4:02",
+          "night": "20:11",
+          "shema": "8:22",
+          "graShema": "9:05",
+          "tefila": "10:17"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-06-21",
+        "values": {
+          "set": "19:51",
+          "dawn": "4:08",
+          "night": "20:08",
+          "shema": "8:25",
+          "graShema": "9:08",
+          "tefila": "10:19"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-07-26",
+        "values": {
+          "set": "19:44:30",
+          "dawn": "4:21",
+          "night": "20:01",
+          "shema": "8:33",
+          "graShema": "9:15",
+          "tefila": "10:25"
+        },
+        "columnPresentation": {
+          "set": "quarter"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-07-26",
+        "values": {
+          "set": "19:43",
+          "dawn": "4:27",
+          "night": "20:00",
+          "shema": "8:37",
+          "graShema": "9:18",
+          "tefila": "10:28"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-07-26",
+        "values": {
+          "set": "19:46",
+          "dawn": "4:22",
+          "night": "20:03",
+          "shema": "8:34",
+          "graShema": "9:16",
+          "tefila": "10:26"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-07-26",
+        "values": {
+          "set": "19:43",
+          "dawn": "4:27",
+          "night": "20:00",
+          "shema": "8:37",
+          "graShema": "9:19",
+          "tefila": "10:28"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-09-20",
+        "values": {
+          "set": "18:43:00",
+          "dawn": "5:06",
+          "night": "18:58",
+          "shema": "8:49",
+          "graShema": "9:26",
+          "tefila": "10:28"
+        },
+        "columnPresentation": {
+          "set": "quarter"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-09-20",
+        "values": {
+          "set": "18:41",
+          "dawn": "5:12",
+          "night": "18:56",
+          "shema": "8:53",
+          "graShema": "9:30",
+          "tefila": "10:31"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-09-20",
+        "values": {
+          "set": "18:42",
+          "dawn": "5:09",
+          "night": "18:57",
+          "shema": "8:51",
+          "graShema": "9:28",
+          "tefila": "10:30"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-09-20",
+        "values": {
+          "set": "18:42",
+          "dawn": "5:11",
+          "night": "18:57",
+          "shema": "8:52",
+          "graShema": "9:29",
+          "tefila": "10:31"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-10-25",
+        "values": {
+          "set": "17:00:15",
+          "dawn": "4:36",
+          "night": "17:13",
+          "shema": "7:59",
+          "graShema": "8:33",
+          "tefila": "9:30"
+        },
+        "columnPresentation": {
+          "set": "quarter"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-10-25",
+        "values": {
+          "set": "16:58",
+          "dawn": "4:43",
+          "night": "17:12",
+          "shema": "8:04",
+          "graShema": "8:37",
+          "tefila": "9:33"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-10-25",
+        "values": {
+          "set": "16:59",
+          "dawn": "4:41",
+          "night": "17:12",
+          "shema": "8:02",
+          "graShema": "8:36",
+          "tefila": "9:32"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-10-25",
+        "values": {
+          "set": "17:00",
+          "dawn": "4:40",
+          "night": "17:14",
+          "shema": "8:02",
+          "graShema": "8:36",
+          "tefila": "9:32"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-12-20",
+        "values": {
+          "set": "16:42:45",
+          "dawn": "5:26",
+          "night": "16:55",
+          "shema": "8:31",
+          "graShema": "9:02",
+          "tefila": "9:53"
+        },
+        "columnPresentation": {
+          "set": "quarter"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-12-20",
+        "values": {
+          "set": "16:41",
+          "dawn": "5:34",
+          "night": "16:53",
+          "shema": "8:36",
+          "graShema": "9:06",
+          "tefila": "9:57"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-12-20",
+        "values": {
+          "set": "16:41",
+          "dawn": "5:33",
+          "night": "16:53",
+          "shema": "8:35",
+          "graShema": "9:05",
+          "tefila": "9:56"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-12-20",
+        "values": {
+          "set": "16:43",
+          "dawn": "5:30",
+          "night": "16:56",
+          "shema": "8:34",
+          "graShema": "9:05",
+          "tefila": "9:56"
+        }
+      }
+    ]
+  },
+  {
+    "label": "Maaseh Nissim online: weekday nightfall outside Jerusalem with minute truncation",
+    "source": "https://zman.info/about.php",
+    "profile": "eliyahu-rules",
+    "toleranceSeconds": 60,
+    "presentation": "minute-floor",
+    "rows": [
+      {
+        "city": "tel-aviv",
+        "date": "2026-02-14",
+        "values": {
+          "night": "17:53"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-08-15",
+        "values": {
+          "night": "19:53"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2027-10-16",
+        "values": {
+          "night": "18:34"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-02-14",
+        "values": {
+          "night": "17:52"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-08-15",
+        "values": {
+          "night": "19:53"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2027-10-16",
+        "values": {
+          "night": "18:33"
+        }
+      },
+      {
+        "city": "ashdod",
+        "date": "2026-02-14",
+        "values": {
+          "night": "17:54"
+        }
+      },
+      {
+        "city": "ashdod",
+        "date": "2026-08-15",
+        "values": {
+          "night": "19:53"
+        }
+      },
+      {
+        "city": "ashdod",
+        "date": "2027-10-16",
+        "values": {
+          "night": "18:35"
+        }
+      },
+      {
+        "city": "tiberias",
+        "date": "2026-02-14",
+        "values": {
+          "night": "17:49"
+        }
+      },
+      {
+        "city": "tiberias",
+        "date": "2026-08-15",
+        "values": {
+          "night": "19:51"
+        }
+      },
+      {
+        "city": "tiberias",
+        "date": "2027-10-16",
+        "values": {
+          "night": "18:31"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-01-19",
+        "values": {
+          "night": "17:31"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-01-19",
+        "values": {
+          "night": "17:29"
+        }
+      },
+      {
+        "city": "ashdod",
+        "date": "2026-01-19",
+        "values": {
+          "night": "17:32"
+        }
+      },
+      {
+        "city": "tiberias",
+        "date": "2026-01-19",
+        "values": {
+          "night": "17:27"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-04-27",
+        "values": {
+          "night": "19:46"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-04-27",
+        "values": {
+          "night": "19:47"
+        }
+      },
+      {
+        "city": "ashdod",
+        "date": "2026-04-27",
+        "values": {
+          "night": "19:46"
+        }
+      },
+      {
+        "city": "tiberias",
+        "date": "2026-04-27",
+        "values": {
+          "night": "19:45"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-07-27",
+        "values": {
+          "night": "20:11"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-07-27",
+        "values": {
+          "night": "20:12"
+        }
+      },
+      {
+        "city": "ashdod",
+        "date": "2026-07-27",
+        "values": {
+          "night": "20:11"
+        }
+      },
+      {
+        "city": "tiberias",
+        "date": "2026-07-27",
+        "values": {
+          "night": "20:10"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-10-26",
+        "values": {
+          "night": "17:24"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-10-26",
+        "values": {
+          "night": "17:22"
+        }
+      },
+      {
+        "city": "ashdod",
+        "date": "2026-10-26",
+        "values": {
+          "night": "17:24"
+        }
+      },
+      {
+        "city": "tiberias",
+        "date": "2026-10-26",
+        "values": {
+          "night": "17:20"
+        }
+      }
+    ]
+  },
+  {
+    "label": "Or HaChaim official site: Shabbat candle lighting and end in winter and summer",
+    "source": "https://maor.orhachaim.org/",
+    "profile": "or-hachaim",
+    "toleranceSeconds": 120,
+    "presentation": "minute",
+    "rows": [
+      {
+        "city": "jerusalem",
+        "date": "2026-01-23",
+        "values": {
+          "candles": "16:49"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-01-24",
+        "values": {
+          "havdalah": "17:41"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-01-23",
+        "values": {
+          "candles": "16:47"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-01-24",
+        "values": {
+          "havdalah": "17:39"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-01-23",
+        "values": {
+          "candles": "16:47"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-01-24",
+        "values": {
+          "havdalah": "17:39"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-01-23",
+        "values": {
+          "candles": "16:49"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-01-24",
+        "values": {
+          "havdalah": "17:41"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-07-24",
+        "values": {
+          "candles": "19:26"
+        }
+      },
+      {
+        "city": "jerusalem",
+        "date": "2026-07-25",
+        "values": {
+          "havdalah": "20:16"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-07-24",
+        "values": {
+          "candles": "19:24"
+        }
+      },
+      {
+        "city": "tel-aviv",
+        "date": "2026-07-25",
+        "values": {
+          "havdalah": "20:15"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-07-24",
+        "values": {
+          "candles": "19:27"
+        }
+      },
+      {
+        "city": "haifa",
+        "date": "2026-07-25",
+        "values": {
+          "havdalah": "20:17"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-07-24",
+        "values": {
+          "candles": "19:24"
+        }
+      },
+      {
+        "city": "beer-sheva",
+        "date": "2026-07-25",
+        "values": {
+          "havdalah": "20:15"
         }
       }
     ]

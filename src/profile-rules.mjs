@@ -1,6 +1,6 @@
 import { MINUTE, solarDay } from './solar.mjs';
 import { eliyahuAshdodHorizon } from './eliyahu-ashdod.mjs';
-import { eliyahuCityHorizon, eliyahuJerusalemCalibration } from './eliyahu-jerusalem.mjs';
+import { eliyahuCityHorizon, eliyahuJerusalemCalibration, eliyahuJerusalemNightMinutes } from './eliyahu-jerusalem.mjs';
 import { itimBetShemeshRise } from './itim-horizons.mjs';
 import { maximumExclusion } from './terrain-horizon.mjs';
 
@@ -17,9 +17,13 @@ const labels = {
   angle: 'מעלות מתחת לאופק הגאומטרי', 'from-apparent': 'מעלות מתחת לאופק המחושב עם שבירה',
   'chabad-dawn': 'מעלות מתחת לאופק, ובאין חצייה חצות הלילה לפי חב״ד',
   terrain: 'אופק נראה לפי תוואי השטח', 'local-set': 'תיקון גובה, ובבני ברק אופק מישורי',
+  'terrain-optical': 'אופק נראה עם שבירה לפי גובה קרן השמש',
   'eliyahu-horizon': 'אופק משוחזר לפי מעשה ניסים', 'eliyahu-dawn': '90 זמניות ותיקון כיול בירושלים',
   'itim-rbs-g': 'בבית שמש, נקודת ייחוס ברמה ג׳ בגובה 410 מטר ובניכוי 2 ק״מ',
-  'itim-rbs-g-set': 'שקיעה מישורית, ובבית שמש תיקון כיול של 20 שניות לאחור',
+  'itim-rbs-g-set': 'אופק מישורי · הגדרה שנשמרה מפרופילים ישנים',
+  'eliyahu-source-horizon': 'אופק לפי גובה וכלל ג׳ של מעשה ניסים',
+  'eliyahu-source-night': '25–28 דקות מהשקיעה בירושלים, 6.5° ביתר המקומות',
+  'itim-rbs-candles': 'מנהג המקום, לפני שקיעה מגובה 250 מטר בבית שמש',
   'displayed-horizon': 'הנץ או השקיעה שמוצגים בפרופיל',
   'eliyahu-tallit': '60–75 דקות בירושלים, 66.6 זמניות ביתר המקומות',
   'eliyahu-night': '25–28 דקות מהשקיעה בירושלים, 6.4° ביתר המקומות',
@@ -29,8 +33,12 @@ const labels = {
   'fixed-horizon': 'דקות קבועות מהנץ או השקיעה בפרופיל',
   'fixed-flat': 'דקות קבועות מהנץ או השקיעה במישור',
   'seasonal-horizon': 'דקות זמניות לפי הנץ והשקיעה בפרופיל',
+  'seasonal-base': 'דקות זמניות לפי בסיס שעות הנץ–שקיעה',
+  'seasonal-from-set': 'דקות זמניות אחרי השקיעה המוצגת לפי בסיס הנץ–שקיעה',
+  'fixed-base': 'דקות קבועות מנץ או משקיעה של בסיס השעות',
   'seasonal-flat': 'דקות זמניות לפי נץ ושקיעה במישור',
   'after-dawn': 'דקות קבועות אחרי עלות השחר',
+  'seasonal-after-dawn': 'דקות זמניות אחרי עלות השחר לפי בסיס הנץ–שקיעה',
   horizon: 'הנץ או השקיעה בפרופיל', dawn: 'עלות השחר בפרופיל', night: 'צאת חול בפרופיל',
   rt: 'רבנו תם בפרופיל', havdalah: 'צאת שבת בפרופיל', 'festival-end': 'צאת חג בפרופיל', fast: 'צאת צום קל בפרופיל',
   'sacred-end': 'צאת היום הנוכחי לפי סוג הקדושה',
@@ -40,14 +48,18 @@ const labels = {
   transit: 'מעבר השמש במרידיאן', 'daylight-mid': 'אמצע נץ–שקיעה בפרופיל',
   'flat-mid': 'אמצע בין הנץ לשקיעה המישוריים',
   'flat-mid-plus-12': 'אמצע נץ–שקיעה מישוריים בתוספת 12 שעות',
+  'base-mid': 'אמצע בסיס שעות הנץ–שקיעה',
+  'base-mid-plus-12': 'אמצע בסיס שעות הנץ–שקיעה בתוספת 12 שעות',
   'morning-mid': 'אמצע היום לפי גבולות שמע ותפילה',
   'transits-mid': 'אמצע בין שני מעברים עוקבים של השמש במרידיאן',
   'night-mid': 'אמצע בין השקיעה לנץ שלמחרת בפרופיל',
   'angle-night-mid': 'אמצע בין שקיעה לנץ שלמחרת לפי אותה זווית',
   'fixed-noon': 'דקות קבועות אחרי חצות',
   'later-daylight': 'המאוחר מבין ההיסט הקבוע וחצי שעה זמנית אחרי חצות',
-  'later-flat': 'המאוחר מבין ההיסט הקבוע וחצי שעה זמנית מישורית אחרי חצות',
+  'later-flat': 'המאוחר מבין היסט קבוע אחרי חצות ו־6.5 שעות מתחילת היום המישורי',
+  'later-base': 'המאוחר מבין היסט קבוע אחרי חצות ו־6.5 שעות מתחילת יום הבסיס',
   'plag-night': 'דקות זמניות לפי נץ–שקיעה לפני צאת חול',
+  'plag-base-night': 'דקות זמניות לפי בסיס שעות הנץ–שקיעה לפני צאת חול',
   'plag-night-fixed': 'דקות קבועות לפני צאת חול',
   'afternoon-until-set': 'לפי גבולות המנחה, עד השקיעה',
   'ateret-end': '25 דקות אחרי שקיעה בארץ ישראל, 40 בחו״ל',
@@ -55,6 +67,7 @@ const labels = {
   'before-set': 'דקות קבועות לפני שקיעת הפרופיל', 'before-flat': 'דקות קבועות לפני שקיעה מישורית',
   'local-candles': 'מנהג המקום, לפני שקיעת הפרופיל', 'local-candles-flat': 'מנהג המקום, לפני שקיעה מישורית',
   'local-candles-elevated': 'מנהג המקום, לפני שקיעה עם תיקון גובה',
+  'default-candles': 'ברירת מחדל לפני שקיעת הפרופיל, לפי המנהג שנבחר',
   'eliyahu-candles': '40 בירושלים, 30 ביישובים האחרים, ומנהג המקום במיקום מותאם',
   'nearest-minute': 'לדקה הקרובה',
   'half-minute-marks': 'דקה שלמה עם סימון חצי דקה',
@@ -65,16 +78,19 @@ const numeric = {
   'chabad-dawn': [0, 30, 16.9, 'מעלות'],
   'angle-night-mid': [0, 30, 1.583, 'מעלות'],
   terrain: [0, maximumExclusion, 0, 'ק״מ לניכוי'],
+  'terrain-optical': [0, maximumExclusion, 0, 'ק״מ לניכוי'],
   'elevated-at': [0, 8000, 250, 'מטר מעל הים'], 'flat-offset': [-120, 120, 0, 'שניות'],
   'fixed-horizon': [0, 180, 72, 'דקות'], 'fixed-flat': [0, 180, 72, 'דקות'],
   'seasonal-horizon': [0, 180, 72, 'דקות'], 'seasonal-flat': [0, 180, 72, 'דקות'],
-  'after-dawn': [0, 180, 6, 'דקות'], 'fixed-noon': [0, 120, 30, 'דקות'],
-  'later-daylight': [0, 120, 30, 'דקות'], 'later-flat': [0, 120, 30, 'דקות'],
+  'seasonal-base': [0, 180, 72, 'דקות'], 'fixed-base': [0, 180, 72, 'דקות'],
+  'seasonal-from-set': [0, 180, 13.5, 'דקות'], 'default-candles': [0, 120, 20, 'דקות'],
+  'after-dawn': [0, 180, 6, 'דקות'], 'seasonal-after-dawn': [0, 180, 6, 'דקות'], 'fixed-noon': [0, 120, 30, 'דקות'],
+  'later-daylight': [0, 120, 30, 'דקות'], 'later-flat': [0, 120, 30, 'דקות'], 'later-base': [0, 120, 30, 'דקות'],
   'before-set': [0, 120, 18, 'דקות'], 'before-flat': [0, 120, 18, 'דקות'],
-  'plag-night': [0, 180, 75, 'דקות'], 'plag-night-fixed': [0, 180, 75, 'דקות'],
+  'plag-night': [0, 180, 75, 'דקות'], 'plag-base-night': [0, 180, 75, 'דקות'], 'plag-night-fixed': [0, 180, 75, 'דקות'],
 };
-const horizons = ['flat', 'elevated', 'elevated-at', 'flat-offset', 'apparent', 'angle', 'terrain', 'eliyahu-horizon'];
-const twilight = ['angle', 'from-apparent', 'fixed-horizon', 'fixed-flat', 'seasonal-horizon', 'seasonal-flat'];
+const horizons = ['flat', 'elevated', 'elevated-at', 'flat-offset', 'apparent', 'angle', 'terrain', 'terrain-optical', 'eliyahu-source-horizon', 'eliyahu-horizon'];
+const twilight = ['angle', 'from-apparent', 'fixed-horizon', 'fixed-flat', 'fixed-base', 'seasonal-horizon', 'seasonal-flat', 'seasonal-base'];
 const boundary = ['horizon', ...twilight];
 const ranges = ['daylight-range', 'morning-range', 'afternoon-range', 'custom-range'];
 const starts = [...boundary, 'dawn'];
@@ -89,25 +105,25 @@ const baseFields = [
   [group.horizon, 'set', 'שקיעה', [...horizons, 'local-set', 'itim-rbs-g-set']],
   [group.horizon, 'daylightRise', 'נץ כבסיס לשעות הנץ–שקיעה', ['displayed-horizon', ...horizons, 'itim-rbs-g']],
   [group.horizon, 'daylightSet', 'שקיעה כבסיס לשעות הנץ–שקיעה', ['displayed-horizon', ...horizons]],
-  [group.horizon, 'noon', 'חצות היום', ['transit', 'daylight-mid', 'morning-mid', 'flat-mid']],
-  [group.horizon, 'midnight', 'חצות הלילה הבא', ['transits-mid', 'night-mid', 'angle-night-mid', 'flat-mid-plus-12']],
+  [group.horizon, 'noon', 'חצות היום', ['transit', 'daylight-mid', 'base-mid', 'morning-mid', 'flat-mid']],
+  [group.horizon, 'midnight', 'חצות הלילה הבא', ['transits-mid', 'night-mid', 'angle-night-mid', 'flat-mid-plus-12', 'base-mid-plus-12']],
   [group.horizon, 'rounding', 'כלל עיגול התצוגה', ['half-minute-marks', 'nearest-minute', 'itim-rounding']],
   [group.twilight, 'dawn', 'עלות השחר', [...twilight, 'chabad-dawn', 'eliyahu-dawn']],
   [group.twilight, 'dawn90', 'עלות נוספת להשוואה', twilight],
-  [group.twilight, 'tallit', 'משיכיר · טלית ותפילין', [...twilight, 'after-dawn', 'local-tallit', 'eliyahu-tallit']],
-  [group.twilight, 'night', 'צאת הכוכבים בחול', [...twilight, 'eliyahu-night']],
-  [group.twilight, 'rt', 'רבנו תם', [...twilight, 'night']],
+  [group.twilight, 'tallit', 'משיכיר · טלית ותפילין', [...twilight, 'after-dawn', 'seasonal-after-dawn', 'local-tallit', 'eliyahu-tallit']],
+  [group.twilight, 'night', 'צאת הכוכבים בחול', [...twilight, 'seasonal-from-set', 'eliyahu-source-night', 'eliyahu-night']],
+  [group.twilight, 'rt', 'רבנו תם', [...twilight, 'seasonal-from-set', 'night']],
   [group.hours, 'morningStart', 'תחילת היום לשמע ותפילה', starts],
   [group.hours, 'morningEnd', 'סוף היום לשמע ותפילה', ends],
   [group.hours, 'afternoonStart', 'תחילת היום למנחה', starts],
   [group.hours, 'afternoonEnd', 'סוף היום למנחה', ends],
   [group.hours, 'shema', 'בסיס לסוף זמן קריאת שמע', ranges],
   [group.hours, 'tefila', 'בסיס לסוף זמן תפילה', ranges],
-  [group.hours, 'mincha', 'מנחה גדולה', ['afternoon-range', 'custom-range', 'fixed-noon', 'later-daylight', 'later-flat']],
+  [group.hours, 'mincha', 'מנחה גדולה', ['afternoon-range', 'custom-range', 'fixed-noon', 'later-daylight', 'later-flat', 'later-base']],
   [group.hours, 'musaf', 'סוף שבע שעות למוסף', ranges],
   [group.hours, 'minchaSmall', 'מנחה קטנה', [...ranges, 'afternoon-until-set', 'eliyahu-afternoon']],
-  [group.hours, 'plag', 'פלג המנחה', [...ranges, 'afternoon-until-set', 'plag-night', 'plag-night-fixed', 'eliyahu-afternoon']],
-  [group.evening, 'candles', 'הדלקת נרות לפני שבת וחג', ['local-candles', 'local-candles-flat', 'local-candles-elevated', 'before-set', 'before-flat', 'eliyahu-candles']],
+  [group.hours, 'plag', 'פלג המנחה', [...ranges, 'afternoon-until-set', 'plag-night', 'plag-base-night', 'plag-night-fixed', 'eliyahu-afternoon']],
+  [group.evening, 'candles', 'הדלקת נרות לפני שבת וחג', ['local-candles', 'local-candles-flat', 'local-candles-elevated', 'default-candles', 'before-set', 'before-flat', 'eliyahu-candles', 'itim-rbs-candles']],
   [group.evening, 'havdalah', 'צאת שבת', [...twilight, 'night', 'rt', 'eliyahu-havdalah']],
   [group.evening, 'festival-end', 'צאת חג', [...twilight, 'havdalah', 'night', 'rt']],
   [group.evening, 'festival-lighting', 'הדלקת נרות אחרי החשכה', [...twilight, 'sacred-end', 'havdalah', 'festival-end', 'night', 'rt']],
@@ -149,9 +165,12 @@ export function validRule(key, rule) {
 
 export function describeRule(rule, key) {
   const [mode, amount] = rule.split(':');
-  if (mode === 'later-daylight' || mode === 'later-flat') {
-    return 'המאוחר מבין ' + amount + ' דקות קבועות וחצי שעה זמנית' +
-      (mode === 'later-flat' ? ' לפי יום מישורי' : ' לפי יום הנץ–שקיעה בפרופיל') + ', אחרי חצות';
+  if (mode === 'later-daylight') {
+    return 'המאוחר מבין ' + amount + ' דקות קבועות וחצי שעה זמנית לפי יום הנץ–שקיעה בפרופיל, אחרי חצות';
+  }
+  if (mode === 'later-flat' || mode === 'later-base') {
+    const basis = mode === 'later-flat' ? 'היום המישורי' : 'יום הבסיס';
+    return 'המאוחר מבין ' + amount + ' דקות קבועות אחרי חצות ו־6.5 שעות זמניות מתחילת ' + basis;
   }
   if (mode === 'angle-night-mid') return labels[mode] + ' (‎' + amount + '°)';
   if (mode === 'elevated-at') return amount + ' מטר מעל פני הים, תיקון גאומטרי';
@@ -163,15 +182,18 @@ export function describeRule(rule, key) {
     'fixed-flat': 'דקות קבועות ' + event + ' במישור',
     'seasonal-horizon': 'דקות זמניות ' + event + ' בפרופיל',
     'seasonal-flat': 'דקות זמניות ' + event + ' במישור, לפי יום מישורי',
+    'seasonal-base': 'דקות זמניות ' + event + ' לפי בסיס שעות הנץ–שקיעה',
+    'fixed-base': 'דקות קבועות ' + event + ' של בסיס שעות הנץ–שקיעה',
     horizon: morning ? 'הנץ בפרופיל' : 'השקיעה בפרופיל',
   };
-  return (amount === undefined ? '' : amount + (mode === 'terrain' ? ' ק״מ ניכוי · ' : ' ')) +
+  return (amount === undefined ? '' : amount + (mode.startsWith('terrain') ? ' ק״מ ניכוי · ' : ' ')) +
     (description[mode] ?? labels[mode]);
 }
 
 export function usesTerrain(settings, place) {
   return ['rise', 'set', 'daylightRise', 'daylightSet'].some(key =>
-    settings[key].startsWith('terrain:') || (settings[key] === 'itim-rbs-g' && place?.id !== 'beit-shemesh'));
+    settings[key].startsWith('terrain:') || settings[key].startsWith('terrain-optical:') ||
+    (settings[key] === 'itim-rbs-g' && place?.id !== 'beit-shemesh'));
 }
 
 function horizonRules(rule, sun, morning, location, localHorizon, day) {
@@ -180,28 +202,32 @@ function horizonRules(rule, sun, morning, location, localHorizon, day) {
   const degrees = Number(value);
   if (mode === 'elevated-at') return sun.atElevation(Number(value), morning);
   if (mode === 'flat-offset') return at(sun[key], Number(value) * 1000);
-  if (mode === 'itim-rbs-g-set') return at(sun.set, location.id === 'beit-shemesh' ? -20_000 : 0);
+  if (mode === 'itim-rbs-g-set') return sun.set;
   if (mode === 'angle') return morning ? sun.am(degrees) : sun.pm(degrees);
   if (mode === 'apparent') return morning ? sun.apparentAm(0) : sun.apparentPm(0);
-  if (mode === 'terrain') return sun.visible(degrees, morning);
+  if (mode === 'terrain' || mode === 'terrain-optical') return sun.visible(degrees, morning, mode === 'terrain-optical');
   if (mode === 'itim-rbs-g') return location.id === 'beit-shemesh'
     ? itimBetShemeshRise(day, location.tz) : sun.visible(2, morning);
-  if (mode === 'eliyahu-horizon') return localHorizon()[key];
+  if (mode === 'eliyahu-horizon' || mode === 'eliyahu-source-horizon') return localHorizon(mode === 'eliyahu-horizon')[key];
   return mode === 'elevated' || (mode === 'local-set' && location.id !== 'bnei-brak')
     ? sun[key + 'High'] : sun[key];
 }
 
-function eliyahuHorizon(sun, day, location) {
-  return (location.id === 'ashdod' ? eliyahuAshdodHorizon(day, location) : eliyahuCityHorizon(day, location)) ??
+function eliyahuHorizon(sun, day, location, usePrintedEdition) {
+  return (location.id === 'ashdod' ? eliyahuAshdodHorizon(day, location, usePrintedEdition)
+    : eliyahuCityHorizon(day, location, usePrintedEdition)) ??
     { rise: sun.riseHigh, set: sun.setHigh };
 }
 
 export function profileTimes(settings, sun, day, location) {
   let calibration;
   let horizon;
+  let sourceHorizon;
   const jerusalem = location.id === 'jerusalem';
   const calibrated = () => calibration ??= eliyahuJerusalemCalibration(sun, day);
-  const localHorizon = () => horizon ??= jerusalem ? calibrated() : eliyahuHorizon(sun, day, location);
+  const localHorizon = usePrintedEdition => usePrintedEdition
+    ? (horizon ??= jerusalem ? calibrated() : eliyahuHorizon(sun, day, location, true))
+    : (sourceHorizon ??= eliyahuHorizon(sun, day, location, false));
   const rise = horizonRules(settings.rise, sun, true, location, localHorizon, day);
   const set = horizonRules(settings.set, sun, false, location, localHorizon, day);
   const baseRise = settings.daylightRise === 'displayed-horizon' ? rise :
@@ -209,15 +235,19 @@ export function profileTimes(settings, sun, day, location) {
   const baseSet = settings.daylightSet === 'displayed-horizon' ? set :
     horizonRules(settings.daylightSet, sun, false, location, localHorizon, day);
   const daylight = hour(rise, set);
+  const baseHour = hour(baseRise, baseSet);
   const flatHour = hour(sun.rise, sun.set);
   let midnight = Number.isFinite(sun.noon) && Number.isFinite(sun.nextNoon) ? (sun.noon + sun.nextNoon) / 2 : null;
   if (settings.midnight === 'flat-mid-plus-12') {
     midnight = at(hours(sun.rise, sun.set, 6), dayMilliseconds / 2);
+  } else if (settings.midnight === 'base-mid-plus-12') {
+    midnight = at(hours(baseRise, baseSet, 6), dayMilliseconds / 2);
   } else if (settings.midnight !== 'transits-mid') {
     const nextDate = day.date + dayMilliseconds;
     const nextDay = { date: nextDate, iso: new Date(nextDate).toISOString().slice(0, 10) };
     const nextSun = solarDay(nextDay.iso, location);
-    const nextLocalHorizon = () => jerusalem ? eliyahuJerusalemCalibration(nextSun, nextDay) : eliyahuHorizon(nextSun, nextDay, location);
+    const nextLocalHorizon = usePrintedEdition => usePrintedEdition && jerusalem
+      ? eliyahuJerusalemCalibration(nextSun, nextDay) : eliyahuHorizon(nextSun, nextDay, location, usePrintedEdition);
     const [, angle] = settings.midnight.split(':');
     midnight = angle === undefined
       ? hours(set, horizonRules(settings.rise, nextSun, true, location, nextLocalHorizon, nextDay), 6)
@@ -243,14 +273,19 @@ export function profileTimes(settings, sun, day, location) {
       case 'from-apparent': return morning ? sun.apparentAm(amount) : sun.apparentPm(amount);
       case 'fixed-horizon': return fixed(anchor, sign * amount);
       case 'fixed-flat': return fixed(flat, sign * amount);
+      case 'fixed-base': return fixed(morning ? baseRise : baseSet, sign * amount);
       case 'seasonal-horizon': return at(anchor, sign * daylight * amount / 60);
       case 'seasonal-flat': return at(flat, sign * flatHour * amount / 60);
+      case 'seasonal-base': return at(morning ? baseRise : baseSet, sign * baseHour * amount / 60);
+      case 'seasonal-from-set': return at(set, baseHour * amount / 60);
       case 'after-dawn': return fixed(values.dawn, amount);
+      case 'seasonal-after-dawn': return at(values.dawn, baseHour * amount / 60);
       case 'ateret-end': return fixed(set, location.israel ? 25 : 40);
       case 'local-tallit': return sun.am(['modiin-illit', 'zichron'].includes(location.id) ? 10.5 : 11.5);
       case 'eliyahu-dawn': return fixed(at(rise, -1.5 * daylight), jerusalem ? calibrated().dawnCorrection : 0);
       case 'eliyahu-tallit': return jerusalem ? fixed(rise, -calibrated().tallitMinutes) : at(rise, -1.11 * daylight);
       case 'eliyahu-night': return jerusalem ? fixed(set, calibrated().nightMinutes) : set === null ? null : sun.pm(6.4);
+      case 'eliyahu-source-night': return jerusalem ? fixed(set, eliyahuJerusalemNightMinutes(day)) : sun.pm(6.5);
       case 'eliyahu-havdalah': return jerusalem ? fixed(set, calibrated().havdalahMinutes) : set === null ? null : sun.pm(8.5);
       case 'eliyahu-kippur': return jerusalem || location.israel ? fixed(set, jerusalem ? 40 : 35) : values.havdalah;
       default: return values[mode];
@@ -274,7 +309,8 @@ export function profileTimes(settings, sun, day, location) {
     return boundaryTime(key, false);
   };
   const candle = candleRule(settings.candles, location);
-  const candleSunset = candle.anchor === 'flat' ? sun.set : candle.anchor === 'elevated' ? sun.setHigh : set;
+  const candleSunset = candle.elevation !== undefined ? sun.atElevation(candle.elevation, false)
+    : candle.anchor === 'flat' ? sun.set : candle.anchor === 'elevated' ? sun.setHigh : set;
   values.candleLighting = fixed(candleSunset, -candle.minutes);
   values.fastEvening = day.kippurTomorrow
     ? (settings.kippurStart === 'candles' ? values.candleLighting : beforeSunset('kippurStart'))
@@ -285,6 +321,7 @@ export function profileTimes(settings, sun, day, location) {
     transit: sun.noon,
     'morning-mid': hours(...morning, 6),
     'daylight-mid': hours(rise, set, 6),
+    'base-mid': hours(baseRise, baseSet, 6),
     'flat-mid': hours(sun.rise, sun.set, 6),
   }[settings.noon];
   values.noon = noon;
@@ -298,9 +335,13 @@ export function profileTimes(settings, sun, day, location) {
   const fixedMincha = fixed(noon, Number(minchaOffset));
   values.mincha = minchaMode === 'custom-range' ? rangeTime('mincha', 6.5) : hours(...afternoon, 6.5);
   if (minchaMode === 'fixed-noon') values.mincha = fixedMincha;
-  if (minchaMode === 'later-daylight' || minchaMode === 'later-flat') {
-    const seasonalMincha = at(noon, (minchaMode === 'later-flat' ? flatHour : daylight) / 2);
-    values.mincha = seasonalMincha === null ? null : Math.max(fixedMincha, seasonalMincha);
+  if (minchaMode === 'later-daylight' || minchaMode === 'later-flat' || minchaMode === 'later-base') {
+    const seasonal = {
+      'later-daylight': () => at(noon, daylight / 2),
+      'later-flat': () => hours(sun.rise, sun.set, 6.5),
+      'later-base': () => hours(baseRise, baseSet, 6.5),
+    }[minchaMode]();
+    values.mincha = seasonal === null || fixedMincha === null ? null : Math.max(fixedMincha, seasonal);
   }
   const calibratedJerusalem = jerusalem && settings.rise === 'eliyahu-horizon' && settings.set === 'eliyahu-horizon';
   const calibratedMorning = calibratedJerusalem && settings.dawn === 'eliyahu-dawn' && settings.night === 'eliyahu-night' &&
@@ -321,8 +362,9 @@ export function profileTimes(settings, sun, day, location) {
     } else if (mode === 'afternoon-until-set') {
       const time = hours(...afternoon, count);
       values[key] = Number.isFinite(set) && time !== null && time <= set ? time : null;
-    } else if (mode === 'plag-night' || mode === 'plag-night-fixed') {
-      values[key] = at(values.night, -Number(amount) * (mode === 'plag-night' ? daylight / 60 : MINUTE));
+    } else if (mode === 'plag-night' || mode === 'plag-night-fixed' || mode === 'plag-base-night') {
+      const basis = { 'plag-night': daylight / 60, 'plag-base-night': baseHour / 60, 'plag-night-fixed': MINUTE };
+      values[key] = at(values.night, -Number(amount) * basis[mode]);
     } else {
       values[key] = rangeTime(key, count);
     }
@@ -339,8 +381,10 @@ export function candleRule(rule, location) {
   const [mode, amount] = rule.split(':');
   const siteMinutes = mode === 'eliyahu-candles' && location.id !== 'custom'
     ? (location.id === 'jerusalem' ? 40 : 30) : location.candles;
+  const minutes = amount === undefined ? location.candleOverride ?? siteMinutes : Number(amount);
   return {
-    anchor: mode.endsWith('-flat') ? 'flat' : mode.endsWith('-elevated') ? 'elevated' : 'profile',
-    minutes: amount === undefined ? location.candleOverride ?? siteMinutes : Number(amount),
+    anchor: mode.endsWith('-flat') ? 'flat' : mode.endsWith('-elevated') || mode === 'itim-rbs-candles' ? 'elevated' : 'profile',
+    elevation: mode === 'itim-rbs-candles' && location.id === 'beit-shemesh' ? 250 : undefined,
+    minutes: mode === 'default-candles' ? location.candleOverride ?? minutes : minutes,
   };
 }

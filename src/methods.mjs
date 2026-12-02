@@ -35,8 +35,10 @@ const groups = {
   local: 'שילובים מקומיים ומודלים אסטרונומיים',
 };
 export const methods = [];
+const referenceMethods = [];
 function method(id, name, category, subtitle, detail, refs, settings = {}) {
-  methods.push({ id, name, group: groups[category], subtitle, detail, refs, settings: Object.freeze({ ...defaults, ...settings }) });
+  const catalog = category === 'reference' ? referenceMethods : methods;
+  catalog.push({ id, name, group: groups[category], subtitle, detail, refs, settings: Object.freeze({ ...defaults, ...settings }) });
 }
 
 method('gra', 'הגר״א · יום מנץ לשקיעה', 'documented', 'יום מישורי ושעות זמניות',
@@ -58,7 +60,37 @@ method('ateret', 'עטרת תורה · 25 בארץ / 40 בחו״ל', 'documented
     afternoonStart: 'dawn', afternoonEnd: 'ateret-end', minchaSmall: 'afternoon-until-set', plag: 'afternoon-until-set',
   });
 
-method('eliyahu', 'הרב מרדכי אליהו · מעשה ניסים', 'documented', 'שחזור לוח תשפ״ג בירושלים וקירובים מקומיים',
+method('or-hachaim', 'לוח אור החיים · כללי החישוב', 'documented', '72 זמניות, עם חישוב אופק לפי הגובה המקומי',
+  'עלות ורבנו תם מרחיבים את יום הנץ–שקיעה ב־72 דקות זמניות לכל צד. השעות מחושבות מאופק אסטרונומי לפי גובה המקום. הנץ הנראה המוצג מחושב מנקודת התצפית שנבחרה לפי תוואי השטח והשבירה. הנץ העירוני בלוח המודפס נשען על נתוני ביכורי יוסף.',
+  [
+    ['https://maor.orhachaim.org/', 'לוח המאור של ישיבת אור החיים'],
+    ['https://royzmanim.com/assets/images/sources/intro2.png', 'הקדמת לוח המאור · השקיעה וחישוב צאת החול'],
+    ['https://royzmanim.com/assets/images/sources/intro3.png', 'הקדמת לוח המאור · נרות, צאת שבת ורבנו תם'],
+    ['https://karvenu.co.il/zmanim/jerusalem/', 'קרבנו לעבודתך · מימוש מתועד של שיטת הלוח'],
+    ['https://www.toraland.org.il/media/535289/שיטות-אשכנזי-ספרדי.pdf', 'מכון התורה והארץ · מפרט חישוב הלוח הספרדי'],
+    ['https://www.chaitables.com/webpub/byintro.htm', 'ביכורי יוסף · הגדרת הנץ הנראה'],
+  ], {
+    rise: 'terrain-optical:0', set: 'elevated', daylightRise: 'elevated', daylightSet: 'elevated',
+    noon: 'base-mid', midnight: 'base-mid-plus-12',
+    dawn: 'seasonal-base:72', tallit: 'seasonal-after-dawn:6', night: 'seasonal-from-set:13.5', rt: 'seasonal-from-set:72',
+    morningStart: 'dawn', morningEnd: 'rt', tefila: 'daylight-range',
+    mincha: 'later-base:30', minchaSmall: 'daylight-range', plag: 'plag-base-night:75',
+    candles: 'default-candles:20', fast: 'fixed-base:20', havdalah: 'fixed-horizon:30',
+  });
+
+method('eliyahu-rules', 'הרב מרדכי אליהו · כללי מעשה ניסים', 'documented', 'נוסחאות המקור ואופק מקומי',
+  'היום לשמע, תפילה ומנחה נמדד משמינית יום לפני הנץ ועד צאת שלושה כוכבים בינוניים. בירושלים משמש לוח העונות המפורש לצאת חול. האופק מבוסס על גובה, על הפרשי הערים שבכלל ג׳ ובאשדוד על תוואי השטח במזרח.',
+  [
+    ['https://zman.info/mekorot.php', 'כללי מעשה ניסים · הרב ניסים כצ׳ורי'],
+    ['https://zman.info/about.php', 'מעשה ניסים · שיטת החישוב המקוונת'],
+  ], {
+    rise: 'eliyahu-source-horizon', set: 'eliyahu-source-horizon', noon: 'daylight-mid', midnight: 'base-mid-plus-12',
+    dawn: 'seasonal-horizon:90', tallit: 'seasonal-horizon:66.6', night: 'eliyahu-source-night',
+    morningStart: 'dawn', morningEnd: 'night', afternoonStart: 'dawn', afternoonEnd: 'night',
+    mincha: 'fixed-noon:30', candles: 'eliyahu-candles', fast: 'night', kippur: 'fixed-horizon:35',
+  });
+
+method('eliyahu', 'הרב מרדכי אליהו · דגם השוואת הדפוס', 'reference', 'דגם הייחוס של בדיקות תשפ״ג',
   'יום שמע, תפילה ומנחה נמדד מעלות השחר עד צאת שלושה כוכבים בינוניים. חצות הוא אמצע נץ–שקיעה ומנחה גדולה 30 דקות אחריו. בירושלים האופק וערכים עונתיים כוילו ללוח תשפ״ג וכוללים תיקוני עיגול. בכמה ערים נוספו תיקוני אופק מקומיים. מחוץ לירושלים, 6.4° לצאת חול ו־8.5° לצאת שבת הם קירובים של אופק. רבנו תם ב־72 דקות קבועות משחזר את תצוגת הלוח שנבדק.',
   [
     ['https://harav.org/luach/', 'לוח הרב אליהו תשפ״ג'],
@@ -79,16 +111,16 @@ const itimBasis = {
   morningStart: 'dawn', morningEnd: 'angle:19.75', mincha: 'later-flat:30',
   minchaSmall: 'daylight-range', plag: 'daylight-range',
 };
-method('itim-jerusalem', 'עתים לבינה · כללי אופק ירושלים', 'documented', 'נץ בניכוי 25 ק״מ, שעות לפי המישור',
-  'תצורת ההשוואה לירושלים מבוססת על עמודות עתים לבינה. לנץ המוצג משמש אומדן תוואי שטח בניכוי 25 ק״מ. בסיס הגר״א וחצות מחושבים במישור. ק״ש ותפילה בפרופיל הן העמודות הסימטריות של 90 במעלות. צאת חול בפרופיל הוא עמודת 6.45°, ורבנו תם במעלות הוא 16°. כללי העיגול מוצגים בנפרד. נקודת התצפית ונתוני הגובה באופק עשויים להיות שונים מאלה ששימשו את הלוח.',
-  [sources.itimJerusalem, sources.itim, sources.itimRounding],
+method('itim', 'עתים לבינה', 'documented', 'שעות במישור וחלופות לפי הזווית והאופק',
+  'עתים לבינה מפרסם כמה חלופות לכל זמן. תצורת ברירת המחדל משתמשת בעמודת הנץ בניכוי 25 ק״מ, בשקיעה לפי גובה, בשעות הגר״א במישור וביום מג״א סימטרי ב־19.75°. כל עמודה ניתנת לבחירה בעורך הפרופיל, בנפרד מהמיקום.',
+  [sources.itimJerusalem, sources.itim, sources.itimRounding, sources.itimBetShemesh],
   { ...itimBasis, rise: 'terrain:25', set: 'elevated', dawn90: 'angle:16' });
 
-method('itim-bet-shemesh-5785', 'עתים לבינה · בית שמש תשפ״ה', 'documented', 'נץ נראה ושקיעה כאילו בעיר מישורית',
-  'מבוסס על דוגמת בית שמש תשפ״ה. עלות א׳ 19.75°, עלות ב׳ 16.02°, משיכיר 11.5°, וצאת חול 3.65°. שמע לחומרא מחושב מעלות א׳ עד צאת 6.45°, ותפילה לפי גבולות 19.75°. בבחירת בית שמש, לנץ משמש אומדן אופק מנקודה בחזון עובדיה ברמה ג׳, בגובה 410 מטר ובניכוי 2 ק״מ. נקודת התצפית המדויקת של הלוח המודפס לא פורסמה בביאור. בבחירת מיקום אחר, הנץ מחושב בניכוי 2 ק״מ באותו מיקום. השקיעה כוללת תיקון של 20 שניות לפי שבוע הדוגמה.',
+method('itim-bet-shemesh-5785', 'עתים לבינה · מדגם בית שמש תשפ״ה', 'reference', 'בחירת העמודות ששימשה לבדיקת הדפוס',
+  'מבוסס על דוגמת בית שמש תשפ״ה. עלות א׳ 19.75°, עלות ב׳ ורבנו תם 16.02°, משיכיר 11.5°, וצאת חול 3.65°. שמע לחומרא מחושב מעלות א׳ עד צאת 6.45°, ותפילה לפי גבולות 19.75°. בבית שמש לנץ משמש אומדן מנקודה בחזון עובדיה ברמה ג׳ בגובה 410 מטר, ובמקומות אחרים נקודת המיקום המקומית. השקיעה המוצגת ובסיס הגר״א מישוריים. בבית שמש, הדלקת נרות מעוגנת בשקיעה מגובה 250 מטר.',
   [sources.itimBetShemesh, sources.itimRounding, ['https://www.openstreetmap.org/node/10908652555', 'נקודת הייחוס הנבחרת בחזון עובדיה']], {
-    ...itimBasis, rise: 'itim-rbs-g', set: 'itim-rbs-g-set', daylightSet: 'displayed-horizon',
-    dawn90: 'angle:16.02', night: 'angle:3.65', candles: 'local-candles-elevated',
+    ...itimBasis, rise: 'itim-rbs-g', set: 'flat',
+    dawn90: 'angle:16.02', night: 'angle:3.65', rt: 'angle:16.02', candles: 'itim-rbs-candles',
     shema: 'custom-range', shemaStart: 'dawn', shemaEnd: 'angle:6.45',
     havdalah: 'angle:8.5',
   });
@@ -139,11 +171,19 @@ for (const degrees of [16.1, 18, 19.8, 26]) {
 }
 
 const builtins = new Map(methods.map(item => [item.id, item]));
-export const methodMap = new Map(builtins);
+export const methodMap = new Map([...builtins, ...referenceMethods.map(item => [item.id, item])]);
+methodMap.set('itim-jerusalem', builtins.get('itim'));
+
+const oldProfileIds = new Map([
+  ['eliyahu', 'eliyahu-rules'],
+  ['itim-jerusalem', 'itim'],
+  ['itim-bet-shemesh-5785', 'itim'],
+]);
+export const currentProfileId = id => oldProfileIds.get(id) ?? id;
 
 export function saveCustomMethod(input) {
   if (!input || typeof input.id !== 'string' || !/^custom-[a-z0-9-]{1,60}$/.test(input.id)) return null;
-  const base = builtins.get(input.base);
+  const base = builtins.get(currentProfileId(input.base));
   const name = typeof input.name === 'string' ? input.name.trim().slice(0, 70) : '';
   if (!base || !name || !input.rules || typeof input.rules !== 'object' || Array.isArray(input.rules)) return null;
   const rules = Object.fromEntries(Object.entries(input.rules).filter(([key, rule]) =>
@@ -183,21 +223,28 @@ export const defaultTimes = ['tallit', 'rise', 'shema', 'set', 'night', 'candles
 export const disclaimer = 'לוח עצמאי להשוואת זמני היום. פרופילים כוללים כללים מתועדים, קירובים ושילובים אישיים. לשימוש מעשי יש לבדוק בלוח המקומי המוסמך.';
 export const onlyEvent = new Set(['candles', 'havdalah', 'havdalahRt', 'fastStart', 'fastEvening', 'fastEnd', 'chametzEat', 'chametzBurn']);
 
-export function formatProfileTime(value, zone, seconds, timeId, methodId, afterDark = false) {
+export function formatProfileTime(value, zone, seconds, timeId, methodId, afterDark = false, location) {
   const settings = methodMap.get(methodId)?.settings;
   if (!Number.isFinite(value) || seconds || settings?.rounding === 'nearest-minute') {
     return formatTime(value, zone, seconds);
   }
+  const minute = Math.floor(value / MINUTE) * MINUTE;
   if (settings?.rounding === 'itim-rounding') {
     const horizon = ['rise', 'set'].includes(timeId) || /^(?:rise|set)-(?:flat|elevated|visible-\d+)$/.test(timeId);
     const quarterMinute = 15_000;
-    if (horizon) return formatTime(Math.round(value / quarterMinute) * quarterMinute, zone, true);
-    const fixedAfterSunset = ['rt', 'havdalahRt'].includes(timeId) && settings.rt.startsWith('fixed-');
-    if ((timeId === 'candles' && !afterDark) || ['rtFixed', 'rt-elevated-72'].includes(timeId) || fixedAfterSunset) {
-      return formatTime(Math.floor(Math.round(value / quarterMinute) * quarterMinute / MINUTE) * MINUTE, zone);
+    const roundedQuarter = Math.round(value / quarterMinute) * quarterMinute;
+    if (horizon) return formatTime(roundedQuarter, zone, true);
+    const [offsetMode, offsetMinutes] = (timeId === 'night' ? settings.night : settings.rt).split(':');
+    const fixedAfterSunset = ['night', 'rt', 'havdalahRt'].includes(timeId) && offsetMode.startsWith('fixed-') &&
+      Number.isInteger(Number(offsetMinutes));
+    const fixedBeforeSunset = timeId === 'candles' && !afterDark && location &&
+      Number.isInteger(candleRule(settings.candles, location).minutes);
+    if (fixedBeforeSunset || ['rtFixed', 'rt-elevated-72', 'night-fixed-20'].includes(timeId) || fixedAfterSunset) {
+      // Whole-minute offsets share the seconds of their sunset anchor. Itim
+      // suppresses the marks only when rounding that anchor crosses a minute.
+      if (roundedQuarter >= minute + MINUTE) return formatTime(roundedQuarter, zone);
     }
   }
-  const minute = Math.floor(value / MINUTE) * MINUTE;
   // The calendar shows one mark in the first half of a minute and two in the second.
   const suffix = value - minute < MINUTE / 2 ? '.' : ':';
   return formatTime(minute, zone) + suffix;

@@ -8,6 +8,14 @@ const sin = angle => Math.sin(angle * RAD);
 const cos = angle => Math.cos(angle * RAD);
 const formatters = new Map();
 
+// Sinclair below 15°, Bennett above it, for apparent altitude at 1010 hPa and 10 °C.
+// Keller & Hall, Computers & Geosciences 26 (2000), doi:10.1016/S0098-3004(00)00058-3.
+function horizonRefraction(angle) {
+  if (angle >= 15) return 1 / (60 * Math.tan((angle + 7.31 / (angle + 4.4)) * RAD));
+  return (1010 / 283) * (0.1594 + angle * (0.0196 + 0.00002 * angle)) /
+    (1 + angle * (0.505 + 0.0845 * angle));
+}
+
 export function formatter(zone, kind = 'date') {
   const key = zone + '/' + kind;
   if (!formatters.has(key)) {
@@ -110,23 +118,27 @@ export function solarDay(iso, location) {
     }
     return positions.get(timestamp);
   }
-  function visible(excluded, morning) {
+  function visible(excluded, morning, optical = false) {
     const profile = location.horizon?.get(excluded);
     if (!profile || noon === null) return null;
-    const key = 'visible/' + excluded + '/' + morning;
+    const key = 'visible/' + excluded + '/' + morning + '/' + optical;
     if (cache.has(key)) return cache.get(key);
     // No edge can cross while the limb is below even the lowest part of the horizon.
     const lowest = Math.min(...profile.filter(Number.isFinite));
     if (!Number.isFinite(lowest)) return null;
-    if (absAltitude(noon) + apparentHorizon < lowest) return null;
-    const bound = crossing(apparentHorizon - lowest, morning);
+    const solarRadius = 16 / 60;
+    const maxOffset = optical ? solarRadius + 2 : apparentHorizon;
+    if (absAltitude(noon) + maxOffset < lowest) return null;
+    const bound = crossing(maxOffset - lowest, morning);
     const clearance = timestamp => {
       const { altitude, azimuth } = position(timestamp);
       const bearing = azimuth * profile.length / 360;
       const index = Math.floor(bearing);
       const next = profile[(index + 1) % profile.length];
       const angle = profile[index] + (next - profile[index]) * (bearing - index);
-      return altitude + apparentHorizon - angle;
+      // At contact, the apparent upper limb altitude equals the apparent skyline altitude.
+      const offset = optical ? solarRadius + horizonRefraction(angle) : apparentHorizon;
+      return altitude + offset - angle;
     };
     const step = 30_000 * (morning ? 1 : -1);
     const lower = lowerTransit(morning);

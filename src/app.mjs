@@ -1,10 +1,10 @@
 import { calendarDay, completePdfRange, dayNumber, gregorianMonths, hebrewDate, hebrewMonths, hebrewNumber, isoDate, offsetDay, weekdays, weekday, yearMonths } from './calendar.mjs?v=8';
-import { candleChoices, loadWorldLocations, locations, validateLocation } from './locations.mjs?v=3';
+import { candleChoices, loadWorldLocations, locations, validateLocation } from './locations.mjs?v=4';
 import { indexLocations, normalizePlaceName, searchLocations } from './location-search.mjs?v=1';
-import { calculateDay, defaultCandleMinutes, defaultTimes, disclaimer, formatProfileTime, methodMap, methods, onlyEvent, saveCustomMethod, timeMap, times } from './methods.mjs?v=15';
+import { calculateDay, currentProfileId, defaultCandleMinutes, defaultTimes, disclaimer, formatProfileTime, methodMap, methods, onlyEvent, saveCustomMethod, timeMap, times } from './methods.mjs?v=18';
 import { editProfile } from './profile-editor.mjs';
 import { usesTerrain } from './profile-rules.mjs';
-import { sourceGuidePage, sourceProfilePage } from './source-guide.mjs?v=2';
+import { sourceGuidePage, sourceProfilePage } from './source-guide.mjs?v=4';
 import { defaultObservances, loadObservances, observanceCredit, observanceMap, observances } from './observances.mjs';
 import { dateInZone, formatTime, solarDay } from './solar.mjs';
 import { dailyContent, monthVerse } from './daily-content.mjs';
@@ -119,7 +119,7 @@ function load(saved, worldSnapshot) {
     ? [...new Map(saved.customMethods.map(saveCustomMethod).filter(Boolean).map(method => [method.id, method])).values()] : [];
   return {
     place, system, year, start, end: bounded(saved.end, start, months.length - 1, start),
-    methods: selectedFrom(saved.methods, methodMap, ['gra']), customMethods,
+    methods: selectedFrom(Array.isArray(saved.methods) ? saved.methods.map(currentProfileId) : saved.methods, methodMap, ['gra']), customMethods,
     times: selectedFrom(saved.times, timeMap, defaultTimes),
     observances: selectedObservances(saved.observances), candleOffsets: savedOffsets(saved.candleOffsets),
     layout: Object.hasOwn(layoutNames, saved.layout) ? saved.layout : 'month',
@@ -183,9 +183,9 @@ const candleLabel = () => [...new Set(state.methods.map(id => defaultCandleMinut
   ...state.place, candleOverride: preferredCandleOffset(),
 }, id)))].join(' / ') + ' דק׳ לפני השקיעה';
 function syncCandleControls() {
-  const { local, regional } = candleChoices(state.place);
   const override = preferredCandleOffset();
   const defaults = defaultCandleOffsets();
+  const { local, regional } = candleChoices(state.place, defaults.length === 1 ? defaults[0] : null);
   const options = ids => ids.map(minutes => '<option value="' + minutes + '">' + minutes + ' דקות</option>').join('');
   $('candle-select').innerHTML = '<option value="default">' + defaults.join(' / ') + ' דקות · ברירת מחדל</option>' +
     (local.length ? '<optgroup label="אפשרויות מקומיות">' + options(local) + '</optgroup>' : '') +
@@ -359,7 +359,8 @@ function localClock(value, id, method, afterDark = false) {
     const seconds = Math.round(value * 60);
     return state.seconds ? Math.floor(seconds / 60) + ' דק׳ ' + seconds % 60 + ' שנ׳' : Math.round(value) + ' דק׳';
   }
-  return formatProfileTime(value, state.place.tz, state.seconds, id, method, afterDark);
+  const candlePlace = id === 'candles' ? { ...state.place, candleOverride: preferredCandleOffset() } : undefined;
+  return formatProfileTime(value, state.place.tz, state.seconds, id, method, afterDark, candlePlace);
 }
 function clockHtml(value) {
   const clock = /^(\d{1,2}:\d{2})(:\d{2})$/.exec(value);
@@ -1173,7 +1174,7 @@ function pdfCalendar(extra, referenceWarning, comparisonHorizon) {
         ? calculateDay(calendarDay(day.date, secondLocation), secondLocation, state.methods) : null;
       const compared = comparison && Object.fromEntries(state.methods.map(method => [method,
         Object.fromEntries(['candles', 'havdalah'].map(id => [id,
-          formatProfileTime(comparison[method][id], secondLocation.tz, state.seconds, id, method, day.candlesAfterDark)])),
+          formatProfileTime(comparison[method][id], secondLocation.tz, state.seconds, id, method, day.candlesAfterDark, secondLocation)])),
       ]));
       return {
       month: monthOf(day), iso: day.iso,

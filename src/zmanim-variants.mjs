@@ -26,6 +26,7 @@ variant('dawn-visible-72', 'עלות · 72 דקות לפני הנץ הנראה',
 for (const degrees of [18, 14, 12]) {
   variant('dawn-degrees-' + degrees, 'עלות · ' + degrees + '°', dawn, sun => sun.am(degrees));
 }
+variant('dawn-itim-1602', 'עלות · עתים לבינה 16.02°', dawn, sun => sun.am(16.02));
 for (const degrees of [13.5, 11.5, 11, 10.5, 8.5]) {
   variant('tallit-angle-' + degrees, 'משיכיר · ' + degrees + '°', tallit, sun => sun.am(degrees));
 }
@@ -62,20 +63,17 @@ variant('mincha-later', 'מנחה גדולה · המאוחר מבין 30 דקו�
 });
 variant('mincha-gra-flat', 'מנחה קטנה · הגר״א במישור', afternoon, sun => atHour(sun.rise, sun.set, 9.5));
 variant('plag-gra-flat', 'פלג המנחה · הגר״א במישור', afternoon, sun => atHour(sun.rise, sun.set, 10.75));
+variant('plag-ben-ish-hai', 'פלג המנחה · בן איש חי, מנץ מישורי עד 6.45°', afternoon,
+  sun => atHour(sun.rise, sun.pm(6.45), 10.75));
 variant('plag-mga-strict', 'פלג המנחה · מתחילת 19.75° עד צאת 6.45°', afternoon,
   sun => atHour(sun.am(19.75), sun.pm(6.45), 10.75));
 
-// Convert minutes after a level sunset at the equinox at Jerusalem latitude to solar depression.
-function equinoxDepression(minutes) {
-  const radians = Math.PI / 180;
-  const cosLatitude = Math.cos(31.78 * radians);
-  const sunset = Math.acos(Math.sin(-5 / 6 * radians) / cosLatitude);
-  return -Math.asin(cosLatitude * Math.cos(sunset + minutes / 4 * radians)) / radians;
-}
+// These are the depression angles of the published Itim LaBina columns.
 variant('meal-before-maariv', 'סוף סעודה לפני ערבית · 30 דקות לפני צאת 13.5 במעלות', night,
-  sun => offset(sun.pm(equinoxDepression(13.5)), -30));
-variant('night-gaonim', 'צאת הגאונים · 18 במעלות', night, sun => sun.pm(equinoxDepression(18)));
+  sun => offset(sun.pm(3.65), -30));
+variant('night-gaonim', 'צאת הגאונים · 18 במעלות (4.61°)', night, sun => sun.pm(4.61));
 variant('night-645', 'צאת · 6.45°', night, sun => sun.pm(6.45));
+variant('night-itim-365', 'צאת · עתים לבינה 3.65°', night, sun => sun.pm(3.65));
 variant('night-fixed-20', 'צאת · 20 דקות מהשקיעה המישורית', night, sun => offset(sun.set, 20));
 variant('rt-angle-16', 'רבנו תם · 16°', night, sun => sun.pm(16));
 variant('rt-elevated-72', 'רבנו תם · 72 דקות משקיעה בתיקון גובה', night, sun => offset(sun.setHigh, 72));

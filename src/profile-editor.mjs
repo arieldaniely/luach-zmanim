@@ -1,6 +1,8 @@
 import { describeRule, profileFields, validRule } from './profile-rules.mjs';
 
 const fieldGroups = [...new Set(profileFields.map(field => field.section))];
+const referenceModes = new Set(['eliyahu-horizon', 'eliyahu-dawn', 'eliyahu-tallit', 'eliyahu-night',
+  'eliyahu-havdalah', 'eliyahu-afternoon', 'eliyahu-kippur', 'itim-rbs-g', 'itim-rbs-g-set', 'itim-rbs-candles']);
 const selection = (value, text, active, enc) =>
   '<option value="' + enc(value) + '"' + (active === value ? ' selected' : '') + '>' + enc(text) + '</option>';
 
@@ -50,7 +52,8 @@ export function editProfile({ show, method, copy, methods, enc, save, back, remo
         return '<div class="profile-field" data-field="' + key + '"' +
           (dependsOn ? ' data-depends-on="' + dependsOn + '"' + (settings[dependsOn] !== 'custom-range' ? ' hidden' : '') : '') +
           '><label><span>' + enc(name) + '</span>' +
-          '<select name="' + key + '">' + modes.map(item => selection(item.id, item.label, mode, enc)).join('') +
+          '<select name="' + key + '">' + modes.filter(item => item.id === mode || !referenceModes.has(item.id))
+            .map(item => selection(item.id, item.label, mode, enc)).join('') +
           '</select></label><div data-profile-amount>' +
           amountControl(modes.find(item => item.id === mode).input, key, amount, enc) + '</div></div>';
       }).join('') + '</div></details>').join('');

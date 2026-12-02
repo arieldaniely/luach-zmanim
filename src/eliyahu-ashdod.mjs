@@ -9,9 +9,10 @@ const horizon = new Map([[3, Array.from({ length: 360 }, (_, bearing) => {
   return easternHorizon[index] + (easternHorizon[Math.ceil(sample)] - easternHorizon[index]) * (sample - index);
 })]]);
 
-export function eliyahuAshdodHorizon(day, location) {
+export function eliyahuAshdodHorizon(day, location, usePrintedEdition) {
   const sun = solarDay(day.iso, { ...location, horizon });
   const visible = sun.visible(3, true);
+  if (!usePrintedEdition) return { rise: visible ?? sun.riseHigh, set: sun.setHigh };
   return {
     // Residual against the published Ashdod calendar, checked on separate dates.
     rise: visible === null ? sun.riseHigh : visible + MINUTE / 2,

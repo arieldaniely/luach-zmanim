@@ -25,29 +25,33 @@ const cityOffsets = new Map([
   ['tiberias', { rise: [9, 0, 0], set: [-9, 0, 0] }],
 ]);
 
-export function eliyahuCityHorizon(day, location) {
+export function eliyahuCityHorizon(day, location, usePrintedEdition) {
   const offsets = cityOffsets.get(location.id);
   if (!offsets) return null;
   const sun = solarDay(day.iso, jerusalem);
-  const { rise, set } = eliyahuJerusalemCalibration(sun, day);
+  const { rise, set } = usePrintedEdition ? eliyahuJerusalemCalibration(sun, day)
+    : { rise: sun.riseHigh, set: sun.setHigh };
   const season = Math.min(1, Math.abs(sun.declination) / 23.44);
   const solstice = sun.declination < 0 ? 0 : 2;
   const offset = values => values[1] + (values[solstice] - values[1]) * season;
   // The online tables share a small seasonal sunset residual against the printed anchors.
   const year = new Date(day.date).getUTCFullYear();
   const daysSincePeak = (day.date - Date.UTC(year, 4, 3)) / DAY;
-  const sunsetAdjustment = 1.2 * Math.cos(2 * Math.PI * daysSincePeak / 365.2422);
+  const sunsetAdjustment = usePrintedEdition ? 1.2 * Math.cos(2 * Math.PI * daysSincePeak / 365.2422) : 0;
   return {
     rise: rise + offset(offsets.rise) * MINUTE,
     set: set + (offset(offsets.set) + sunsetAdjustment) * MINUTE,
   };
 }
 
-function nightfallMinutes(month, day) {
-  if (month === 5) return day <= 15 ? 26 : 27;
+export function eliyahuJerusalemNightMinutes(day) {
+  const date = new Date(day.date);
+  const month = date.getUTCMonth() + 1;
+  const dayOfMonth = date.getUTCDate();
+  if (month === 5) return dayOfMonth <= 15 ? 26 : 27;
   if (month === 6) return 28;
-  if (month === 7) return day <= 15 ? 28 : 27;
-  if (month === 8 && day <= 15) return 26;
+  if (month === 7) return dayOfMonth <= 15 ? 28 : 27;
+  if (month === 8 && dayOfMonth <= 15) return 26;
   return 25;
 }
 
@@ -64,7 +68,7 @@ export function eliyahuJerusalemCalibration(sun, day) {
   return {
     rise, set, tallitMinutes,
     dawnCorrection: seasonalMinutes(angle, [.196, -.294, .268]),
-    nightMinutes: nightfallMinutes(date.getUTCMonth() + 1, date.getUTCDate()),
+    nightMinutes: eliyahuJerusalemNightMinutes(day),
     havdalahMinutes: seasonalMinutes(angle, havdalahOffset),
     minchaCorrection: seasonalMinutes(angle, [.305, .251, .047, -.492, .11]),
   };

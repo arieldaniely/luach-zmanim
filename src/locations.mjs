@@ -120,10 +120,10 @@ const localCandleAlternatives = new Map([
   ['petah-tikva', [22, 30]], ['london', [18]], ['manchester', [18]],
 ]);
 
-export function candleChoices(location) {
+export function candleChoices(location, defaultMinutes = location.candles) {
   const regional = location.israel ? [18, 20, 22, 25, 30, 40] : [15, 18, 20, 30];
-  const local = (localCandleAlternatives.get(location.id) ?? []).filter(minutes => minutes !== location.candles);
-  return { local, regional: regional.filter(minutes => minutes !== location.candles && !local.includes(minutes)) };
+  const local = (localCandleAlternatives.get(location.id) ?? []).filter(minutes => minutes !== defaultMinutes);
+  return { local, regional: regional.filter(minutes => minutes !== defaultMinutes && !local.includes(minutes)) };
 }
 
 export function validateLocation(input) {

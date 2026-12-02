@@ -191,8 +191,9 @@ const topics = {
 const tabs = [['profiles', 'פרופילי חישוב'], ...Object.entries(topics).map(([id, { label }]) => [id, label])];
 
 function links(refs, enc) {
-  return refs.map(([url, label]) => '<a href="' + enc(url) + '" target="_blank" rel="noopener">' +
-    enc(label) + '</a>').join('');
+  if (!refs.length) return '';
+  return '<ul class="source-links">' + refs.map(([url, label]) =>
+    '<li><a href="' + enc(url) + '" target="_blank" rel="noopener">' + enc(label) + '</a></li>').join('') + '</ul>';
 }
 
 function section([title, paragraphs, refs = []], enc) {
@@ -202,31 +203,31 @@ function section([title, paragraphs, refs = []], enc) {
 
 export function sourceGuidePage(sectionId, methods, disclaimer, enc) {
   const navigation = '<nav class="source-tabs" aria-label="חלקי מקורות ושיטות">' + tabs.map(([id, label]) =>
-    '<button type="button" data-source-section="' + id + '"' + (sectionId === id ? ' aria-current="page"' : '') +
+    '<button type="button" class="button" data-source-section="' + id + '"' + (sectionId === id ? ' aria-current="page"' : '') +
     '>' + enc(label) + '</button>').join('') + '</nav>';
   let content;
   if (sectionId === 'profiles') {
     const groups = [...new Set(methods.map(method => method.group))];
-    content = '<p>' + enc(disclaimer) + '</p>' + groups.map(group =>
-      '<section class="source-section"><h3>' + enc(group) + '</h3><ul class="source-profiles">' +
+    content = '<p class="source-note">' + enc(disclaimer) + '</p>' + groups.map(group =>
+      '<section class="source-group"><h3>' + enc(group) + '</h3><ul class="source-profiles">' +
       methods.filter(method => method.group === group).map(method =>
         '<li><button type="button" data-source-profile="' + enc(method.id) + '"><strong>' + enc(method.name) +
-        '</strong><span>' + enc(method.subtitle) + '</span><span class="source-chevron" aria-hidden="true">‹</span></button></li>').join('') +
+        '</strong><small>' + enc(method.subtitle) + '</small></button></li>').join('') +
       '</ul></section>').join('');
   } else {
     content = topics[sectionId].sections.map(item => section(item, enc)).join('');
   }
-  return '<div class="dialog-scroll sources">' + navigation + content + '</div>';
+  return '<div class="sources">' + navigation + '<div class="source-body">' + content + '</div></div>';
 }
 
 export function sourceProfilePage(method, backLabel, enc) {
   const { explanation, verification, refs = [] } = notesFor(method);
-  return '<div class="dialog-scroll sources"><p class="source-context">' + enc(method.group) + '</p>' +
+  return '<div class="sources source-body"><p class="source-context">' + enc(method.group) + '</p>' +
     section(['עקרונות החישוב', explanation], enc) +
     '<section class="source-section"><h3>הגדרות הפרופיל</h3>' + profileDefinition(method, enc) + '</section>' +
     section(['תחום האימות', [verification]], enc) +
     section([method.custom ? 'מקורות פרופיל הבסיס' : 'מקורות לעיון', [], [...method.refs, ...refs]], enc) +
-    '</div><div class="dialog-actions"><button type="button" class="button" id="source-back">' + enc(backLabel) +
+    '</div><div class="dialog-actions"><button type="button" class="button outlined" id="source-back">' + enc(backLabel) +
     '</button><button type="button" class="button primary" id="source-edit">' +
     (method.custom ? 'עריכת פרופיל' : 'יצירת עותק מותאם') + '</button></div>';
 }

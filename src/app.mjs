@@ -1,10 +1,10 @@
 import { calendarDay, completePdfRange, dayNumber, gregorianMonths, hebrewDate, hebrewMonths, hebrewNumber, isoDate, offsetDay, weekdays, weekday, yearMonths } from './calendar.mjs?v=8';
 import { candleChoices, loadWorldLocations, locations, validateLocation } from './locations.mjs?v=3';
 import { indexLocations, normalizePlaceName, searchLocations } from './location-search.mjs?v=1';
-import { calculateDay, defaultCandleMinutes, defaultTimes, disclaimer, formatProfileTime, methodMap, methods, onlyEvent, saveCustomMethod, timeMap, times } from './methods.mjs?v=14';
+import { calculateDay, defaultCandleMinutes, defaultTimes, disclaimer, formatProfileTime, methodMap, methods, onlyEvent, saveCustomMethod, timeMap, times } from './methods.mjs?v=15';
 import { editProfile } from './profile-editor.mjs';
 import { usesTerrain } from './profile-rules.mjs';
-import { sourceGuidePage, sourceProfilePage } from './source-guide.mjs';
+import { sourceGuidePage, sourceProfilePage } from './source-guide.mjs?v=2';
 import { defaultObservances, loadObservances, observanceCredit, observanceMap, observances } from './observances.mjs';
 import { dateInZone, formatTime, solarDay } from './solar.mjs';
 import { dailyContent, monthVerse } from './daily-content.mjs';
@@ -844,8 +844,12 @@ cityList.addEventListener('click', event => {
 });
 
 const dialog = $('dialog');
-function showDialog(title, content) {
+const sourceHeadingIcon = dialog.querySelector('.source-heading-icon');
+function showDialog(title, content, variant) {
   detailDay = null;
+  const isSource = variant === 'sources';
+  dialog.classList.toggle('source-dialog', isSource);
+  sourceHeadingIcon.hidden = !isSource;
   $('dialog-title').textContent = title;
   $('dialog-content').innerHTML = content;
   if (!dialog.open) dialog.showModal();
@@ -938,7 +942,7 @@ function chooser(kind, selection = state[kind]) {
     }
   };
   $('preset').addEventListener('click', () => selectPreset(isMethod
-    ? ['gra', 'mga-72f', 'eliyahu', 'tanya']
+    ? ['gra', 'mga-72f', 'eliyahu-rules', 'tanya']
     : isObservance ? defaultObservances : defaultTimes));
   if (isMethod) form.addEventListener('click', event => {
     const button = event.target.closest('[data-profile-edit], [data-profile-view]');
@@ -968,14 +972,14 @@ function openSources(id, back, selection = state.methods, backLabel = back ? 'ח
     openSourceGuide();
     return;
   }
-  showDialog(method.name, sourceProfilePage(method, backLabel, enc));
+  showDialog(method.name, sourceProfilePage(method, backLabel, enc), 'sources');
   $('source-back').addEventListener('click', back ?? (() => dialog.close()));
   $('source-edit').addEventListener('click', () => openProfileEditor(method, selection, () => openSources(id, back, selection, backLabel)));
 }
 
 function openSourceGuide(section = 'profiles', focusId) {
   const allMethods = [...state.customMethods.map(item => methodMap.get(item.id)), ...methods];
-  showDialog('מקורות ושיטות', sourceGuidePage(section, allMethods, disclaimer, enc));
+  showDialog('מקורות ושיטות', sourceGuidePage(section, allMethods, disclaimer, enc), 'sources');
   const content = $('dialog-content');
   const focus = [...content.querySelectorAll('[data-source-profile], [data-source-section]')]
     .find(button => (button.dataset.sourceProfile ?? button.dataset.sourceSection) === focusId);

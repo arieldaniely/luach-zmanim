@@ -1,0 +1,22 @@
+// Build with esbuild after installing the pinned packages documented in README.md.
+export { HebrewCalendar, HDate, DailyLearning } from '@hebcal/core';
+export { getLeyningOnDate } from '@hebcal/leyning';
+import '@hebcal/learning/arukhHaShulchanYomi';
+import '@hebcal/learning/dirshuAmudYomi';
+import '@hebcal/learning/dirshuDafHalacha';
+import '@hebcal/learning/chofetzChaim';
+import '@hebcal/learning/dafWeekly';
+import '@hebcal/learning/dafYomi';
+import '@hebcal/learning/kitzurShulchanAruch';
+import '@hebcal/learning/mishnaYomi';
+import '@hebcal/learning/nachYomi';
+import '@hebcal/learning/pirkeiAvotSummer';
+import '@hebcal/learning/psalms';
+import '@hebcal/learning/rambam1';
+import '@hebcal/learning/rambam3';
+import '@hebcal/learning/perekYomi';
+import '@hebcal/learning/seferHaMitzvot';
+import '@hebcal/learning/shemiratHaLashon';
+import '@hebcal/learning/tanakhYomi';
+import '@hebcal/learning/tanyaYomi';
+import '@hebcal/learning/yerushalmiYomi';

@@ -24,16 +24,13 @@ test('Modern observances include only the selected national days', () => {
   assert.equal(groupObservances(items, []).size, 0);
 });
 
-test('The feed request uses dates and regional calendar without sharing city details', async () => {
-  const request = { start: '2026-04-01', end: '2026-05-31', israel: false, ids: ['parashat', 'modern', 'dafyomi'] };
-  const feed = await loadObservances(request, async url => {
-    assert.equal(url.searchParams.get('i'), 'off');
-    assert.equal(url.searchParams.get('s'), 'on');
-    assert.equal(url.searchParams.get('mod'), 'on');
-    assert.equal(url.searchParams.get('F'), 'on');
-    assert.equal(url.searchParams.get('start'), request.start);
-    assert.equal(url.searchParams.has('geo'), false);
-    return { ok: true, json: async () => ({ items: [] }) };
-  });
-  assert.equal(feed.size, 0);
+test('Calendar and learning are calculated locally, with Israel and diaspora readings', async () => {
+  const request = { start: '2022-04-23', end: '2022-04-23', ids: ['parashat', 'dafyomi', 'amudYomi'] };
+  const israel = await loadObservances({ ...request, israel: true });
+  const diaspora = await loadObservances({ ...request, israel: false });
+  assert.ok(israel.get(request.start).some(item => item.id === 'parashat'));
+  assert.ok(!diaspora.get(request.start).some(item => item.id === 'parashat'));
+  assert.ok(israel.get(request.start).some(item => item.id === 'dafyomi'));
+  const recent = await loadObservances({ start: '2026-12-02', end: '2026-12-02', israel: true, ids: ['amudYomi'] });
+  assert.ok(recent.get('2026-12-02').some(item => item.id === 'amudYomi'));
 });

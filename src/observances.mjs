@@ -1,3 +1,5 @@
+import { localEvents, localLearning } from './local-calendar.mjs';
+
 export const observances = [
   { id: 'parashat', label: 'פרשת השבוע', parameter: 's', kind: 'calendar' },
   { id: 'specialShabbat', label: 'שבתות מיוחדות', parameter: 'ss', kind: 'calendar' },
@@ -10,24 +12,21 @@ export const observances = [
   { id: 'dailyPsalms', label: 'תהילים יומי', parameter: 'dps', kind: 'study' },
   { id: 'nachYomi', label: 'נ״ך יומי', parameter: 'nyomi', kind: 'study' },
   { id: 'pirkeiAvot', label: 'פרקי אבות', parameter: 'dpa', kind: 'study' },
+  ...[['amudYomi','עמוד יומי · דרשו'], ['dafWeekly','דף שבועי'], ['perekYomi','פרק משניות יומי'],
+    ['yerushalmiSchottenstein','ירושלמי · שוטנשטיין'], ['tanakhYomi','תנ״ך יומי'],
+    ['seferMitzvot','ספר המצוות לרמב״ם'], ['arukhHashulchan','ערוך השולחן יומי'],
+    ['kitzur','קיצור שולחן ערוך יומי'], ['dafHalacha','דף היומי בהלכה · דרשו'],
+    ['chofetzChaim','חפץ חיים יומי'], ['shemiratHalashon','שמירת הלשון'], ['tanya','תניא יומי']]
+    .map(([id, label]) => ({ id, label, kind: 'study' })),
 ];
 export const observanceMap = new Map(observances.map(item => [item.id, item]));
 export const defaultObservances = ['parashat', 'specialShabbat', 'modern', 'dafyomi'];
-export const observanceCredit = 'פרשות, מועדים ולימוד יומי באדיבות Hebcal.com, ברישיון CC BY 4.0. התצוגה מותאמת באופק.';
+export const observanceCredit = 'חישובי לוח ולימוד באמצעות ספריות Hebcal, הפועלות מקומית.';
 
 const modernNames = {
   "Yom HaAtzma'ut": 'יום העצמאות', 'Yom HaZikaron': 'יום הזיכרון',
   'Yom HaShoah': 'יום השואה', 'Yom Yerushalayim': 'יום ירושלים',
 };
-
-export function observanceUrl({ start, end, israel, ids }) {
-  const url = new URL('https://www.hebcal.com/hebcal');
-  url.search = new URLSearchParams({
-    v: '1', cfg: 'json', lg: 'he', leyning: 'off', start, end, i: israel ? 'on' : 'off',
-  }).toString();
-  for (const id of ids) url.searchParams.set(observanceMap.get(id).parameter, 'on');
-  return url;
-}
 
 export function groupObservances(items, selected) {
   const dates = new Map();
@@ -47,12 +46,7 @@ export function groupObservances(items, selected) {
   return dates;
 }
 
-export async function loadObservances(request, fetcher = fetch) {
-  const response = await fetcher(observanceUrl(request), {
-    signal: AbortSignal.timeout(12000), referrerPolicy: 'no-referrer',
-  });
-  if (!response.ok) throw new Error('Calendar API returned ' + response.status);
-  const { items } = await response.json();
-  if (!Array.isArray(items)) throw new Error('Unexpected calendar response');
-  return groupObservances(items, request.ids);
+export async function loadObservances(request) {
+  return groupObservances([...localEvents(request.start, request.end, request.israel),
+    ...localLearning(request.start, request.end, request.israel, request.ids)], request.ids);
 }

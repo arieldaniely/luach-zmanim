@@ -2,3 +2,4 @@
 .preview/
 node_modules/
 .local-build/
+assets/terrain/

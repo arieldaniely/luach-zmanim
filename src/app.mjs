@@ -10,6 +10,10 @@ import { dateInZone, formatTime, solarDay } from './solar.mjs';
 import { dailyContent, monthVerse } from './daily-content.mjs';
 import { halachaYomit } from './halachayomit.mjs';
 import { loadTerrainHorizon } from './terrain-horizon.mjs';
+
+if (location.hostname === '127.0.0.1' && location.port === '8765') {
+  document.getElementById('offline-setup-link').hidden = false;
+}
 import { drawPdfPage, exportPdfCalendar, loadPdfResources, pdfDesigns, pdfTimeLabels, planPdfCalendar } from './pdf-calendar.mjs?v=12';
 import { loadPrintEditorial } from './pdf-editorial.mjs?v=10';
 import { moonBlessingNotes } from './moon-blessing.mjs';

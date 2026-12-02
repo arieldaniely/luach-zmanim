@@ -1,0 +1,80 @@
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import threading
+import unittest
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parent.parent
+spec = importlib.util.spec_from_file_location('local_server', ROOT / 'tools' / 'local-server.py')
+server = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(server)
+
+
+class TerrainDownloadTests(unittest.TestCase):
+    def test_local_setup_endpoints_and_origin_check(self):
+        handler = server.partial(server.Handler, directory=str(ROOT))
+        httpd = server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+        address = httpd.server_address
+        base = f'http://{address[0]}:{address[1]}'
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            with patch.object(server, 'ADDRESS', address), tempfile.TemporaryDirectory() as folder:
+                marker = Path(folder) / 'terrain' / '.setup-complete'
+                with patch.object(server, 'TERRAIN', marker.parent), patch.object(server, 'SETUP_MARKER', marker):
+                    with urlopen(base + '/setup.html') as response:
+                        self.assertEqual(response.status, 200)
+                        self.assertIn('text/html', response.headers['Content-Type'])
+                        response.read()
+                    request = Request(base + '/api/terrain/finish', b'{}', {'Content-Type': 'application/json', 'Origin': base}, method='POST')
+                    with urlopen(request) as response:
+                        self.assertEqual(response.status, 200)
+                    self.assertTrue(marker.exists())
+                    request = Request(base + '/api/terrain/finish', b'{}', {'Origin': 'https://example.com'}, method='POST')
+                    with self.assertRaises(HTTPError) as denied:
+                        urlopen(request)
+                    self.assertEqual(denied.exception.code, 403)
+                    with self.assertRaises(HTTPError):
+                        urlopen(base + '/src/%2e%2e/.git/config')
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
+    def test_selected_areas_cover_actual_survey_tiles(self):
+        places = [(31.778, 35.235), (69.65, 18.956), (0, 179.9), (-82.9, -179.9)]
+        script = """import { terrainSurvey } from './src/terrain-horizon.mjs';
+const places = JSON.parse(process.argv[1]);
+console.log(JSON.stringify(places.map(([lat, lon]) => {
+  const s = terrainSurvey({lat, lon}); return [s.zoom, [...s.tiles.keys()]];
+})));"""
+        result = subprocess.run(['node', '--input-type=module', '-e', script, json.dumps(places)],
+                                cwd=ROOT, capture_output=True, text=True, check=True)
+        for (lat, lon), (zoom, tiles) in zip(places, json.loads(result.stdout)):
+            ranges = list(server.tile_ranges([lat, lon, lat, lon]))
+            for tile in tiles:
+                x, y = map(int, tile.split('/'))
+                self.assertTrue(any(z == zoom and x1 <= x <= x2 and y1 <= y <= y2
+                                    for z, x1, x2, y1, y2 in ranges), (lat, lon, tile))
+
+    def test_existing_tiles_are_reused_and_failures_are_reported(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(server, 'TERRAIN', Path(folder)):
+            existing = Path(folder) / '7' / '1' / '2.png'
+            existing.parent.mkdir(parents=True)
+            existing.write_bytes(b'existing')
+            server.cancel.clear()
+            server.state.update(running=True, done=0, total=2, failed=0, message='')
+            with patch.object(server, 'urlopen', side_effect=OSError('offline')) as fetch:
+                server.download([(7, 1, 1, 2, 3)])
+            self.assertEqual(fetch.call_count, 1)
+            self.assertEqual(existing.read_bytes(), b'existing')
+            self.assertEqual(server.state['done'], 2)
+            self.assertEqual(server.state['failed'], 1)
+            self.assertFalse(server.state['running'])
+
+
+if __name__ == '__main__':
+    unittest.main()

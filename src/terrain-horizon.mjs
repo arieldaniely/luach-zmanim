@@ -1,6 +1,9 @@
 const radians = Math.PI / 180;
 const earthRadius = 6_371_000;
+// Standard terrestrial refraction coefficient (k ≈ 0.13) raises distant skyline ridges slightly.
+const terrestrialRefraction = 0.13;
 const tileSize = 256;
+const remoteTerrariumBase = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/';
 export const horizonDistances = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 16, 20, 25, 30, 35, 40, 45, 50, 55];
 export const maximumExclusion = 100;
 
@@ -22,20 +25,38 @@ function destination(lat, lon, bearing, distance) {
 function horizonAngle(observer, ground, distance) {
   const angular = distance / earthRadius;
   const radius = earthRadius + ground;
-  const vertical = ground - observer - 2 * radius * Math.sin(angular / 2) ** 2;
+  const curvatureDrop = 2 * radius * Math.sin(angular / 2) ** 2 * (1 - terrestrialRefraction);
+  const vertical = ground - observer - curvatureDrop;
   return Math.atan2(vertical, radius * Math.sin(angular)) / radians;
 }
 
-export function terrainProfiles(observer, rays, distances = horizonDistances) {
-  return new Map(distances.map(excluded => [excluded, rays.map(ray => {
-    let angle = -Infinity;
-    for (const [distance, ground] of ray) {
-      if (distance > excluded * 1000 && Number.isFinite(ground)) {
-        angle = Math.max(angle, horizonAngle(observer, ground, distance));
-      }
+function horizonOnRay(observer, distances, heights, cutoff) {
+  let angle = -Infinity;
+  for (let index = 0; index < heights.length; index++) {
+    const distance = distances[index];
+    const ground = heights[index];
+    if (distance < cutoff || !Number.isFinite(ground)) continue;
+    const current = horizonAngle(observer, ground, distance);
+    // Include the skyline immediately beyond the cutoff even when it falls
+    // between samples on a descending ridge.
+    const previous = distances[index - 1];
+    if (previous < cutoff && distance > cutoff && Number.isFinite(heights[index - 1])) {
+      const from = horizonAngle(observer, heights[index - 1], previous);
+      const fraction = (cutoff - previous) / (distance - previous);
+      angle = Math.max(angle, from + (current - from) * fraction);
     }
-    return Number.isFinite(angle) ? angle : NaN;
-  })]));
+    angle = Math.max(angle, current);
+  }
+  return Number.isFinite(angle) ? angle : NaN;
+}
+
+export function terrainProfiles(observer, rays, distances = horizonDistances) {
+  const samples = rays.map(ray => ({
+    distances: ray.map(([distance]) => distance),
+    heights: ray.map(([, height]) => height),
+  }));
+  return new Map(distances.map(excluded => [excluded, samples.map(ray =>
+    horizonOnRay(observer, ray.distances, ray.heights, excluded * 1000))]));
 }
 
 export function terrainSurvey(place) {
@@ -51,40 +72,63 @@ export function terrainSurvey(place) {
     return [key, ((y % tileSize) * tileSize + x % tileSize) * 4];
   }
 
-  const bearingCount = 720;
+  const elevation = Math.max(0, place.elevation ?? 0);
+  const seaHorizon = Math.sqrt(2 * earthRadius * elevation / (1 - terrestrialRefraction));
+  const maxDistance = Math.min(200_000, Math.max(110_000, Math.ceil(seaHorizon + 40_000)));
+  const sampleDistances = [];
+  for (let distance = 50; distance <= maxDistance; distance += distance < 2000 ? 65 : distance < 12_000 ? 200 : 450) {
+    sampleDistances.push(distance);
+    // Keep the original samples and also resolve ridges at the common long
+    // exclusions. A 450 m interval there can skip several terrain pixels.
+    if (distance >= 29_550 && distance < 60_000) {
+      for (let offset = 75; offset < 450; offset += 75) sampleDistances.push(distance + offset);
+    }
+  }
+  // At 50 km, a quarter-degree bearing step covers about 218 m instead of 436 m.
+  const bearingCount = 1440;
   const rays = Array.from({ length: bearingCount }, (_, index) => {
     const bearing = index * 2 * Math.PI / bearingCount;
     const ray = [];
-    for (let distance = 50; distance <= 110_000; distance += distance < 2000 ? 65 : distance < 12_000 ? 200 : 450) {
+    for (const distance of sampleDistances) {
       const [lat, lon] = destination(place.lat * radians, place.lon * radians, bearing, distance);
       ray.push([distance, sample(lat, lon)]);
     }
     return ray;
   });
   const center = sample(place.lat, place.lon);
-  return { zoom, tiles, rays, center };
+  return { zoom, tiles, rays, center, sampleDistances };
 }
 
 export async function loadTerrainHorizon(place, fetcher = fetch) {
-  const { zoom, tiles, rays, center } = terrainSurvey(place);
+  const { zoom, tiles, rays, center, sampleDistances } = terrainSurvey(place);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = tileSize;
   const context = canvas.getContext('2d', { willReadFrequently: true });
-  const signal = AbortSignal.timeout(15_000);
+  const controller = typeof AbortSignal?.timeout === 'function' ? null : new AbortController();
+  const timer = controller ? setTimeout(() => controller.abort(), 15_000) : null;
+  const signal = controller ? controller.signal : AbortSignal.timeout(15_000);
   const queue = [...tiles.keys()];
-  await Promise.all(Array.from({ length: 8 }, async () => {
-    while (queue.length) {
-      const key = queue.pop();
-      const url = new URL('../assets/terrain/' + zoom + '/' + key + '.png', import.meta.url);
-      const response = await fetcher(url, { signal });
-      if (!response.ok) throw new Error('Local elevation tile unavailable: ' + zoom + '/' + key);
-      const bitmap = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
-      context.clearRect(0, 0, tileSize, tileSize);
-      context.drawImage(bitmap, 0, 0);
-      bitmap.close();
-      tiles.set(key, context.getImageData(0, 0, tileSize, tileSize).data);
-    }
-  }));
+  const allowRemote = typeof navigator === 'undefined' || navigator.onLine !== false;
+  try {
+    await Promise.all(Array.from({ length: 8 }, async () => {
+      while (queue.length) {
+        const key = queue.pop();
+        const localUrl = new URL('../assets/terrain/' + zoom + '/' + key + '.png', import.meta.url);
+        let response = await fetcher(localUrl, { signal }).catch(() => null);
+        if ((!response || !response.ok) && allowRemote) {
+          response = await fetcher(remoteTerrariumBase + zoom + '/' + key + '.png', { signal }).catch(() => null);
+        }
+        if (!response || !response.ok) throw new Error('Elevation tile unavailable: ' + zoom + '/' + key);
+        const bitmap = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
+        context.clearRect(0, 0, tileSize, tileSize);
+        context.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        tiles.set(key, context.getImageData(0, 0, tileSize, tileSize).data);
+      }
+    }));
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
   const elevation = ([key, index]) => {
     const colors = tiles.get(key);
     const height = colors[index] * 256 + colors[index + 1] + colors[index + 2] / 256 - 32768;
@@ -93,11 +137,12 @@ export async function loadTerrainHorizon(place, fetcher = fetch) {
   const modelElevation = elevation(center);
   const ground = place.id === 'custom' || !Number.isFinite(modelElevation) ? place.elevation : modelElevation;
   const observer = ground + 1.7;
-  const sampled = rays.map(ray => ray.map(([distance, point]) => [distance, elevation(point)]));
+  // Retain a compact height array per bearing and share distances across rays.
+  const sampled = rays.map(ray => Float32Array.from(ray, ([, point]) => elevation(point)));
   const profiles = new Map();
   return { get(excluded) {
     if (!profiles.has(excluded) && Number.isFinite(excluded) && excluded >= 0 && excluded <= maximumExclusion) {
-      profiles.set(excluded, terrainProfiles(observer, sampled, [excluded]).get(excluded));
+      profiles.set(excluded, sampled.map(heights => horizonOnRay(observer, sampleDistances, heights, excluded * 1000)));
     }
     return profiles.get(excluded);
   } };

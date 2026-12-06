@@ -77,6 +77,7 @@ function recordOrHachaimNight(models, intervals, values, place, date, zone, quar
     ['Printed sunset and day extended before sunrise', sunset + seasonal(sourceLength * 1.1)],
     ['Printed sunset and day extended on both sides', sunset + seasonal(sourceLength * 1.2)],
     ['Printed sunset and fixed 13.5 minutes', sunset + 13.5 * 60],
+    ['Itim LaBina 111/602: flat sunset and 18 seasonal minutes', localSeconds(sun.set) + flatLength * 18 / 720],
   ];
   for (const [name, time] of hypotheses) {
     for (const [label, round] of [['floor', Math.floor], ['nearest', Math.round], ['ceil', Math.ceil]]) {
@@ -126,9 +127,11 @@ for (const [index, { label, source, profile, presentation = 'minute', toleranceS
       const expected = clock(printedTime);
       if (expected === null) throw new Error('Invalid printed time: ' + printedTime);
       const instant = calculated[field];
-      const mode = columnPresentation[field] ?? presentation;
+      const columnMode = columnPresentation[field] ?? presentation;
+      const mode = target === 'eliyahu-online' || (profile === 'or-hachaim' && ['minute', 'quarter'].includes(columnMode))
+        ? 'profile' : columnMode;
       if (!presentationModes.has(mode)) throw new Error('Unknown presentation for ' + field + ': ' + mode);
-      const referenceQuarter = mode === 'quarter';
+      const referenceQuarter = columnMode === 'quarter';
       let visibleInstant = instant;
       if (Number.isFinite(instant)) {
         if (referenceQuarter) visibleInstant = Math.round(instant / 15_000) * 15_000;
@@ -141,7 +144,7 @@ for (const [index, { label, source, profile, presentation = 'minute', toleranceS
       const difference = differenceFrom(measured, expected);
       record(totals, city, difference, toleranceSeconds);
       record(fields, field, difference, toleranceSeconds);
-      if (checkMinuteRounding && (mode === 'minute' || mode === 'minute-floor')) {
+      if (checkMinuteRounding && (columnMode === 'minute' || columnMode === 'minute-floor')) {
         for (const [label, round] of [['floor', Math.floor], ['nearest', Math.round], ['ceil', Math.ceil]]) {
           const rounded = Number.isFinite(instant) ? round(instant / 60_000) * 60_000 : null;
           const displayed = formatTime(rounded, zone ?? place.tz);

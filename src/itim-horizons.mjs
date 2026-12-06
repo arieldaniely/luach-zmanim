@@ -1,5 +1,8 @@
 import { solarDay } from './solar.mjs';
 
+// Itim LaBina column 80 leaves the hills of Moab in Jerusalem's horizon.
+export const jerusalemMoabExclusion = 25;
+
 // Mapzen Terrarium sample at the Hazon Ovadia representative point in Ramat Beit Shemesh C.
 // The printed edition specifies 410 m and a 2 km exclusion, but does not give coordinates.
 // The azimuth grid covers 45 to 135 degrees in half-degree steps.

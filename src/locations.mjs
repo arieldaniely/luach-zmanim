@@ -1,4 +1,4 @@
-import { regionalPlaces } from './locations-regional.mjs?v=1';
+import { regionalPlaces } from './locations-regional.mjs';
 
 const israeli = [
   ['jerusalem','ירושלים',31.778,35.235,800,40,'Jerusalem',true],
@@ -99,7 +99,10 @@ export const locations = [
 
 let worldRequest;
 export function loadWorldLocations() {
-  worldRequest ??= fetch(new URL('./locations-world.json.gz?v=1', import.meta.url)).then(response => {
+  if (typeof DecompressionStream !== 'function') {
+    return Promise.reject(new Error('This browser does not support DecompressionStream'));
+  }
+  worldRequest ??= fetch(new URL('./locations-world.json.gz', import.meta.url)).then(response => {
     if (!response.ok || !response.body) throw new Error('World location catalog is unavailable');
     const data = response.body.pipeThrough(new DecompressionStream('gzip'));
     return new Response(data).json();
@@ -141,5 +144,8 @@ export function validateLocation(input) {
   } catch {
     return null;
   }
-  return { id: 'custom', name: name.trim(), lat, lon, tz, elevation, candles, israel: israel === true, walled: walled === true };
+  return { id: 'custom', name: name.trim(), lat, lon, tz, elevation, candles, israel: israel === true, walled: walled === true,
+    ...(typeof input.cityId === 'string' && locations.some(place => place.id === input.cityId) && { cityId: input.cityId }),
+    ...(typeof input.cityName === 'string' && input.cityName.trim() && { cityName: input.cityName.trim().slice(0, 90) }),
+  };
 }

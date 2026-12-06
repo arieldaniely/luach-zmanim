@@ -3,17 +3,21 @@ const RAD = Math.PI / 180;
 const DAY = 86_400_000;
 export const MINUTE = 60_000;
 const standardHorizon = 5 / 6;
-export const horizonDip = elevation => Math.acos(6356.9 / (6356.9 + Math.max(0, elevation) / 1000)) / RAD;
+export const horizonDip = elevation => Math.acos(6371 / (6371 + Math.max(0, elevation) / 1000)) / RAD;
 const sin = angle => Math.sin(angle * RAD);
 const cos = angle => Math.cos(angle * RAD);
 const formatters = new Map();
 
-// Sinclair below 15°, Bennett above it, for apparent altitude at 1010 hPa and 10 °C.
+// Sinclair below 15°, Bennett above it, scaled by local barometric pressure (~8434.5 m scale height at 10 °C).
+// Clamped at h >= 0° because Sinclair's polynomial is only valid for non-negative apparent altitudes.
 // Keller & Hall, Computers & Geosciences 26 (2000), doi:10.1016/S0098-3004(00)00058-3.
-function horizonRefraction(angle) {
-  if (angle >= 15) return 1 / (60 * Math.tan((angle + 7.31 / (angle + 4.4)) * RAD));
-  return (1010 / 283) * (0.1594 + angle * (0.0196 + 0.00002 * angle)) /
-    (1 + angle * (0.505 + 0.0845 * angle));
+export function horizonRefraction(angle, elevation = 0) {
+  const h = Math.max(0, angle);
+  const pressureScale = Math.exp(-Math.max(0, elevation) / 8434.5);
+  const seaLevel = h >= 15
+    ? 1 / (60 * Math.tan((h + 7.31 / (h + 4.4)) * RAD))
+    : (1010 / 283) * (0.1594 + h * (0.0196 + 0.00002 * h)) / (1 + h * (0.505 + 0.0845 * h));
+  return seaLevel * pressureScale;
 }
 
 export function formatter(zone, kind = 'date') {
@@ -126,8 +130,8 @@ export function solarDay(iso, location) {
     // No edge can cross while the limb is below even the lowest part of the horizon.
     const lowest = Math.min(...profile.filter(Number.isFinite));
     if (!Number.isFinite(lowest)) return null;
-    const solarRadius = 16 / 60;
-    const maxOffset = optical ? solarRadius + 2 : apparentHorizon;
+    const solarRadius = noonCoordinates ? 0.2666 / noonCoordinates.distance : 16 / 60;
+    const maxOffset = optical ? solarRadius + horizonRefraction(0, elevation) + 0.1 : apparentHorizon;
     if (absAltitude(noon) + maxOffset < lowest) return null;
     const bound = crossing(maxOffset - lowest, morning);
     const clearance = timestamp => {
@@ -137,7 +141,7 @@ export function solarDay(iso, location) {
       const next = profile[(index + 1) % profile.length];
       const angle = profile[index] + (next - profile[index]) * (bearing - index);
       // At contact, the apparent upper limb altitude equals the apparent skyline altitude.
-      const offset = optical ? solarRadius + horizonRefraction(angle) : apparentHorizon;
+      const offset = optical ? solarRadius + horizonRefraction(angle, elevation) : apparentHorizon;
       return altitude + offset - angle;
     };
     const step = 30_000 * (morning ? 1 : -1);
@@ -179,6 +183,14 @@ export function solarDay(iso, location) {
       Math.round((noon - (720 - 4 * lon) * MINUTE) / DAY) * DAY + DAY, lon
     ),
   };
+}
+
+export function localSecondOfMinute(value, zone) {
+  const secPart = formatter(zone, 'seconds').formatToParts(Math.floor(value / 1000) * 1000)
+    .find(part => part.type === 'second');
+  const wholeSecond = Number(secPart.value);
+  const subSecond = ((value % 1000) + 1000) % 1000 / 1000;
+  return wholeSecond + subSecond;
 }
 
 export function formatTime(value, zone, seconds = false) {

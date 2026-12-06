@@ -90,11 +90,14 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
     else popup.hidden = true;
   }
 
-  for (const button of [dailyTrigger, ...['year', 'start-month', 'end-month'].map($)]) {
+  const triggers = [dailyTrigger, ...['year', 'start-month', 'end-month'].map($)];
+  for (const button of triggers) {
     button.addEventListener('click', event => {
-      event.preventDefault();
       const wasOpen = isOpen();
-      if (wasOpen && trigger === button) { close(); return; }
+      if (wasOpen && trigger === button) {
+        if (!supportsPopover) close();
+        return;
+      }
       trigger = button;
       mode = button === dailyTrigger ? null : button.id;
       const selection = mode ? periods.current(mode) : { system: dailySystem, date: selected(), min: dailyMin, max: dailyMax };
@@ -107,12 +110,33 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
       query.removeAttribute('aria-invalid');
       error.hidden = true;
       render();
-      if (!wasOpen) {
-        if (supportsPopover) popup.showPopover({ source: button });
-        else popup.hidden = false;
+      if (wasOpen || !supportsPopover) {
+        event.preventDefault();
+        if (!supportsPopover) popup.hidden = false;
+        position();
+        focusChoice();
       }
-      position();
-      focusChoice();
+    });
+  }
+
+  if (supportsPopover) {
+    popup.addEventListener('toggle', event => {
+      if (event.newState === 'open') {
+        position();
+        focusChoice();
+      }
+    });
+  } else {
+    document.addEventListener('click', event => {
+      if (isOpen() && !popup.contains(event.target) && !triggers.some(button => button.contains(event.target))) {
+        close();
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && isOpen()) {
+        close();
+        trigger.focus();
+      }
     });
   }
 

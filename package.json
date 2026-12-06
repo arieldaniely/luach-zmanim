@@ -1,0 +1,17 @@
+{
+  "name": "luach-zmanim",
+  "version": "1.0.0",
+  "private": true,
+  "description": "אופק · לוח זמני היום ולוח שנה עברי ולועזי בדפדפן",
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "audit": "node tools/audit-zmanim.mjs",
+    "audit:eliyahu-rules": "node tools/audit-zmanim.mjs test/fixtures/zmanim-reference-samples.json eliyahu-rules",
+    "serve": "python tools/local-server.py"
+  }
+}

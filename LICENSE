@@ -1,0 +1,32 @@
+Ofek (אופק · לוח זמני היום)
+
+This project incorporates and builds upon open-source software and open data
+under the following licenses:
+
+1. Project source code and Zayit-derived ephemeris (`src/sky-ephemeris.mjs`):
+   GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later),
+   including the Zayit attribution terms.
+   Full license text: assets/sky/ZAYIT-LICENSE.txt
+
+2. Bundled Hebcal libraries (`src/hebcal-local.mjs`):
+   - @hebcal/core, @hebcal/hdate: GPL-2.0-or-later
+   - @hebcal/noaa: LGPL-2.1
+   - @hebcal/learning, @hebcal/leyning: BSD-2-Clause
+   Full license texts: assets/hebcal-*-LICENSE.txt
+
+3. Bundled PDF rendering libraries and fonts (`assets/pdf/`):
+   - jsPDF: MIT (assets/pdf/jspdf-LICENSE.txt)
+   - bidi-js: MIT (assets/pdf/bidi-LICENSE.txt)
+   - Noto Sans Hebrew, Frank Ruhl Libre, David Libre: SIL OFL 1.1
+     (assets/pdf/*-OFL.txt)
+
+4. Location & geographic data:
+   - Regional OpenStreetMap-derived data (`src/locations-regional.mjs`): ODbL 1.0
+   - World locations (`src/locations-world.json.gz`): GeoNames CC BY 4.0
+   - Israeli localities (CBS / data.gov.il): Open Government Data
+   - Terrain tiles: Mapzen Terrain Tiles (https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
+   - Earth & Moon textures: NASA Goddard Scientific Visualization Studio
+
+Accordingly, the combined application as a whole is distributed under the terms
+of the GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later), as
+set forth in `assets/sky/ZAYIT-LICENSE.txt`.

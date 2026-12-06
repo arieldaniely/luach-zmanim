@@ -16,6 +16,22 @@ spec.loader.exec_module(server)
 
 
 class TerrainDownloadTests(unittest.TestCase):
+    def test_overlapping_areas_submit_each_tile_once_in_parallel(self):
+        ranges = list(server.unique_tile_ranges([(7, 1, 1, 2, 3), (7, 1, 1, 3, 4)]))
+        simultaneous = threading.Barrier(3)
+
+        def fetch_tile(z, x, y):
+            simultaneous.wait(timeout=5)
+            return True
+
+        server.cancel.clear()
+        server.state.update(running=True, done=0, total=3, failed=0, message='')
+        with patch.object(server, 'fetch_tile', side_effect=fetch_tile) as fetch:
+            server.download(ranges)
+        self.assertCountEqual([call.args for call in fetch.call_args_list], [(7, 1, 2), (7, 1, 3), (7, 1, 4)])
+        self.assertEqual(server.state['done'], 3)
+        self.assertFalse(server.state['running'])
+
     def test_local_setup_endpoints_and_origin_check(self):
         handler = server.partial(server.Handler, directory=str(ROOT))
         httpd = server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
@@ -23,13 +39,25 @@ class TerrainDownloadTests(unittest.TestCase):
         base = f'http://{address[0]}:{address[1]}'
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         try:
-            with patch.object(server, 'ADDRESS', address), tempfile.TemporaryDirectory() as folder:
+            with tempfile.TemporaryDirectory() as folder:
                 marker = Path(folder) / 'terrain' / '.setup-complete'
                 with patch.object(server, 'TERRAIN', marker.parent), patch.object(server, 'SETUP_MARKER', marker):
                     with urlopen(base + '/setup.html') as response:
                         self.assertEqual(response.status, 200)
                         self.assertIn('text/html', response.headers['Content-Type'])
                         response.read()
+                    for path, mime in (
+                        ('/calendar-info.html', 'text/html'),
+                        ('/src/calendar-info-page.mjs', 'text/javascript'),
+                        ('/src/moon-blessing.mjs?v=2', 'text/javascript'),
+                        ('/assets/astronomy-engine.mjs', 'text/javascript'),
+                        ('/favicon.ico', 'image/svg+xml'),
+                    ):
+                        with self.subTest(path=path), urlopen(base + path) as response:
+                            self.assertEqual(response.status, 200)
+                            self.assertIn(mime, response.headers['Content-Type'])
+                            if mime in ('text/html', 'text/javascript'):
+                                self.assertEqual(response.headers['Cache-Control'], 'no-cache')
                     request = Request(base + '/api/terrain/finish', b'{}', {'Content-Type': 'application/json', 'Origin': base}, method='POST')
                     with urlopen(request) as response:
                         self.assertEqual(response.status, 200)

@@ -1,5 +1,7 @@
 """Local-only static server and optional terrain download manager."""
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from functools import partial
+from http.client import IncompleteRead
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -13,8 +15,10 @@ import webbrowser
 ROOT = Path(__file__).resolve().parent.parent
 TERRAIN = ROOT / 'assets' / 'terrain'
 SETUP_MARKER = TERRAIN / '.setup-complete'
-ADDRESS = ('127.0.0.1', 8765)
+HOST = "127.0.0.1"
+DEFAULT_PORT = 8765
 SOURCE = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{}/{}/{}.png'
+DOWNLOAD_WORKERS = 12
 state = {'running': False, 'done': 0, 'total': 0, 'failed': 0, 'message': ''}
 lock = threading.Lock()
 cancel = threading.Event()
@@ -46,35 +50,103 @@ def tile_ranges(rect):
             yield z, x1, x2, y(n, size), y(s, size)
 
 
-def download(ranges):
+def unique_tile_ranges(ranges):
+    """Merge overlapping row intervals without storing every tile in memory."""
+    columns = {}
+    for z, x1, x2, y1, y2 in ranges:
+        for x in range(x1, x2 + 1):
+            columns.setdefault((z, x), []).append((y1, y2))
+    for (z, x), rows in columns.items():
+        ordered = iter(sorted(rows))
+        start, end = next(ordered)
+        for y1, y2 in ordered:
+            if y1 > end + 1:
+                yield z, x, x, start, end
+                start = y1
+            end = max(end, y2)
+        yield z, x, x, start, end
+
+
+def fetch_tile(z, x, y):
+    target = TERRAIN / str(z) / str(x) / f'{y}.png'
+    tmp = target.with_suffix('.part')
     try:
-        for z, x1, x2, y1, y2 in ranges:
-            for x in range(x1, x2 + 1):
-                for y in range(y1, y2 + 1):
-                    if cancel.is_set():
-                        state['message'] = 'ההורדה הופסקה. אפשר להמשיך מאוחר יותר.'
-                        return
-                    target = TERRAIN / str(z) / str(x) / f'{y}.png'
-                    if not target.is_file():
-                        try:
-                            request = Request(SOURCE.format(z, x, y), headers={'User-Agent': 'Ofek-Offline/1.0'})
-                            with urlopen(request, timeout=20) as response:
-                                content = response.read()
-                            if not content.startswith(b'\x89PNG\r\n\x1a\n'):
-                                raise ValueError('Invalid PNG')
-                            target.parent.mkdir(parents=True, exist_ok=True)
-                            tmp = target.with_suffix('.part')
-                            tmp.write_bytes(content)
-                            os.replace(tmp, target)
-                        except Exception:
-                            state['failed'] += 1
-                    state['done'] += 1
-        state['message'] = 'ההורדה הסתיימה.' if not state['failed'] else 'ההורדה הסתיימה עם שגיאות. אפשר לנסות שוב; קבצים קיימים לא יורדו שוב.'
+        if target.is_file():
+            return True
+        request = Request(SOURCE.format(z, x, y), headers={'User-Agent': 'Ofek-Offline/1.0'})
+        with urlopen(request, timeout=20) as response:
+            content = response.read()
+        if not content.startswith(b'\x89PNG\r\n\x1a\n'):
+            return False
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_bytes(content)
+        os.replace(tmp, target)
+        return True
+    except (OSError, IncompleteRead):
+        return False
+
+
+def download(ranges):
+    tiles = ((z, x, y) for z, x1, x2, y1, y2 in ranges
+             for x in range(x1, x2 + 1) for y in range(y1, y2 + 1))
+    message = 'הורדת האריחים נכשלה. אפשר לנסות שוב.'
+    try:
+        with ThreadPoolExecutor(max_workers=DOWNLOAD_WORKERS) as pool:
+            pending = set()
+            while True:
+                while len(pending) < DOWNLOAD_WORKERS and not cancel.is_set():
+                    tile = next(tiles, None)
+                    if tile is None:
+                        break
+                    pending.add(pool.submit(fetch_tile, *tile))
+                if not pending:
+                    break
+                finished, pending = wait(pending, return_when=FIRST_COMPLETED)
+                failed = sum(not future.result() for future in finished)
+                with lock:
+                    state['done'] += len(finished)
+                    state['failed'] += failed
+        if cancel.is_set():
+            message = 'ההורדה הופסקה. אפשר להמשיך מאוחר יותר.'
+        elif state['failed']:
+            message = 'ההורדה הסתיימה עם שגיאות. אפשר לנסות שוב; קבצים קיימים לא יורדו שוב.'
+        else:
+            message = 'ההורדה הסתיימה.'
     finally:
-        state['running'] = False
+        with lock:
+            state.update(running=False, message=message)
 
 
-class Handler(SimpleHTTPRequestHandler):
+class ModuleHTTPRequestHandler(SimpleHTTPRequestHandler):
+    """Ensure JavaScript modules and modern web assets always have valid MIME types on Windows."""
+
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".mjs": "text/javascript; charset=utf-8",
+        ".js": "text/javascript; charset=utf-8",
+        ".json": "application/json; charset=utf-8",
+        ".svg": "image/svg+xml",
+        ".webp": "image/webp",
+        ".wasm": "application/wasm",
+    }
+
+
+def bind_server(handler):
+    for port in (*range(DEFAULT_PORT, DEFAULT_PORT + 16), 0):
+        try:
+            return ThreadingHTTPServer((HOST, port), handler)
+        except OSError:
+            continue
+    raise OSError(f"Could not bind a local port on {HOST}")
+
+
+class Handler(ModuleHTTPRequestHandler):
+    def end_headers(self):
+        path = urlsplit(self.path).path
+        if path == '/' or path.endswith(('.html', '.js', '.mjs', '.css')):
+            self.send_header('Cache-Control', 'no-cache')
+        super().end_headers()
+
     def json_response(self, data, status=200):
         body = json.dumps(data, ensure_ascii=False).encode('utf-8')
         self.send_response(status)
@@ -87,19 +159,32 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = unquote(urlsplit(self.path).path)
         if path == '/api/terrain/status':
-            return self.json_response(dict(state))
+            with lock:
+                snapshot = dict(state)
+            return self.json_response(snapshot)
+        super().do_GET()
+
+    def send_head(self):
+        path = unquote(urlsplit(self.path).path)
+        if path == '/favicon.ico':
+            self.send_response(302)
+            self.send_header('Location', '/favicon.svg')
+            self.end_headers()
+            return None
         # Do not expose repository metadata, tools or local configuration.
-        if path != '/' and path not in ('/index.html', '/style.css', '/favicon.svg', '/setup.html') and not (path.startswith('/src/') or path.startswith('/assets/')):
+        public_pages = ('/', '/index.html', '/calendar-info.html', '/style.css', '/favicon.svg', '/setup.html')
+        if path not in public_pages and not path.startswith(('/src/', '/assets/')):
             self.send_error(404)
-            return
+            return None
         if '\\' in path or any(part.startswith('.') for part in path.split('/') if part):
             self.send_error(404)
-            return
-        super().do_GET()
+            return None
+        return super().send_head()
 
     def do_POST(self):
         origin = self.headers.get('Origin', '')
-        if origin != f'http://{ADDRESS[0]}:{ADDRESS[1]}':
+        host, port = self.server.server_address
+        if origin != f'http://{host}:{port}':
             return self.json_response({'error': 'Invalid origin'}, 403)
         try:
             length = int(self.headers.get('Content-Length', '0'))
@@ -118,7 +203,8 @@ class Handler(SimpleHTTPRequestHandler):
             rectangles = data['rectangles']
             if not isinstance(rectangles, list) or not 1 <= len(rectangles) <= 100:
                 raise ValueError('Choose 1 to 100 areas')
-            ranges = [item for rect in rectangles for item in tile_ranges([float(v) for v in rect])]
+            ranges = list(unique_tile_ranges(
+                item for rect in rectangles for item in tile_ranges([float(v) for v in rect])))
             total = sum((x2 - x1 + 1) * (y2 - y1 + 1) for _, x1, x2, y1, y2 in ranges)
             with lock:
                 if state['running']:
@@ -134,12 +220,13 @@ class Handler(SimpleHTTPRequestHandler):
 def main():
     handler = partial(Handler, directory=str(ROOT))
     try:
-        server = ThreadingHTTPServer(ADDRESS, handler)
+        server = bind_server(handler)
     except OSError as error:
-        print(f'Could not start server on {ADDRESS[0]}:{ADDRESS[1]}: {error}')
+        print(f"Could not start server: {error}")
         return 1
-    url = f'http://{ADDRESS[0]}:{ADDRESS[1]}/'
-    print(f'Serving {ROOT}\nOpen {url}\nPress Ctrl+C to stop the server.', flush=True)
+    host, port = server.server_address
+    url = f"http://{host}:{port}/"
+    print(f"Serving {ROOT}\nOpen {url}\nPress Ctrl+C to stop the server.", flush=True)
     webbrowser.open(url if SETUP_MARKER.exists() else url + 'setup.html')
     try:
         server.serve_forever()
@@ -151,5 +238,5 @@ def main():
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     raise SystemExit(main())

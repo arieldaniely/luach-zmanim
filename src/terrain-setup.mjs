@@ -76,7 +76,7 @@ async function refresh() {
     $('cancel').disabled = !data.running;
     $('progress').max = Math.max(1, data.total);
     $('progress').value = data.done;
-    if (data.total) $('status').textContent = `${data.done.toLocaleString('he')} מתוך עד ${data.total.toLocaleString('he')} אריחים נבדקו; שגיאות: ${data.failed.toLocaleString('he')}. ${data.message}`;
+    if (data.total) $('status').textContent = `${data.done.toLocaleString('he')} מתוך ${data.total.toLocaleString('he')} אריחים נבדקו. שגיאות: ${data.failed.toLocaleString('he')}. ${data.message}`;
   } catch { $('error').textContent = 'לא ניתן להתחבר לשרת המקומי.'; }
 }
 $('scope').onchange = changeScope;

@@ -1,15 +1,10 @@
-import { calendarDay, gregorianMonths, hebrewDate, hebrewMonths, hebrewNumber, offsetDay, weekday,
+import { calendarDay, calendarDateLabel, calendarYear as yearOf, gregorianMonths, hebrewDate, hebrewMonths, hebrewNumber, offsetDay, weekday,
   weekdays, yearMonths } from './calendar.mjs';
 
 const $ = id => document.getElementById(id);
 const civilDate = new Intl.DateTimeFormat('he-IL-u-ca-gregory', {
   timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric',
 });
-const hebrewLabel = date => {
-  const { day, month, year } = hebrewDate(date);
-  return hebrewNumber(day) + ' ' + hebrewMonths[month] + ' ' + hebrewNumber(year);
-};
-const yearOf = (date, system) => system === 'hebrew' ? hebrewDate(date).year : new Date(date).getUTCFullYear();
 const yearLabel = (year, system) => system === 'hebrew' ? hebrewNumber(year) : String(year);
 const normalizeHebrew = value => value.replace(/[׳״'"\u05B0-\u05C7"]/g, '');
 const hebrewLetters = 'אבגדהוזחטיכלמנסעפצקרשת';
@@ -90,7 +85,7 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
     else popup.hidden = true;
   }
 
-  const triggers = [dailyTrigger, ...['year', 'start-month', 'end-month'].map($)];
+  const triggers = [dailyTrigger, ...['year', 'start-date', 'end-date'].map($)];
   for (const button of triggers) {
     button.addEventListener('click', event => {
       const wasOpen = isOpen();
@@ -104,8 +99,11 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
       ({ system, date: shown, min, max } = selection);
       view = mode === 'year' ? 'years' : mode ? 'months' : 'days';
       setYearStart();
-      popup.setAttribute('aria-label', mode === 'year' ? 'בחירת שנה' : mode ? 'בחירת חודש' : 'בחירת תאריך');
-      $('date-search').hidden = $('date-now').hidden = $('date-swap').hidden = Boolean(mode);
+      popup.setAttribute('aria-label', {
+        year: 'בחירת שנה', 'start-date': 'בחירת תאריך התחלה', 'end-date': 'בחירת תאריך סיום',
+      }[mode] ?? 'בחירת תאריך');
+      $('date-search').hidden = $('date-now').hidden = mode === 'year';
+      $('date-swap').hidden = Boolean(mode);
       query.value = '';
       query.removeAttribute('aria-invalid');
       error.hidden = true;
@@ -165,7 +163,7 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
       ? below : above >= 8 ? above : (window.innerHeight - popup.offsetHeight) / 2) + 'px';
   }
 
-  function dayCell(date) {
+  function dayCell(date, selectedDate) {
     const day = calendarDay(date, place());
     const button = document.createElement('button');
     const civilDay = new Date(date).getUTCDate();
@@ -176,8 +174,8 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
     button.disabled = date < min || date > max;
     if (day.sacred) button.classList.add('date-sacred');
     if (date === today()) button.setAttribute('aria-current', 'date');
-    button.setAttribute('aria-pressed', String(date === selected()));
-    const label = hebrewLabel(date) + ' · ' + civilDate.format(date) + (day.event ? ' · ' + day.event : '');
+    button.setAttribute('aria-pressed', String(date === selectedDate));
+    const label = calendarDateLabel(date, 'hebrew') + ' · ' + civilDate.format(date) + (day.event ? ' · ' + day.event : '');
     button.title = label;
     button.setAttribute('aria-label', label);
     const primary = document.createElement('strong');
@@ -212,7 +210,7 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
     $('date-other-month').textContent = view === 'days'
       ? firstLabel + (firstLabel === lastLabel ? '' : ' – ' + lastLabel)
       : view === 'months' ? 'בחירת חודש' : 'בחירת שנה';
-    period.disabled = view === 'years' || (mode === 'end-month' && minimumYear === maximumYear);
+    period.disabled = view === 'years';
     const stepUp = view === 'days' ? 'בחירת חודש' : view === 'months' ? 'בחירת שנה' : 'בחירת שנה מהטווח';
     period.title = stepUp;
     period.setAttribute('aria-label', $('date-month').textContent + ' · ' + stepUp);
@@ -221,6 +219,7 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
     previous.setAttribute('aria-label', unit + ' קודם');
     next.setAttribute('aria-label', unit + ' הבא');
     query.placeholder = system === 'hebrew' ? 'למשל י״ד ניסן תשפ״ז' : 'למשל 21/04/2027';
+    const selectedEntry = mode ? periods.current(mode).date : selected();
     if (view === 'days') {
       choices.className = 'date-grid';
       choices.replaceChildren(...weekdays.map((label, index) => {
@@ -231,7 +230,7 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
         return heading;
       }));
       for (let i = 0; i < weekday(month.start); i += 1) choices.append(document.createElement('span'));
-      for (let date = month.start; date <= month.end; date = offsetDay(date, 1)) choices.append(dayCell(date));
+      for (let date = month.start; date <= month.end; date = offsetDay(date, 1)) choices.append(dayCell(date, selectedEntry));
       const focusable = choices.querySelector('[data-date="' + focusDate + '"]:enabled') ??
         choices.querySelector('[aria-pressed="true"]:enabled') ?? choices.querySelector('button:enabled');
       for (const button of choices.querySelectorAll('button')) button.tabIndex = button === focusable ? 0 : -1;
@@ -243,7 +242,6 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
         : Array.from({ length: Math.min(12, maximumYear - yearStart + 1) }, (_, index) => ({
           label: yearLabel(yearStart + index, system), year: yearStart + index,
         }));
-      const selectedEntry = mode ? periods.current(mode).date : selected();
       choices.replaceChildren(...entries.map(entry => {
         const button = document.createElement('button');
         button.className = 'button';
@@ -254,7 +252,7 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
           ? entry.year === yearOf(selectedEntry, system)
           : months.some(item => item.start === entry.date && item.start <= selectedEntry && selectedEntry <= item.end)));
         button.addEventListener('click', () => {
-          if ((mode === 'year' && view === 'years') || (mode && view === 'months')) {
+          if (mode === 'year') {
             pick(date);
             return;
           }

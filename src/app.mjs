@@ -1,4 +1,5 @@
-import { calendarDay, completePdfRange, dayNumber, gregorianMonths, hebrewDate, hebrewMonths, hebrewNumber, isoDate, offsetDay, weekdays, weekday, yearMonths } from './calendar.mjs';
+import { calendarDay, calendarDateLabel, calendarYear, dayNumber, gregorianMonths, hebrewDate, hebrewMonths, hebrewNumber,
+  isoDate, monthPages, offsetDay, parseCalendarDate, weekdays, weekday, yearMonths } from './calendar.mjs';
 import { candleChoices, loadWorldLocations, locations, validateLocation } from './locations.mjs';
 import { indexLocations, normalizePlaceName, searchLocations } from './location-search.mjs';
 import { deviceCoordinates, findAddresses, resolvePreciseLocation } from './precise-location.mjs';
@@ -64,6 +65,8 @@ const layoutNames = {
 const themes = ['sage', 'ink', 'paper', 'sand', 'plum'];
 const cardLayouts = new Set(['spread', 'cards', 'desk']);
 const rangeFor = system => system === 'hebrew' ? [5661, 5860] : [1901, 2099];
+const dailyMin = dayNumber('1900-01-01');
+const dailyMax = dayNumber('2100-12-31');
 const gDate = new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
 const shortDate = new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', day: '2-digit', month: '2-digit' });
 const exportDate = new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -121,15 +124,18 @@ function load(saved, worldSnapshot) {
     validateLocation(saved.custom) ?? locations[0];
   const here = dayNumber(dateInZone(Date.now(), place.tz));
   const system = saved.system === 'hebrew' ? 'hebrew' : 'gregorian';
-  const currentYear = system === 'hebrew' ? hebrewDate(here).year : new Date(here).getUTCFullYear();
+  const currentYear = calendarYear(here, system);
   const year = bounded(saved.year, ...rangeFor(system), currentYear);
   const months = yearMonths(system, year);
   const currentMonth = Math.max(0, months.findIndex(month => month.start <= here && month.end >= here));
-  const start = bounded(saved.start, 0, months.length - 1, currentMonth);
+  const first = bounded(saved.start, 0, months.length - 1, currentMonth);
+  const last = bounded(saved.end, first, months.length - 1, first);
+  const start = bounded(parseCalendarDate(saved.startDate), dailyMin, dailyMax, months[first].start);
+  const end = bounded(parseCalendarDate(saved.endDate), start, dailyMax, Math.max(start, months[last].end));
   const customMethods = Array.isArray(saved.customMethods)
     ? [...new Map(saved.customMethods.map(saveCustomMethod).filter(Boolean).map(method => [method.id, method])).values()] : [];
   return {
-    place, system, year, start, end: bounded(saved.end, start, months.length - 1, start),
+    place, system, start, end,
     methods: selectedFrom(Array.isArray(saved.methods) ? saved.methods.map(currentProfileId) : saved.methods, methodMap, ['gra']), customMethods,
     times: calendarTimeSelection(saved.times),
     observances: selectedObservances(saved.observances), candleOffsets: savedOffsets(saved.candleOffsets),
@@ -144,7 +150,6 @@ if (worldLocationId(saved.city) && !worldSnapshot) {
   try { await prepareWorldLocations(); } catch { /* The built-in locations are still available. */ }
 }
 const state = load(saved, worldSnapshot);
-let months = yearMonths(state.system, state.year);
 let pages = [];
 let pageIndex = 0;
 let calculated = new Map();
@@ -166,13 +171,11 @@ const wantsTerrain = () => profileNeedsTerrain() || state.times.some(id => {
 });
 let selectedDay = null;
 let detailDay = null;
-const dailyMin = dayNumber('1900-01-01');
-const dailyMax = dayNumber('2100-12-31');
 
 function serialize(shared = false) {
-  const { place, ...settings } = state;
+  const { place, start, end, ...settings } = state;
   return {
-    ...settings, city: place.id,
+    ...settings, city: place.id, startDate: isoDate(start), endDate: isoDate(end),
     ...(shared && { customMethods: settings.customMethods.filter(item => settings.methods.includes(item.id)) }),
     ...(place.id === 'custom' && { custom: place }),
     ...(worldLocationId(place.id) && {
@@ -194,7 +197,8 @@ function inform(message) {
   messageTimer = setTimeout(() => { $('message').hidden = true; }, 3600);
 }
 
-const yearLabel = () => state.system === 'hebrew' ? hebrewNumber(state.year) : state.year;
+const startYear = () => calendarYear(state.start, state.system);
+const yearLabel = () => state.system === 'hebrew' ? hebrewNumber(startYear()) : startYear();
 const preferredCandleOffset = () => state.candleOffsets[state.place.id];
 const defaultCandleOffsets = () => [...new Set(state.methods.map(id => defaultCandleMinutes(state.place, id)))];
 const candleLabel = () => [...new Set(state.methods.map(id => defaultCandleMinutes({
@@ -223,8 +227,8 @@ function syncControls() {
   $('system').value = state.system;
   $('year').textContent = yearLabel();
   $('year').setAttribute('aria-label', 'בחירת שנה · ' + yearLabel());
-  $('start-month').textContent = months[state.start].label;
-  $('end-month').textContent = months[state.end].label;
+  $('start-date').textContent = calendarDateLabel(state.start, state.system);
+  $('end-date').textContent = calendarDateLabel(state.end, state.system);
   $('method-count').textContent = state.methods.length;
   $('time-count').textContent = state.times.length;
   $('observance-count').textContent = state.observances.length;
@@ -238,11 +242,11 @@ function syncControls() {
 
 function groupPages() {
   if (state.layout === 'month' || state.layout === 'grid') {
-    return months.slice(state.start, state.end + 1).map(item => ({ ...item, label: item.label + ' ' + yearLabel() }));
+    return monthPages(state.system, state.start, state.end);
   }
   const result = [];
-  const last = months[state.end].end;
-  for (let start = months[state.start].start; start <= last;) {
+  const last = state.end;
+  for (let start = state.start; start <= last;) {
     const fortnight = ['fortnight', 'spread'].includes(state.layout);
     const days = fortnight ? (state.layout === 'spread' ? 14 - weekday(start) : 14) : 7 - weekday(start);
     const end = Math.min(last, offsetDay(start, days - 1));
@@ -256,6 +260,7 @@ function getDay(date) {
   if (!calculated.has(date)) {
     const day = calendarDay(date, state.place);
     day.values = calculateDay(day, calculationPlace(), state.methods, state.times);
+    if (calculated.size >= 366) calculated.delete(calculated.keys().next().value);
     calculated.set(date, day);
   }
   return calculated.get(date);
@@ -312,20 +317,18 @@ function renderObservanceStatus() {
 }
 
 function selectedRange() {
-  return { start: months[state.start].start, end: months[state.end].end };
+  return { start: state.start, end: state.end };
 }
 
-function exportRange(weeksPerPage) {
-  const { start, end } = selectedRange();
-  return completePdfRange(start, end, weeksPerPage);
-}
-
-function updateObservances() {
-  const { start, end } = exportRange(2);
-  const request = {
+function observanceRequest({ start, end }) {
+  return {
     start: isoDate(start), end: isoDate(end),
     israel: state.place.israel, ids: [...state.observances].sort(),
   };
+}
+
+function updateObservances() {
+  const request = observanceRequest(pages[pageIndex]);
   const key = JSON.stringify(request);
   if (key === editorialKey) return;
   editorialKey = key;
@@ -531,28 +534,24 @@ installDatePicker({
   select: date => { selectedDay = date === dayNumber(today()) ? null : date; renderDaily(); },
   periods: {
     current(mode) {
-      const [first, last] = rangeFor(state.system);
       return {
-        system: state.system, date: months[mode === 'end-month' ? state.end : state.start].start,
-        min: mode === 'end-month' ? months[0].start : yearMonths(state.system, first)[0].start,
-        max: mode === 'end-month' ? months.at(-1).end : yearMonths(state.system, last).at(-1).end,
+        system: state.system, date: mode === 'end-date' ? state.end : state.start,
+        min: dailyMin, max: dailyMax,
       };
     },
     select(mode, date) {
-      const year = state.system === 'hebrew' ? hebrewDate(date).year : new Date(date).getUTCFullYear();
-      if (year !== state.year) {
-        choosePeriod(state.system, year, date);
-      } else if (mode !== 'year') {
-        const index = months.findIndex(month => month.start <= date && month.end >= date);
-        if (mode === 'start-month') {
-          state.start = index;
-          state.end = Math.max(state.end, index);
-        } else {
-          state.end = index;
-          state.start = Math.min(state.start, index);
-        }
-        update();
+      if (mode === 'year') {
+        if (calendarYear(date, state.system) !== startYear()) selectMonth(date);
+        return;
       }
+      if (mode === 'start-date') {
+        state.start = date;
+        state.end = Math.max(date, state.end);
+      } else {
+        state.end = date;
+        state.start = Math.min(date, state.start);
+      }
+      update();
     },
   },
 });
@@ -759,7 +758,8 @@ function update(resetPage = true) {
   if (resetPage) pageIndex = 0;
   pageIndex = Math.min(pageIndex, pages.length - 1);
   $('calendar-meta').textContent = state.place.name + ' · ' + layoutNames[state.layout] + ' · ' +
-    ((state.end === state.start) ? 'חודש אחד' : (state.end - state.start + 1) + ' חודשים') + ' · נרות ' + candleLabel();
+    calendarDateLabel(state.start, state.system) + (state.end === state.start ? '' : ' – ' +
+      calendarDateLabel(state.end, state.system)) + ' · נרות ' + candleLabel();
   $('active-methods').innerHTML = state.methods.map((id, index) => {
     const method = methodMap.get(id);
     return '<button class="method-chip" type="button" data-source="' + id + '">' +
@@ -780,13 +780,11 @@ function update(resetPage = true) {
   $('calendar-info-link').href = infoUrl;
 }
 
-function choosePeriod(system, year, anchor) {
-  state.system = system;
-  state.year = year;
-  months = yearMonths(system, year);
-  const index = months.findIndex(month => month.start <= anchor && month.end >= anchor);
-  state.start = Math.max(index, 0);
-  state.end = state.start;
+function selectMonth(date) {
+  const month = yearMonths(state.system, calendarYear(date, state.system))
+    .find(item => item.start <= date && date <= item.end);
+  state.start = Math.max(dailyMin, month.start);
+  state.end = Math.min(dailyMax, month.end);
   update();
 }
 
@@ -796,18 +794,14 @@ $('filters').addEventListener('submit', event => {
   inform('הלוח עודכן');
 });
 $('system').addEventListener('change', event => {
-  const system = event.target.value;
-  const anchor = dayNumber(today());
-  choosePeriod(system, system === 'hebrew' ? hebrewDate(anchor).year : new Date(anchor).getUTCFullYear(), anchor);
+  state.system = event.target.value;
+  update();
 });
-$('this-month').addEventListener('click', () => {
-  const anchor = dayNumber(today());
-  const year = state.system === 'hebrew' ? hebrewDate(anchor).year : new Date(anchor).getUTCFullYear();
-  choosePeriod(state.system, year, anchor);
-});
+$('this-month').addEventListener('click', () => selectMonth(dayNumber(today())));
 $('whole-year').addEventListener('click', () => {
-  state.start = 0;
-  state.end = months.length - 1;
+  const months = yearMonths(state.system, startYear());
+  state.start = Math.max(dailyMin, months[0].start);
+  state.end = Math.min(dailyMax, months.at(-1).end);
   update();
 });
 $('candle-select').addEventListener('change', event => {
@@ -832,8 +826,13 @@ for (const key of ['layout', 'theme', 'seconds', 'roundLeChumra']) {
     update(key === 'layout');
   });
 }
-$('previous').addEventListener('click', () => { pageIndex -= 1; renderPage(); });
-$('next').addEventListener('click', () => { pageIndex += 1; renderPage(); });
+function movePage(direction) {
+  pageIndex += direction;
+  updateObservances();
+  renderPage();
+}
+$('previous').addEventListener('click', () => movePage(-1));
+$('next').addEventListener('click', () => movePage(1));
 
 let found = [];
 let cityIndex = -1;
@@ -1278,21 +1277,33 @@ function csvCell(input) {
   const literal = /^[=+\-@\t\r]/.test(value) ? "'" + value : value;
   return '"' + literal.replaceAll('"', '""') + '"';
 }
-$('csv').addEventListener('click', () => {
+function exportFilename() {
+  const { start, end } = selectedRange();
+  return 'ofek-' + isoDate(start) + (end === start ? '' : '--' + isoDate(end)) + '-' + state.place.id;
+}
+
+async function exportObservances(range) {
+  if (!state.observances.length) return new Map();
+  return loadObservances(observanceRequest(range)).catch(() => null);
+}
+
+$('csv').addEventListener('click', async () => {
+  const range = selectedRange();
+  const exportNotes = await exportObservances(range);
   const columns = state.times.flatMap(id => state.methods.map(method => ({ id, method })));
-  const includeCredit = editorial.size > 0;
+  const includeCredit = exportNotes?.size > 0;
   const csv = [['תאריך', 'תאריך עברי', 'יום', 'מועד', 'עיר', 'אזור זמן', 'אופן הדלקת נרות', 'מנהג הדלקה',
     ...state.observances.map(id => observanceMap.get(id).label),
     ...(includeCredit ? ['מקור נתוני הפרשות, המועדים והלימוד'] : []),
     ...columns.map(({ id, method }) => timeMap.get(id).name + ' · ' + methodMap.get(method).name),
     'הלכה יומית', 'קישור להלכה יומית', 'תאריך פרסום ההלכה']];
-  for (const day of daysOf(selectedRange())) {
+  for (const day of daysOf(range)) {
     const halacha = halachaYomit(day);
     csv.push([day.iso, day.hebrewLabel + ' ' + hebrewNumber(day.h.year), weekdays[day.dow], day.event,
       state.place.name, state.place.tz,
       state.times.includes('candles') && day.candlesAfterDark ? 'אחרי החשכה' : '',
       candleLabel(),
-      ...state.observances.map(id => (editorial.get(day.iso) ?? []).filter(item => item.id === id).map(item => item.name).join(' · ')),
+      ...state.observances.map(id => (exportNotes?.get(day.iso) ?? []).filter(item => item.id === id).map(item => item.name).join(' · ')),
       ...(includeCredit ? [observanceCredit + ' https://github.com/hebcal'] : []),
       ...columns.map(({ id, method }) => eventApplies(day, id) ? localClock(day.values[method][id], id, method, day.candlesAfterDark) : ''),
       halacha.title, halacha.source, halacha.date]);
@@ -1301,7 +1312,7 @@ $('csv').addEventListener('click', () => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'ofek-' + state.year + '-' + state.place.id + '.csv';
+  link.download = exportFilename() + '.csv';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   inform('קובץ CSV הופק');
@@ -1320,7 +1331,7 @@ function preparePrint() {
   const isGrid = state.layout === 'grid';
   const isCard = cardLayouts.has(state.layout);
   const calendar = state.observances.filter(id => observanceMap.get(id).kind === 'calendar');
-  const study = state.observances.filter(id => observanceMap.get(id).kind === 'study' && editorial.size);
+  const study = state.observances.filter(id => observanceMap.get(id).kind === 'study');
   const mainStudyCount = (isGrid || isCard) ? 1 : 2;
   const mainCalendar = [...calendar, ...study.slice(0, mainStudyCount)];
   const landscape = isGrid || isCard || state.times.length + Math.min(mainStudyCount, study.length) > 6 || state.methods.length > 1;
@@ -1329,7 +1340,7 @@ function preparePrint() {
   $('print-area').innerHTML = pages.map(page => {
     const days = daysOf(page);
     const footer = '<footer class="print-note">' + activeDisclaimer() +
-      (editorial.size ? '<div>' + observanceCredit + ' <a href="https://github.com/hebcal">מידע ורישיונות</a></div>' : '') +
+      (state.observances.length ? '<div>' + observanceCredit + ' <a href="https://github.com/hebcal">מידע ורישיונות</a></div>' : '') +
       (editorialLoading || editorialError ? '<div>נתוני הלימוד, הפרשות והמועדים טרם נטענו.</div>' : '') + '</footer>';
     let plans;
     if (isGrid || isCard) {
@@ -1357,12 +1368,12 @@ function preparePrint() {
 }
 const comparisonCity = () => ({ jerusalem: 'tel-aviv', 'tel-aviv': 'jerusalem' })[state.place.id];
 
-function pdfCalendar(pdfModule, extra, referenceWarning, comparisonHorizon) {
+function pdfCalendar(pdfModule, extra, referenceWarning, comparisonHorizon, exportNotes) {
   const { pdfDesigns, pdfTimeLabels } = pdfModule;
   const clean = text => text.replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g, '');
   const monthOf = day => state.system === 'hebrew' ? hebrewMonths[day.h.month] : gregorianMonths[new Date(day.date).getUTCMonth()];
   const getBoundary = date => ({ iso: isoDate(date), month: monthOf(getDay(date)) });
-  const range = exportRange(2);
+  const range = selectedRange();
   const days = daysOf(range);
   const primaryMethod = state.methods[0];
   const moonNotes = moonBlessingNotes(range.start, range.end, instant => dateInZone(instant, state.place.tz), date => {
@@ -1392,14 +1403,14 @@ function pdfCalendar(pdfModule, extra, referenceWarning, comparisonHorizon) {
     place: clean(state.place.name), candleLabel: candleLabel(), disclaimer: activeDisclaimer(),
     placeShort: shortCity[state.place.id] ?? '', otherCity: shortCity[otherCity] ?? '',
     referenceWarning, referenceCredit: extra?.size ? 'חישובי הלוח והקריאה: ספריות Hebcal' : '',
-    singleWeekEnd: isoDate(exportRange(1).end),
-    start: getBoundary(months[state.start].start), end: getBoundary(months[state.end].end),
-    credit: editorial.size ? observanceCredit : '',
-    warning: editorialError ? 'נתוני הלימוד, הפרשות והמועדים טרם נטענו.' : '',
+    start: getBoundary(range.start), end: getBoundary(range.end),
+    credit: exportNotes?.size ? observanceCredit : '',
+    warning: !exportNotes ? 'נתוני הלימוד, הפרשות והמועדים אינם זמינים.' : '',
     timeColumns, methods: state.methods.map(id => ({ id, label: methodMap.get(id).name })),
-    studies: editorial.size ? state.observances.filter(id => observanceMap.get(id).kind === 'study') : [],
+    studies: exportNotes?.size ? state.observances.filter(id => observanceMap.get(id).kind === 'study') : [],
     days: days.map(day => {
       const civil = new Date(day.date);
+      const notes = exportNotes?.get(day.iso) ?? [];
       const comparison = secondLocation && (day.candles || day.candlesAfterDark || day.havdalah)
         ? calculateDay(calendarDay(day.date, secondLocation), secondLocation, state.methods) : null;
       const compared = comparison && Object.fromEntries(state.methods.map(method => [method,
@@ -1417,8 +1428,10 @@ function pdfCalendar(pdfModule, extra, referenceWarning, comparisonHorizon) {
       civilDay: String(civil.getUTCDate()), civilMonth: gregorianMonths[civil.getUTCMonth()], civilYear: String(civil.getUTCFullYear()),
       hebrewDate: hebrewNumber(day.h.day).replace(/[׳״]/g, ''), hebrewLabel: day.hebrewLabel,
       fullDate: exportDate.format(day.date), shortDate: shortDate.format(day.date),
-      events: [...new Set(calendarNotes(day, state.observances).map(clean))],
-      studies: dayContent(day, state.observances, 'study').map(({ id, name }) => ({ id, name: clean(name), label: observanceMap.get(id).label })),
+      events: [...new Set([day.event, ...notes.filter(({ id }) => observanceMap.get(id).kind === 'calendar')
+        .map(({ name }) => name)].filter(Boolean).map(clean))],
+      studies: notes.filter(({ id }) => observanceMap.get(id).kind === 'study')
+        .map(({ id, name }) => ({ id, name: clean(name), label: observanceMap.get(id).label })),
       times: Object.fromEntries(state.methods.map(method => [method, Object.fromEntries(
         ids.map(id => [id, eventApplies(day, id) ? {
           value: localClock(day.values[method][id], id, method, day.candlesAfterDark), afterDark: id === 'candles' && day.candlesAfterDark,
@@ -1447,7 +1460,7 @@ async function openPdfExport() {
   const { loadPrintEditorial } = editorialModule;
   const lastPdfDesign = pdfDesigns.find(item => item.id === lastPdfDesignId) ?? pdfDesigns[0];
   let data;
-  const filename = 'ofek-' + state.year + '-' + state.place.id;
+  const filename = exportFilename();
   const plans = new Map();
   showDialog('ייצוא ל‑PDF', '<form id="pdf-form"><div class="pdf-workspace">' +
     '<fieldset class="pdf-designs"><legend>עיצוב הדפים</legend>' + pdfDesigns.map(design =>
@@ -1493,8 +1506,7 @@ async function openPdfExport() {
     lastPdfDesignId = selected.id;
     const useCalendar = form.querySelector('#pdf-times').value === 'calendar';
     const ids = useCalendar ? state.times : design.times;
-    const days = design.columns === 2 ? data.days : data.days.filter(day => day.iso <= data.singleWeekEnd);
-    calendar = { ...data, days, usingPreset: !useCalendar, times: ids.map(id => data.timeColumns.get(id)) };
+    calendar = { ...data, usingPreset: !useCalendar, times: ids.map(id => data.timeColumns.get(id)) };
     if (!useCalendar && design.preparePreset) {
       if (!printedPreset && design.presetNeedsTerrain(state.place)) {
         status.textContent = 'טוען נתוני תוואי שטח לחישוב הנץ הנראה…';
@@ -1575,13 +1587,14 @@ async function openPdfExport() {
   fieldset.disabled = download.disabled = previous.disabled = next.disabled = true;
   status.textContent = 'טוען גופנים ונתוני לוח…';
   try {
-    const { start, end } = exportRange(2);
+    const range = selectedRange();
     const otherPlace = cityMap.get(comparisonCity());
     const withTerrain = otherPlace && profileNeedsTerrain(otherPlace);
-    const [extra, , comparisonHorizon] = await Promise.all([
-      loadPrintEditorial(isoDate(start), isoDate(end), state.place.israel).catch(() => null),
+    const [extra, , comparisonHorizon, exportNotes] = await Promise.all([
+      loadPrintEditorial(isoDate(range.start), isoDate(range.end), state.place.israel).catch(() => null),
       loadPdfResources(),
       withTerrain && otherPlace ? loadTerrainHorizon(otherPlace).catch(() => undefined) : undefined,
+      exportObservances(range),
       wantsTerrain() ? activeTerrain()?.promise : undefined,
     ]);
     if (!dialog.open || !form.isConnected) return;
@@ -1590,7 +1603,7 @@ async function openPdfExport() {
     if ((withTerrain && otherPlace && !comparisonHorizon) || (wantsTerrain() && activeTerrain()?.error)) {
       warnings.push('חלק מנתוני תוואי השטח אינם זמינים.');
     }
-    data = pdfCalendar(pdfModule, extra, warnings.join(' '), comparisonHorizon);
+    data = pdfCalendar(pdfModule, extra, warnings.join(' '), comparisonHorizon, exportNotes);
     await refreshDesign(design);
   } catch {
     status.classList.add('form-error');

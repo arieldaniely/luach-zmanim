@@ -307,6 +307,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .split { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 4fr); gap: 7px; }
 .range { margin-top: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .range > div, .custom-fields label:not(.checkbox) { display: grid; gap: 4px; color: var(--muted); font-weight: 600; font-size: 11px; }
+.range .date-trigger { white-space: normal; }
 .selection { width: 100%; margin-bottom: 5px; border-color: var(--line); background: var(--field); justify-content: flex-start; min-height: 36px; padding: 5px 9px; text-align: start; white-space: normal; }
 .selection:hover { background: var(--soft); }
 .selection > [data-icon] { color: var(--field-accent); }

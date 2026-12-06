@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { calendarDay, completePdfRange, dayNumber, hebrewDate, isoDate, yearMonths } from '../src/calendar.mjs';
+import { calendarDay, completePdfRange, dayNumber, hebrewDate, isoDate, monthPages, parseCalendarDate, yearMonths } from '../src/calendar.mjs';
 import { candleChoices, locations } from '../src/locations.mjs';
 import { calculateDay, calendarTimeSelection, currentProfileId, defaultTimes, formatProfileTime, methodMap, methods, saveCustomMethod, selectableMethods } from '../src/methods.mjs';
 import { profileFields, usesTerrain, validRule } from '../src/profile-rules.mjs';
@@ -55,6 +55,20 @@ test('Hebrew leap years include both Adars without gaps', () => {
   for (let index = 1; index < months.length; index += 1) {
     assert.equal(months[index].start - months[index - 1].end, 86400000);
   }
+});
+
+test('Monthly pages keep exact inclusive dates across civil and Hebrew year boundaries', () => {
+  const ends = (system, first, last) => monthPages(system, dayNumber(first), dayNumber(last))
+    .map(({ start, end }) => [isoDate(start), isoDate(end)]);
+  assert.deepEqual(ends('gregorian', '2026-12-30', '2027-02-02'), [
+    ['2026-12-30', '2026-12-31'], ['2027-01-01', '2027-01-31'], ['2027-02-01', '2027-02-02'],
+  ]);
+  assert.deepEqual(ends('hebrew', '2026-09-10', '2026-09-13'), [
+    ['2026-09-10', '2026-09-11'], ['2026-09-12', '2026-09-13'],
+  ]);
+  assert.deepEqual(ends('gregorian', '2028-02-29', '2028-02-29'), [['2028-02-29', '2028-02-29']]);
+  assert.equal(parseCalendarDate('2028-02-29'), dayNumber('2028-02-29'));
+  assert.ok(Number.isNaN(parseCalendarDate('2027-02-29')));
 });
 
 test('PDF dates fill all weeks of the last sheet', () => {

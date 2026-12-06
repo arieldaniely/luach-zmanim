@@ -17,6 +17,11 @@ export const hebrewMonths = {
 export const weekdays = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 export const dayNumber = iso => Date.parse(iso + 'T00:00:00Z');
 export const isoDate = date => new Date(date).toISOString().slice(0, 10);
+export function parseCalendarDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(value)) return NaN;
+  const date = dayNumber(value);
+  return Number.isFinite(date) && isoDate(date) === value ? date : NaN;
+}
 export const offsetDay = (date, amount) => date + amount * DAY;
 export const weekday = date => new Date(date).getUTCDay();
 
@@ -57,6 +62,30 @@ export function yearMonths(system, year) {
     const end = start + (first.daysInMonth() - 1) * DAY;
     return { label: hebrewMonths[canonicalMonth[first.getMonthName()]], start, end };
   });
+}
+
+export const calendarYear = (date, system) => system === 'hebrew' ? hebrewDate(date).year : new Date(date).getUTCFullYear();
+
+export function calendarDateLabel(date, system) {
+  if (system === 'hebrew') {
+    const { day, month, year } = hebrewDate(date);
+    return hebrewNumber(day) + ' ' + hebrewMonths[month] + ' ' + hebrewNumber(year);
+  }
+  const civil = new Date(date);
+  return civil.getUTCDate() + ' ' + gregorianMonths[civil.getUTCMonth()] + ' ' + civil.getUTCFullYear();
+}
+
+export function monthPages(system, start, end) {
+  const pages = [];
+  const lastYear = calendarYear(end, system);
+  for (let year = calendarYear(start, system); year <= lastYear; year++) {
+    const label = system === 'hebrew' ? hebrewNumber(year) : year;
+    for (const month of yearMonths(system, year)) {
+      if (month.end < start || month.start > end) continue;
+      pages.push({ start: Math.max(start, month.start), end: Math.min(end, month.end), label: month.label + ' ' + label });
+    }
+  }
+  return pages;
 }
 
 function observance(h, dow, israel, walled) {

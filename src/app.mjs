@@ -7,12 +7,12 @@ import { mountLocationMap } from './location-map.mjs';
 import { calculateDay, calendarTimeSelection, currentProfileId, defaultCandleMinutes, defaultTimes, disclaimer, formatProfileTime, independenceNotice, methodMap, methods, onlyEvent, saveCustomMethod, selectableMethods, timeMap, times } from './methods.mjs';
 import { usesTerrain } from './profile-rules.mjs';
 import { defaultObservances, groupObservances, loadObservances, observanceCredit, observanceMap, observances } from './observances.mjs';
-import { localEvents, localLearning } from './local-calendar.mjs';
+import { localEvents, localLearning, localReadings } from './local-calendar.mjs';
 import { dateInZone, formatTime, solarDay } from './solar.mjs';
 import { dailyContent, monthVerse } from './daily-content.mjs';
 import { halachaYomit } from './halachayomit.mjs';
 import { loadTerrainHorizon } from './terrain-horizon.mjs';
-import { moonBlessingNotes } from './moon-blessing.mjs';
+import { isBlessingNight, moonBlessingNotes } from './moon-blessing.mjs';
 import { installDatePicker } from './date-picker.mjs';
 
 if (location.hostname === '127.0.0.1') {
@@ -1297,13 +1297,15 @@ async function exportObservances(range) {
 $('csv').addEventListener('click', async () => {
   const range = selectedRange();
   const exportNotes = await exportObservances(range);
+  const readings = new Map(localReadings(isoDate(range.start), isoDate(range.end), state.place.israel, state.place.walled)
+    .map(({ date, leyning }) => [date, leyning]));
   const columns = state.times.flatMap(id => state.methods.map(method => ({ id, method })));
   const includeCredit = exportNotes?.size > 0;
   const csv = [['תאריך', 'תאריך עברי', 'יום', 'מועד', 'עיר', 'אזור זמן', 'אופן הדלקת נרות', 'מנהג הדלקה',
     ...state.observances.map(id => observanceMap.get(id).label),
     ...(includeCredit ? ['מקור נתוני הפרשות, המועדים והלימוד'] : []),
     ...columns.map(({ id, method }) => timeMap.get(id).name + ' · ' + methodMap.get(method).name),
-    'הלכה יומית', 'קישור להלכה יומית', 'תאריך פרסום ההלכה']];
+    'הלכה יומית', 'קישור להלכה יומית', 'תאריך פרסום ההלכה', 'קריאות והפטרות', 'הבהרה על שחזור הזמנים']];
   for (const day of daysOf(range)) {
     const halacha = halachaYomit(day);
     csv.push([day.iso, day.hebrewLabel + ' ' + hebrewNumber(day.h.year), weekdays[day.dow], day.event,
@@ -1313,7 +1315,8 @@ $('csv').addEventListener('click', async () => {
       ...state.observances.map(id => (exportNotes?.get(day.iso) ?? []).filter(item => item.id === id).map(item => item.name).join(' · ')),
       ...(includeCredit ? [observanceCredit + ' https://github.com/hebcal'] : []),
       ...columns.map(({ id, method }) => eventApplies(day, id) ? localClock(day.values[method][id], id, method, day.candlesAfterDark) : ''),
-      halacha.title, halacha.source, halacha.date]);
+      halacha.title, halacha.source, halacha.date,
+      (readings.get(day.iso) ?? []).map(({ label, text }) => label + ' · ' + text).join('\n'), independenceNotice]);
   }
   const blob = new Blob(['\ufeff' + csv.map(row => row.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -1375,19 +1378,12 @@ function preparePrint() {
 }
 const comparisonCity = () => ({ jerusalem: 'tel-aviv', 'tel-aviv': 'jerusalem' })[state.place.id];
 
-function pdfCalendar(pdfModule, extra, referenceWarning, comparisonHorizon, exportNotes) {
-  const { pdfDesigns, pdfTimeLabels } = pdfModule;
-  const clean = text => text.replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g, '');
-  const monthOf = day => state.system === 'hebrew' ? hebrewMonths[day.h.month] : gregorianMonths[new Date(day.date).getUTCMonth()];
-  const getBoundary = date => ({ iso: isoDate(date), month: monthOf(getDay(date)) });
-  const range = selectedRange();
-  const days = daysOf(range);
+function blessingNotes(start, end) {
   const primaryMethod = state.methods[0];
-  const moonNotes = moonBlessingNotes(range.start, range.end, instant => dateInZone(instant, state.place.tz), date => {
+  return moonBlessingNotes(start, end, instant => dateInZone(instant, state.place.tz), date => {
     const current = getDay(date);
     const tomorrow = getDay(offsetDay(date, 1));
-    if (tomorrow.sacred || (current.h.month === 'Tishri' && current.h.day < 10) ||
-        (current.h.month === 'Av' && current.h.day < 10 && current.kind !== 'longFast')) return null;
+    if (!isBlessingNight(current, tomorrow)) return null;
     const currentPrimary = current.values[primaryMethod];
     const tomorrowPrimary = tomorrow.values[primaryMethod];
     const dusk = currentPrimary.night ?? solarDay(current.iso, state.place).pm(8.5) ?? currentPrimary.set;
@@ -1400,6 +1396,16 @@ function pdfCalendar(pdfModule, extra, referenceWarning, comparisonHorizon, expo
     const round = boundary === 'start' ? Math.ceil : Math.floor;
     return formatTime(round(instant / precision) * precision, state.place.tz, state.seconds);
   });
+}
+
+function pdfCalendar(pdfModule, extra, referenceWarning, comparisonHorizon, exportNotes) {
+  const { pdfDesigns, pdfTimeLabels } = pdfModule;
+  const clean = text => text.replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g, '');
+  const monthOf = day => state.system === 'hebrew' ? hebrewMonths[day.h.month] : gregorianMonths[new Date(day.date).getUTCMonth()];
+  const getBoundary = date => ({ iso: isoDate(date), month: monthOf(getDay(date)) });
+  const range = selectedRange();
+  const days = daysOf(range);
+  const moonNotes = blessingNotes(range.start, range.end);
   const otherCity = comparisonCity();
   const secondPlace = otherCity ? cityMap.get(otherCity) : undefined;
   const secondLocation = secondPlace && { ...secondPlace, candleOverride: state.candleOffsets[otherCity], horizon: comparisonHorizon };
@@ -1435,7 +1441,7 @@ function pdfCalendar(pdfModule, extra, referenceWarning, comparisonHorizon, expo
       civilDay: String(civil.getUTCDate()), civilMonth: gregorianMonths[civil.getUTCMonth()], civilYear: String(civil.getUTCFullYear()),
       hebrewDate: hebrewNumber(day.h.day).replace(/[׳״]/g, ''), hebrewLabel: day.hebrewLabel,
       fullDate: exportDate.format(day.date), shortDate: shortDate.format(day.date),
-      events: [...new Set([day.event, ...notes.filter(({ id }) => observanceMap.get(id).kind === 'calendar')
+      events: [...new Set([...day.event.split(' · '), ...notes.filter(({ id }) => observanceMap.get(id).kind === 'calendar')
         .map(({ name }) => name)].filter(Boolean).map(clean))],
       studies: notes.filter(({ id }) => observanceMap.get(id).kind === 'study')
         .map(({ id, name }) => ({ id, name: clean(name), label: observanceMap.get(id).label })),
@@ -1450,6 +1456,7 @@ function pdfCalendar(pdfModule, extra, referenceWarning, comparisonHorizon, expo
 }
 
 let lastPdfDesignId = 'illustrated';
+let lastPrintedWeekColor = 'monochrome';
 async function openPdfExport() {
   showDialog('ייצוא ל‑PDF', '<div class="dialog-scroll"><p role="status">טוען את מודול ה‑PDF…</p></div>');
   let pdfModule, editorialModule;
@@ -1476,7 +1483,10 @@ async function openPdfExport() {
       '<span class="pdf-design-copy"><strong>' + design.name + '</strong><small>' + design.detail + '</small></span></label>').join('') +
     '<div class="pdf-times"><label for="pdf-times">זמנים להצגה</label>' +
     '<select id="pdf-times"><option value="preset">ברירת המחדל של העיצוב</option><option value="calendar">הזמנים שבחרתי בלוח</option></select>' +
-    '<p id="pdf-time-summary"></p></div></fieldset><section class="pdf-preview" aria-labelledby="pdf-preview-title">' +
+    '<p id="pdf-time-summary"></p></div>' +
+    '<div class="pdf-times" id="pdf-color-option" hidden><label for="pdf-color">צבעי הלוח</label>' +
+    '<select id="pdf-color"><option value="monochrome">שחור לבן</option><option value="color">צבעוני</option></select></div>' +
+    '</fieldset><section class="pdf-preview" aria-labelledby="pdf-preview-title">' +
     '<div class="pdf-preview-heading"><h3 id="pdf-preview-title">תצוגה מקדימה</h3><span id="pdf-format"></span></div>' +
     '<div class="pdf-preview-paper"><canvas id="pdf-page-preview" role="img" aria-label="תצוגת עמוד PDF"></canvas></div>' +
     '<div class="pdf-pagination"><button type="button" class="button icon-button" id="pdf-previous" aria-label="עמוד קודם">' + icon('right') + '</button>' +
@@ -1490,6 +1500,10 @@ async function openPdfExport() {
   const download = $('pdf-download');
   const previous = $('pdf-previous');
   const next = $('pdf-next');
+  const colorOption = $('pdf-color-option');
+  const color = $('pdf-color');
+  color.value = lastPrintedWeekColor;
+  form.dataset.printedWeekColor = color.value;
   const fieldset = form.querySelector('fieldset');
   dialog.classList.add('pdf-dialog');
   let design = lastPdfDesign;
@@ -1501,16 +1515,23 @@ async function openPdfExport() {
   let printedPreset;
 
   function showPage() {
-    drawPdfPage($('pdf-page-preview'), calendar, design, pages, index);
+    drawPdfPage($('pdf-page-preview'), calendar, designForOutput(), pages, index);
     $('pdf-format').textContent = design.format;
     $('pdf-page-count').textContent = 'עמוד ' + (index + 1) + ' מתוך ' + pages.length;
     previous.disabled = index === 0;
     next.disabled = index === pages.length - 1;
   }
 
+  function designForOutput() {
+    return design.colorPalette && color.value === 'color'
+      ? { ...design, ...design.colorPalette, colorMode: 'color' }
+      : design;
+  }
+
   async function selectDesign(selected) {
     design = selected;
     lastPdfDesignId = selected.id;
+    colorOption.hidden = !selected.colorPalette;
     const useCalendar = form.querySelector('#pdf-times').value === 'calendar';
     const ids = useCalendar ? state.times : design.times;
     calendar = { ...data, usingPreset: !useCalendar, times: ids.map(id => data.timeColumns.get(id)) };
@@ -1557,7 +1578,13 @@ async function openPdfExport() {
     operation?.abort();
     dialog.classList.remove('pdf-dialog');
   }, { once: true });
-  form.addEventListener('change', () => {
+  form.addEventListener('change', event => {
+    if (event.target === color) {
+      lastPrintedWeekColor = color.value;
+      form.dataset.printedWeekColor = color.value;
+      if (ready) showPage();
+      return;
+    }
     if (data) void refreshDesign(pdfDesigns.find(item => item.id === form.elements['pdf-design'].value));
   });
   previous.addEventListener('click', () => { index -= 1; showPage(); });
@@ -1571,13 +1598,14 @@ async function openPdfExport() {
     status.classList.remove('form-error');
     status.textContent = 'מכין את עמודי ה‑PDF…';
     try {
-      const pdf = await exportPdfCalendar(calendar, design, pages, count => {
+      const outputDesign = designForOutput();
+      const pdf = await exportPdfCalendar(calendar, outputDesign, pages, count => {
         status.textContent = 'מכין את ה‑PDF (' + count + ' מתוך ' + pages.length + ')…';
       }, signal);
       const url = URL.createObjectURL(pdf);
       const link = document.createElement('a');
       link.href = url;
-      link.download = filename + '-' + design.id + '.pdf';
+      link.download = filename + '-' + design.id + (outputDesign.colorMode === 'color' ? '-color' : '') + '.pdf';
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
       status.textContent = 'קובץ ה‑PDF הוכן להורדה.';
@@ -1598,7 +1626,8 @@ async function openPdfExport() {
     const otherPlace = cityMap.get(comparisonCity());
     const withTerrain = otherPlace && profileNeedsTerrain(otherPlace);
     const [extra, , comparisonHorizon, exportNotes] = await Promise.all([
-      loadPrintEditorial(isoDate(range.start), isoDate(range.end), state.place.israel).catch(() => null),
+      loadPrintEditorial(isoDate(range.start), isoDate(range.end), state.place.israel, state.place.walled,
+        state.observances.includes('modern')).catch(() => null),
       loadPdfResources(),
       withTerrain && otherPlace ? loadTerrainHorizon(otherPlace).catch(() => undefined) : undefined,
       exportObservances(range),

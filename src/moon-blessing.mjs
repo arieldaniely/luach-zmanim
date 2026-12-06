@@ -19,6 +19,13 @@ export function moonBlessingLimits(year, monthIndex) {
   ];
 }
 
+export const tishreiBlessingCustom = 'יש נוהגים לברך ברכת הלבנה במוצאי יום הכיפורים.';
+
+export function isBlessingNight(current, tomorrow) {
+  return !tomorrow.sacred &&
+    !(current.h.month === 'Av' && current.h.day < 10 && current.kind !== 'longFast');
+}
+
 export function moonBlessingNotes(start, end, zoneDate, nightOf, format) {
   const firstYear = hebrewDate(offsetDay(start, -24)).year;
   const lastYear = hebrewDate(end).year;
@@ -43,8 +50,16 @@ export function moonBlessingNotes(start, end, zoneDate, nightOf, format) {
         if (night && night.start < cutoffSepharad && night.end > ashkenaz && night.end > night.start) nights.push({ date, ...night });
       }
       for (const [earliest, rite] of [[ashkenaz, 'לאשכנזים'], [sepharad, 'לספרדים']]) {
-        const firstNight = nights.find(night => night.end > earliest);
+        const cutoff = earliest === ashkenaz ? cutoffAshkenaz : cutoffSepharad;
+        const firstNight = nights.find(night => night.end > earliest && night.start < cutoff);
         if (firstNight) add(firstNight.date, 'הלילה תחילת ברכת הלבנה ' + rite + ' מ־' + format(Math.max(earliest, firstNight.start), 'start'));
+      }
+      if (index === 0) {
+        const afterKippur = nights.find(night => {
+          const h = hebrewDate(night.date);
+          return h.month === 'Tishri' && h.day === 10 && night.end > sepharad;
+        });
+        if (afterKippur) add(afterKippur.date, tishreiBlessingCustom);
       }
       const ashkenazEnd = nights.findLast(night => night.start < cutoffAshkenaz);
       const sepharadEnd = nights.findLast(night => night.start < cutoffSepharad);

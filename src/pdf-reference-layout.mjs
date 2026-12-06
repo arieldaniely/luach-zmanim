@@ -100,11 +100,11 @@ export function drawReferencePage(ctx, calendar, design, page, index, count, { f
           .filter(event => !extra.some(label => label !== event && label.startsWith(event + ' ')));
         const special = events.join(' · ');
         const notes = [
-          ...day.moonNotes, ...meta?.notes ?? [], meta?.torah && 'קריאת התורה: ' + meta.torah,
+          ...day.moonNotes, ...meta?.notes ?? [],
           meta?.noTachanun && !day.sacred ? 'אין אומרים תחנון' : '', day.omer && 'לעומר: ' + day.omer,
         ].filter(Boolean);
         const alarms = eventTimes(day, page, calendar);
-        const twoSides = Boolean(parasha) || (day.sacred && alarms.length);
+        const twoSides = Boolean(parasha) || (alarms.length > 0 && notes.length > 0);
         const rightWidth = twoSides ? 145 : panelWidth - 45;
         text(special, right - 39, top + 7, 12, { bold: true, max: rightWidth });
         if (notes.length) {
@@ -112,17 +112,22 @@ export function drawReferencePage(ctx, calendar, design, page, index, count, { f
           const content = notes.join(' · ');
           const wrapped = wrap(ctx, content, rightWidth * unit);
           const rows = wrapped.length > 2 ? [wrapped[0], wrapped.slice(1).join(' ')] : wrapped;
-          rows.forEach((note, row) => text(note, right - 39, top + (special ? 17 : 9) + row * 9,
+          rows.forEach((note, row) => text(note, right - 39, top + (special ? 16 : 9) + row * 7,
             9.6, { max: rightWidth }));
         }
         text(parasha && 'שבת קודש ' + parasha, left + 2, top + 8, 16.8,
           { family: display, bold: true, align: 'left', max: 192 });
-        if (alarms.length) text(alarms.join(' · '), left + 3, top + (twoSides ? 25 : 38), 12,
+        if (alarms.length) text(alarms.join(' · '), left + 3, top + 18, 11,
           { bold: true, align: 'left', max: twoSides ? 193 : panelWidth - 42 });
-        const reading = meta?.haftarahSephardic && meta.haftarahSephardic !== meta.haftarah
-          ? meta.haftarah + ' · לספרדים: ' + meta.haftarahSephardic : meta?.haftarah;
-        text(reading && 'הפטרה: ' + reading, left + 3, top + 40, 9.6,
-          { align: 'left', max: twoSides ? 193 : panelWidth - 42 });
+        const readings = meta?.readings ?? [];
+        if (readings.length) {
+          const start = notes.length ? 29 : alarms.length ? 27 : 17;
+          const spacing = Math.min(9, (44 - start) / Math.max(1, readings.length - 1));
+          readings.forEach(({ label, text: reading }, index) => {
+            text(label + ' · ' + reading, left + 3, top + start + spacing * index, Math.min(9, spacing + 1),
+              { align: 'left', max: panelWidth - 44 });
+          });
+        }
       }
 
       const timeWidth = (panelWidth - 35) / Math.max(1, slots.length);

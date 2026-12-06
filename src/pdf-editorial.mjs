@@ -1,27 +1,15 @@
-import { hebrewNumber } from './calendar.mjs';
-import { localEvents, localLearning, localReadings } from './local-calendar.mjs';
-
-const books = {
-  Genesis: 'בראשית', Exodus: 'שמות', Leviticus: 'ויקרא', Numbers: 'במדבר', Deuteronomy: 'דברים',
-  Joshua: 'יהושע', Judges: 'שופטים', 'I Samuel': 'שמואל א׳', 'II Samuel': 'שמואל ב׳',
-  'I Kings': 'מלכים א׳', 'II Kings': 'מלכים ב׳', Isaiah: 'ישעיהו', Jeremiah: 'ירמיהו', Ezekiel: 'יחזקאל',
-  Hosea: 'הושע', Joel: 'יואל', Amos: 'עמוס', Obadiah: 'עובדיה', Jonah: 'יונה', Micah: 'מיכה',
-  Nahum: 'נחום', Habakkuk: 'חבקוק', Zephaniah: 'צפניה', Haggai: 'חגי', Zechariah: 'זכריה', Malachi: 'מלאכי',
-  'Song of Songs': 'שיר השירים', Ruth: 'רות', Lamentations: 'איכה', Ecclesiastes: 'קהלת', Esther: 'אסתר',
-};
-const englishBook = new RegExp('\\b(' + Object.keys(books).join('|') + ') (?=\\d)', 'g');
+import { localEvents, localLearning, localReadings, modernName } from './local-calendar.mjs';
 const stripVowels = text => text.replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g, '');
-const scripture = value => value.split(' | ')[0].replace(englishBook, (_, book) => books[book] + ' ')
-  .replace(/\d+/g, digits => hebrewNumber(Number(digits)))
-  .replace(/-/g, '–');
 
-export function summarizePrintEditorial(items) {
+export function summarizePrintEditorial(items, includeModern = true) {
   const dates = new Map();
   for (const item of items) {
     if (typeof item.hebrew !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) continue;
-    if (!dates.has(item.date)) dates.set(item.date, { events: [], notes: [] });
+    const modern = item.subcat === 'modern';
+    if (modern && (!includeModern || !modernName(item.title_orig))) continue;
+    if (!dates.has(item.date)) dates.set(item.date, { events: [], notes: [], readings: [] });
     const entry = dates.get(item.date);
-    const name = stripVowels(item.hebrew);
+    const name = modern ? modernName(item.title_orig) : stripVowels(item.hebrew);
     if (item.category === 'dafyomi') entry.study = name;
     if (item.category === 'parashat') entry.parasha = name;
     if (item.category === 'mevarchim') {
@@ -29,28 +17,25 @@ export function summarizePrintEditorial(items) {
     }
     if (item.category === 'molad') entry.notes.push(name);
     if (item.category === 'holiday' || item.category === 'roshchodesh') {
-      if (/^Chanukah: [1-8] Candles?$/.test(item.title_orig)) entry.notes.push('הערב: ' + name);
-      else entry.events.push(name);
-      if (item.category === 'roshchodesh' || /^(?:Chanukah|Purim|Shushan Purim)\b/.test(item.title_orig)) entry.noTachanun = true;
+      const candles = /^Chanukah: ([1-8]) Candles?$/.exec(item.title_orig);
+      if (candles) entry.notes.push('הערב ' + name);
+      else if (!entry.events.includes(name)) entry.events.push(name);
+      if (item.category === 'roshchodesh' || (candles && candles[1] !== '1') ||
+          /^(?:Chanukah: 8th Day|Purim|Shushan Purim)\b/.test(item.title_orig)) entry.noTachanun = true;
     }
-    const reading = item.leyning;
-    if (typeof reading?.haftarah === 'string' && (!entry.haftarah || item.category === 'parashat')) {
-      entry.haftarah = scripture(reading.haftarah);
-      entry.haftarahSephardic = typeof reading.haftarah_sephardic === 'string' ? scripture(reading.haftarah_sephardic) : '';
-    }
-    if (item.category !== 'parashat' && typeof reading?.torah === 'string') entry.torah = scripture(reading.torah);
+    if (item.leyning) entry.readings.push(...item.leyning.map(({ label, text }) => ({ label, text })));
   }
   return dates;
 }
 
 let cached;
-export function loadPrintEditorial(start, end, israel) {
-  const key = JSON.stringify([start, end, israel]);
+export function loadPrintEditorial(start, end, israel, walled = false, includeModern = true) {
+  const key = JSON.stringify([start, end, israel, walled, includeModern]);
   if (cached?.key === key) return cached.promise;
   const promise = Promise.resolve().then(() => summarizePrintEditorial([
     ...localEvents(start, end, israel), ...localLearning(start, end, israel, ['dafyomi']),
-    ...localReadings(start, end, israel),
-  ]));
+    ...localReadings(start, end, israel, walled),
+  ], includeModern));
   cached = { key, promise };
   return promise;
 }

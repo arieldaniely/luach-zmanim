@@ -48,6 +48,7 @@ export const pdfDesigns = [
     times: [], preparePreset: printedWeekPreset, presetNeedsTerrain: printedWeekNeedsTerrain,
     format: 'A4 לרוחב', width: 297, height: 210, ink: '#262626', accent: '#343434',
     rule: '#949494',
+    colorPalette: { ink: '#302b2d', accent: '#542834', gold: '#b5b88d', rule: '#969b6f' },
   },
 ];
 
@@ -168,21 +169,25 @@ function rect(ctx, x, y, width, height, color, radius = 0) {
 }
 
 function rule(ctx, x1, x2, y, color, width = 1, dash = []) {
+  strokeLine(ctx, x1, y, x2, y, color, width, dash);
+}
+
+function strokeLine(ctx, x1, y1, x2, y2, color, width, dash) {
   const layer = textLayers.get(ctx);
   if (layer?.shapes) {
     const t = ctx.getTransform();
     layer.shapes.push({
       type: 'line',
-      x1: (x1 * t.a + t.e) / 2, y1: (y * t.d + t.f) / 2,
-      x2: (x2 * t.a + t.e) / 2, y2: (y * t.d + t.f) / 2,
+      x1: (x1 * t.a + t.e) / 2, y1: (y1 * t.d + t.f) / 2,
+      x2: (x2 * t.a + t.e) / 2, y2: (y2 * t.d + t.f) / 2,
       color, lineWidth: width * Math.min(t.a, t.d) / 2,
-      dash: dash.map(length => length * t.a / 2),
+      dash: dash.map(length => length * (x1 === x2 ? t.d : t.a) / 2),
     });
     return;
   }
   ctx.beginPath();
-  ctx.moveTo(x1, y);
-  ctx.lineTo(x2, y);
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
   ctx.lineWidth = width;
   ctx.strokeStyle = color;
   ctx.setLineDash(dash);
@@ -221,6 +226,7 @@ function measureDay(ctx, day, panel, box, timeSlots) {
   if (panel.showEvents) {
     for (const label of day.events) add(label, day.sacred ? 'sacred' : 'event');
     for (const label of day.moonNotes) add(label, 'study');
+    for (const { label, text } of day.printEditorial?.readings ?? []) add(label + ' · ' + text, 'study');
     const alerts = panel.alerts.flatMap(column => {
       const time = day.times[panel.method][column.id];
       if (!time) return [];
@@ -492,6 +498,7 @@ function planTables(ctx, weeks, series, design, box, calendar) {
     for (const week of period.weeks) {
       const measured = week.map(day => {
         const notes = item.showEvents ? [...day.events, ...day.moonNotes] : [];
+        if (item.showEvents) notes.push(...(day.printEditorial?.readings ?? []).map(({ label, text }) => label + ' · ' + text));
         notes.push(...day.studies.filter(study => item.studies.includes(study.id))
           .map(study => study.label + ' · ' + study.name));
         const lines = notes.flatMap(note => wrap(ctx, note, tableNoteWidth - 10));
@@ -585,7 +592,7 @@ function renderPage(ctx, calendar, design, box, page, index, total) {
     return;
   }
   if (design.id === 'printed-week') {
-    drawPrintedWeek(ctx, calendar, design, box, page, { font, write, writeClock, rect, rule, wrap });
+    drawPrintedWeek(ctx, calendar, design, box, page, { font, write, writeClock, rect, rule, strokeLine, wrap });
     drawFooter(ctx, design, box, calendar, index, total);
     return;
   }

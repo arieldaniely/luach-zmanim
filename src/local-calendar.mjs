@@ -1,4 +1,6 @@
 import { HebrewCalendar, HDate, DailyLearning, getLeyningOnDate } from './hebcal-local.mjs';
+import { hebrewNumber } from './calendar.mjs';
+import { describeReading } from './reading-names.mjs';
 
 const dayMs = 86400000;
 const asDate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d, 12); };
@@ -19,13 +21,68 @@ export const learningNames = {
   shemiratHalashon: 'shemiratHaLashon', tanya: 'tanyaYomi',
 };
 
+const modernNames = new Map([
+  ["Yom HaAtzma'ut", 'יום העצמאות'], ['Yom HaZikaron', 'יום הזיכרון'],
+  ['Yom HaShoah', 'יום הזיכרון לשואה ולגבורה'], ['Yom Yerushalayim', 'יום ירושלים'],
+  ['General Kaddish Day', 'יום הקדיש הכללי'],
+]);
+export const modernName = title => modernNames.get(title);
+
+// Hebcal's minor category also includes community observances and calendrical markers.
+const minorObservances = new Set([
+  'Birkat Hachamah',
+  'Erev Purim', 'Lag BaOmer', 'Leil Selichot', 'Pesach Sheni', 'Purim', 'Purim Katan',
+  'Purim Meshulash', 'Shushan Purim', 'Shushan Purim Katan', "Tu B'Av", 'Tu BiShvat',
+  'Chanukah: 8th Day',
+]);
+const chanukahCandles = /^Chanukah: ([1-8]) Candles?$/;
+
+const calendarNames = new Map([
+  ['Rosh Hashana II', 'ב׳ של ראש השנה'], ['Yom Kippur', 'יום הכיפורים'],
+  ['Erev Yom Kippur', 'ערב יום הכיפורים'], ['Erev Sukkot', 'ערב סוכות'],
+  ['Sukkot I', 'חג הסוכות'], ['Sukkot II', 'יום טוב שני של סוכות'],
+  ['Sukkot VII (Hoshana Raba)', 'הושענא רבה'], ['Pesach I', 'חג הפסח'],
+  ['Pesach II', 'יום טוב שני של פסח'], ['Pesach VII', 'שביעי של פסח'],
+  ['Pesach VIII', 'אחרון של פסח'], ['Shavuot I', 'חג השבועות'], ['Shavuot', 'חג השבועות'],
+  ['Shavuot II', 'יום טוב שני של שבועות'], ["Asara B'Tevet", 'צום עשרה בטבת'],
+  ['Tzom Tammuz', 'צום י״ז בתמוז'], ['Shabbat HaChodesh', 'שבת החודש'],
+  ['Leil Selichot', 'תחילת סליחות לאשכנזים'], ['Chanukah: 8th Day', 'זאת חנוכה'],
+]);
+const festivalDays = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳'];
+
+function eventName(title, fallback, hdate, israel) {
+  if (/^Rosh Hashana \d+$/.test(title)) return 'א׳ של ראש השנה';
+  if (israel && title === 'Shmini Atzeret') return 'שמיני עצרת ושמחת תורה';
+  if (israel && title === 'Simchat Torah') return 'שמיני עצרת ושמחת תורה';
+  if (/^(Sukkot|Pesach) .*\(CH''M\)$/.test(title)) {
+    const prefix = hdate.getDay() === 6 ? 'שבת' : festivalDays[hdate.getDate() - (israel ? 16 : 17)] + ' של';
+    return prefix + ' חול המועד ' +
+      (title.startsWith('Sukkot') ? 'סוכות' : 'פסח');
+  }
+  const candle = chanukahCandles.exec(title);
+  if (candle) return 'הדלקת נר ' + hebrewNumber(Number(candle[1])) + ' של חנוכה';
+  return (calendarNames.get(title) ?? fallback)
+    .replace(/^ראש חדש /, 'ראש חודש ').replace(/ חשון(?=$| )/g, ' חשוון')
+    .replace(/^\((.*) \((נדחה|מוקדם)$/, '$1 ($2)');
+}
+
 export function localEvents(start, end, israel) {
   return HebrewCalendar.calendar({ start: asDate(start), end: asDate(end), il: israel,
-    sedrot: true, shabbatMevarchim: true, molad: true }).map(event => {
+    sedrot: true, shabbatMevarchim: true, molad: true }).flatMap(event => {
     const cats = event.getCategories();
-    return { date: isoFromHDate(event.getDate()), category: cats[0],
-      subcat: cats.includes('modern') ? 'modern' : cats.includes('shabbat') ? 'shabbat' : '',
-      title_orig: event.getDesc(), hebrew: plain(event.render('he')), memo: event.memo };
+    const subcat = cats.includes('modern') ? 'modern' : cats.includes('shabbat') ? 'shabbat' : '';
+    const hdate = event.getDate();
+    const title = event.getDesc();
+    if (cats.includes('minor') && !minorObservances.has(title) && !chanukahCandles.test(title)) return [];
+    const hebrew = subcat === 'modern' ? modernName(title) : eventName(title, plain(event.render('he')), hdate, israel);
+    if (!hebrew) return [];
+    const item = { date: isoFromHDate(hdate), category: cats[0], subcat,
+      title_orig: title, hebrew, memo: event.memo };
+    if (title === "Asara B'Tevet" && hdate.getFullYear() >= 5709) {
+      return [item, { ...item, title_orig: 'General Kaddish Day',
+        subcat: 'modern', hebrew: modernName('General Kaddish Day') }];
+    }
+    return [item];
   });
 }
 
@@ -45,16 +102,14 @@ export function localLearning(start, end, israel, ids) {
   return result;
 }
 
-export function localReadings(start, end, israel) {
+export function localReadings(start, end, israel, walled = false) {
   const result = [];
   for (let n = Date.parse(start + 'T00:00:00Z'); n <= Date.parse(end + 'T00:00:00Z'); n += dayMs) {
     const date = new Date(n).toISOString().slice(0, 10);
-    const reading = getLeyningOnDate(new HDate(asDate(date)), israel);
-    if (reading && (reading.haftara || reading.type === 'holiday')) result.push({
-      date, category: reading.type === 'parsha' ? 'parashat' : 'reading', hebrew: '',
-      leyning: { torah: reading.type === 'holiday' ? reading.summary : undefined,
-        haftarah: reading.haftara, haftarah_sephardic: reading.sephardic },
-    });
+    const hd = new HDate(asDate(date));
+    const leyning = getLeyningOnDate(hd, israel, true)
+      .flatMap(reading => describeReading(reading, hd, walled, plain));
+    if (leyning.length) result.push({ date, category: 'reading', hebrew: '', leyning });
   }
   return result;
 }

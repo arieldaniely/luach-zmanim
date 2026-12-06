@@ -1,5 +1,6 @@
 import { dayNumber, hebrewDate, hebrewMonths, hebrewNumber, offsetDay, weekday, weekdays, yearMonths } from './calendar.mjs';
-import { astronomicalMolad, calculatedBlessing, calculatedEclipses, calculatedSeasons } from './calendar-info-events.mjs?v=2';
+import { astronomicalMolad, calculatedBlessing, calculatedEclipses, calculatedSeasons } from './calendar-info-events.mjs?v=3';
+import { tishreiBlessingCustom } from './moon-blessing.mjs';
 import { referenceYear, referenceYearDetails } from './calendar-info-data.mjs';
 import { methodMap } from './methods.mjs';
 import { moladTime } from './moon-blessing.mjs?v=2';
@@ -109,7 +110,7 @@ function renderYear(year, model, localTime) {
     renderSeasons(model.seasons, localTime) + renderEclipses(model.eclipses, localTime);
 }
 
-function renderBlessing(entries, localTime) {
+function renderBlessing(entries, localTime, tishrei) {
   const labels = ['ג׳ ימים מהמולד עד חצי חודש', 'ז׳ ימים מהמולד עד ט״ו ימים'];
   return group('ברכת הלבנה', entries.map(({ start, end, windows }, index) => {
     const interval = slot => localTime(slot.start, 'up') + ' עד ' + localTime(slot.end, 'down');
@@ -123,7 +124,8 @@ function renderBlessing(entries, localTime) {
     return card(labels[index], list(rows) + (windows.length > 2
       ? '<details class="info-nights"><summary>כל חלונות הלילה</summary>' +
         list(windows.map(slot => [datedDay(offsetDay(slot.date, 1)), interval(slot)])) + '</details>' : ''));
-  }).join(''), 'info-blessing') + note('החלונות מחושבים בין צאת הכוכבים לעלות השחר, כשהירח מעל האופק. תחילת החלון מעוגלת כלפי מעלה וסופו כלפי מטה.');
+  }).join(''), 'info-blessing') + note('החלונות מחושבים בין צאת הכוכבים לעלות השחר, כשהירח מעל האופק. תחילת החלון מעוגלת כלפי מעלה וסופו כלפי מטה.') +
+    (tishrei ? note(tishreiBlessingCustom) : '');
 }
 
 function renderMonth(year, index, topic, model, localTime, getBlessing) {
@@ -140,7 +142,7 @@ function renderMonth(year, index, topic, model, localTime, getBlessing) {
       ['המולד האסטרונומי', localTime(astronomicalMolad(year, index))],
     ], 'info-molad-values')), 'info-molad');
   }
-  if (relevant('moon')) content += renderBlessing(getBlessing(year, index), localTime);
+  if (relevant('moon')) content += renderBlessing(getBlessing(year, index), localTime, index === 0);
   if (relevant('season')) {
     const seasons = model.seasons.map(([title, rows]) => [title, rows.filter(row => row.month === month.label)]);
     content += renderSeasons(seasons.filter(([, rows]) => rows.length), localTime);

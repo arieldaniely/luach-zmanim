@@ -1,4 +1,4 @@
-import { localEvents, localLearning } from './local-calendar.mjs';
+import { localEvents, localLearning, modernName } from './local-calendar.mjs';
 
 export const observances = [
   { id: 'parashat', label: 'פרשת השבוע', parameter: 's', kind: 'calendar' },
@@ -23,11 +23,6 @@ export const observanceMap = new Map(observances.map(item => [item.id, item]));
 export const defaultObservances = ['parashat', 'specialShabbat', 'modern', 'dafyomi'];
 export const observanceCredit = 'חישובי לוח ולימוד באמצעות ספריות Hebcal, הפועלות מקומית.';
 
-const modernNames = {
-  "Yom HaAtzma'ut": 'יום העצמאות', 'Yom HaZikaron': 'יום הזיכרון',
-  'Yom HaShoah': 'יום השואה', 'Yom Yerushalayim': 'יום ירושלים',
-};
-
 export function groupObservances(items, selected) {
   const dates = new Map();
   for (const item of items) {
@@ -37,8 +32,7 @@ export function groupObservances(items, selected) {
     if (id === 'nachyomi') id = 'nachYomi';
     if (id === 'pirkeiAvotSummer') id = 'pirkeiAvot';
     if (!selected.includes(id)) continue;
-    if (id === 'modern' && !Object.hasOwn(modernNames, item.title_orig)) continue;
-    const name = id === 'modern' ? modernNames[item.title_orig] : item.hebrew || item.title;
+    const name = id === 'modern' ? modernName(item.title_orig) : item.hebrew || item.title;
     if (typeof name !== 'string' || !name) continue;
     if (!dates.has(item.date)) dates.set(item.date, []);
     dates.get(item.date).push({ id, name });

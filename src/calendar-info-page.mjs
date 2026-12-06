@@ -1,5 +1,5 @@
 import { dayNumber, parseCalendarDate, yearMonths } from './calendar.mjs';
-import { setupCalendarInfo } from './calendar-info.mjs?v=3';
+import { setupCalendarInfo } from './calendar-info.mjs?v=4';
 import { loadWorldLocations, locations, validateLocation } from './locations.mjs';
 import { currentProfileId, methodMap, saveCustomMethod } from './methods.mjs';
 import { dateInZone } from './solar.mjs';

@@ -4,7 +4,7 @@ import {
 } from '../assets/astronomy-engine.mjs';
 import { calendarDay, dayNumber, hebrewDate, hebrewMonths, isoDate, offsetDay } from './calendar.mjs';
 import { calculateDay } from './methods.mjs';
-import { moladTime, moonBlessingLimits } from './moon-blessing.mjs?v=2';
+import { isBlessingNight, moladTime, moonBlessingLimits } from './moon-blessing.mjs';
 import { dateInZone, MINUTE, solarDay } from './solar.mjs';
 
 const DAY = offsetDay(0, 1);
@@ -129,8 +129,7 @@ export function calculatedBlessing(year, monthIndex, place, method) {
   for (let date = first; date <= last; date = offsetDay(date, 1)) {
     const current = calendarDay(date, place);
     const tomorrow = calendarDay(offsetDay(date, 1), place);
-    if (tomorrow.sacred || (current.h.month === 'Tishri' && current.h.day < 10) ||
-        (current.h.month === 'Av' && current.h.day < 10 && current.kind !== 'longFast')) continue;
+    if (!isBlessingNight(current, tomorrow)) continue;
     const [evening, morning] = [current, tomorrow].map(day => calculateDay(day, place, [method])[method]);
     const dusk = evening.night ?? solarDay(current.iso, place).pm(8.5) ?? evening.set;
     const dawn = morning.dawn ?? solarDay(tomorrow.iso, place).am(16.1) ?? morning.rise;

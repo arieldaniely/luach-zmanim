@@ -91,18 +91,19 @@ export function monthPages(system, start, end) {
 function observance(h, dow, israel, walled) {
   const { day: d, month: m } = h;
   if (m === 'Tishri') {
-    if (d <= 2) return ['ראש השנה', 'holy'];
-    if ((d === 3 && dow !== 6) || (d === 4 && dow === 0)) return ['צום גדליה', 'fast'];
-    if (d === 9) return ['ערב יום כיפור'];
-    if (d === 10) return ['יום כיפור', 'holy'];
+    if (d <= 2) return [hebrewNumber(d) + ' של ראש השנה', 'holy'];
+    if ((d === 3 && dow !== 6) || (d === 4 && dow === 0)) return ['צום גדליה' + (d === 4 ? ' (נדחה)' : ''), 'fast'];
+    if (d === 9) return ['ערב יום הכיפורים'];
+    if (d === 10) return ['יום הכיפורים', 'holy'];
     if (d === 14) return ['ערב סוכות'];
-    if (d === 15 || (!israel && d === 16)) return ['סוכות', 'holy'];
+    if (d === 15) return ['חג הסוכות', 'holy'];
+    if (!israel && d === 16) return ['יום טוב שני של סוכות', 'holy'];
     if (d === 21) return ['הושענא רבה'];
     if (d === 22) return [israel ? 'שמיני עצרת ושמחת תורה' : 'שמיני עצרת', 'holy'];
     if (!israel && d === 23) return ['שמחת תורה', 'holy'];
-    if (d >= 16 && d < 21) return ['חול המועד סוכות'];
+    if (d >= 16 && d < 21) return [dow === 6 ? 'שבת חול המועד סוכות' : hebrewNumber(d - (israel ? 15 : 16)) + ' של חול המועד סוכות'];
   }
-  if (m === 'Tevet' && d === 10) return ['עשרה בטבת', 'fast'];
+  if (m === 'Tevet' && d === 10) return ['צום עשרה בטבת', 'fast'];
   if (m === 'Shevat' && d === 15) return ['ט״ו בשבט'];
   if (m === 'Adar' || m === 'Adar II') {
     if ((d === 13 && dow !== 6) || (d === 11 && dow === 4)) return ['תענית אסתר', 'fast'];
@@ -114,16 +115,19 @@ function observance(h, dow, israel, walled) {
   if (m === 'Adar I' && d === 14) return ['פורים קטן'];
   if (m === 'Nisan') {
     if (d === 14) return ['ערב פסח'];
-    if (d === 15 || (!israel && d === 16)) return ['פסח', 'holy'];
-    if (d === 21 || (!israel && d === 22)) return ['שביעי של פסח' + (d === 22 ? ' · יום שני' : ''), 'holy'];
-    if (d >= 16 && d < 21) return ['חול המועד פסח'];
+    if (d === 15) return ['חג הפסח', 'holy'];
+    if (!israel && d === 16) return ['יום טוב שני של פסח', 'holy'];
+    if (d === 21) return ['שביעי של פסח', 'holy'];
+    if (!israel && d === 22) return ['אחרון של פסח', 'holy'];
+    if (d >= 16 && d < 21) return [dow === 6 ? 'שבת חול המועד פסח' : hebrewNumber(d - (israel ? 15 : 16)) + ' של חול המועד פסח'];
   }
   if (m === 'Iyar' && d === 14) return ['פסח שני'];
   if (m === 'Iyar' && d === 18) return ['ל״ג בעומר'];
-  if (m === 'Sivan' && (d === 6 || (!israel && d === 7))) return ['שבועות', 'holy'];
-  if (m === 'Tamuz' && ((d === 17 && dow !== 6) || (d === 18 && dow === 0))) return ['י״ז בתמוז', 'fast'];
+  if (m === 'Sivan' && d === 6) return ['חג השבועות', 'holy'];
+  if (m === 'Sivan' && !israel && d === 7) return ['יום טוב שני של שבועות', 'holy'];
+  if (m === 'Tamuz' && ((d === 17 && dow !== 6) || (d === 18 && dow === 0))) return ['צום י״ז בתמוז' + (d === 18 ? ' (נדחה)' : ''), 'fast'];
   if (m === 'Av') {
-    if ((d === 9 && dow !== 6) || (d === 10 && dow === 0)) return ['תשעה באב', 'longFast'];
+    if ((d === 9 && dow !== 6) || (d === 10 && dow === 0)) return ['תשעה באב' + (d === 10 ? ' (נדחה)' : ''), 'longFast'];
     if (d === 15) return ['ט״ו באב'];
   }
   if (m === 'Elul' && d === 29) return ['ערב ראש השנה'];
@@ -140,13 +144,18 @@ export function calendarDay(date, location) {
   const upcomingSacred = dow === 5 || tomorrowKind === 'holy';
   const festivalToShabbat = kind === 'holy' && dow === 5;
   let event = holiday ?? '';
-  if (h.month === 'Kislev' && h.day >= 25) event = 'חנוכה';
+  if (h.month === 'Kislev' && h.day >= 25) event = hebrewNumber(h.day - 24) + ' של חנוכה';
   if (h.month === 'Tevet' && h.day <= 3) {
     const prior = hebrewDate(offsetDay(date, -7));
-    if (prior.month === 'Kislev' && prior.day <= 25) event = 'חנוכה';
+    if (prior.month === 'Kislev' && prior.day <= 25) {
+      event = prior.day === 25 ? 'זאת חנוכה' : hebrewNumber(prior.day - 17) + ' של חנוכה';
+    }
   }
   const roshChodesh = (h.day === 1 && h.month !== 'Tishri') || h.day === 30;
-  if (roshChodesh) event += event ? ' · ראש חודש' : 'ראש חודש';
+  if (roshChodesh) {
+    const month = h.day === 30 ? hebrewDate(tomorrow).month : h.month;
+    event = [event, 'ראש חודש ' + hebrewMonths[month]].filter(Boolean).join(' · ');
+  }
   const omer = h.month === 'Nisan' && h.day >= 16 ? h.day - 15
     : h.month === 'Iyar' ? h.day + 15
     : h.month === 'Sivan' && h.day <= 5 ? h.day + 44 : null;

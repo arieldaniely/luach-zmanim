@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayNumber, isoDate, offsetDay } from '../src/calendar.mjs';
-import { moladTime, moonBlessingNotes } from '../src/moon-blessing.mjs';
-import { summarizePrintEditorial } from '../src/pdf-editorial.mjs';
+import { calendarDay, dayNumber, isoDate, offsetDay } from '../src/calendar.mjs';
+import { isBlessingNight, moladTime, moonBlessingNotes } from '../src/moon-blessing.mjs';
+import { scripture } from '../src/reading-names.mjs';
 
 test('Molad calculation matches the samples in Cheshvan and Kislev 5783', () => {
   assert.equal(new Date(moladTime(5783, 1)).toISOString(), '2022-10-25T07:23:26.837Z');
@@ -24,10 +24,17 @@ test('Each rite starts and ends after its own halachic threshold', () => {
 });
 
 test('Scripture references use Hebrew numerals for chapters and verses', () => {
-  const day = summarizePrintEditorial([{
-    date: '2026-12-05', category: 'parashat', hebrew: 'פרשת וישב',
-    leyning: { haftarah: 'Zechariah 2:14-4:7', haftarah_sephardic: 'II Samuel 15:16-18' },
-  }]).get('2026-12-05');
-  assert.equal(day.haftarah, 'זכריה ב׳:י״ד–ד׳:ז׳');
-  assert.equal(day.haftarahSephardic, 'שמואל ב׳ ט״ו:ט״ז–י״ח');
+  assert.equal(scripture('Zechariah 2:14-4:7'), 'זכריה ב׳:י״ד–ד׳:ז׳');
+  assert.equal(scripture('II Samuel 15:16-18'), 'שמואל ב׳ ט״ו:ט״ז–י״ח');
+});
+
+test('Tishrei blessing opens before Yom Kippur and prints the custom separately', () => {
+  const place = { israel: true };
+  const notes = moonBlessingNotes(dayNumber('2022-09-26'), dayNumber('2022-10-12'), isoDate, date => {
+    if (!isBlessingNight(calendarDay(date, place), calendarDay(offsetDay(date, 1), place))) return null;
+    return { start: date + 16 * 3600000, end: offsetDay(date, 1) + 3 * 3600000 };
+  }, instant => new Date(instant).toISOString().slice(11, 16));
+  assert.match(notes.get('2022-09-28')[0], /תחילת.*לאשכנזים/);
+  assert.match(notes.get('2022-10-02')[0], /תחילת.*לספרדים/);
+  assert.deepEqual(notes.get('2022-10-05'), ['יש נוהגים לברך ברכת הלבנה במוצאי יום הכיפורים.']);
 });

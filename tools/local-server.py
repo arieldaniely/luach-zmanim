@@ -147,14 +147,11 @@ def bind_server(handler):
     raise OSError(f"Could not bind a local port on {HOST}")
 
 
-def is_live_asset(path):
-    return path == '/' or path.endswith(('.html', '.js', '.mjs', '.css'))
-
-
 class Handler(ModuleHTTPRequestHandler):
     def end_headers(self):
-        if is_live_asset(unquote(urlsplit(self.path).path)):
-            self.send_header('Cache-Control', 'no-store')
+        path = urlsplit(self.path).path
+        if path == '/' or path.endswith(('.html', '.js', '.mjs', '.css')):
+            self.send_header('Cache-Control', 'no-cache')
         super().end_headers()
 
     def json_response(self, data, status=200):
@@ -198,9 +195,6 @@ class Handler(ModuleHTTPRequestHandler):
                 self.send_header('Cache-Control', 'no-store')
                 self.end_headers()
                 return None
-        if is_live_asset(path):
-            # A stale validator can keep an older module after a sync or checkout.
-            del self.headers['If-Modified-Since']
         return super().send_head()
 
     def do_POST(self):

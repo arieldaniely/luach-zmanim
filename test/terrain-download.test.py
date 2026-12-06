@@ -73,20 +73,45 @@ class TerrainDownloadTests(unittest.TestCase):
             httpd.server_close()
 
     def test_selected_areas_cover_actual_survey_tiles(self):
-        places = [(31.778, 35.235), (69.65, 18.956), (0, 179.9), (-82.9, -179.9)]
+        places = [(31.778, 35.235, 800), (69.65, 18.956, 0), (0, 179.9, 0), (-82.9, -179.9, 4000)]
         script = """import { terrainSurvey } from './src/terrain-horizon.mjs';
 const places = JSON.parse(process.argv[1]);
-console.log(JSON.stringify(places.map(([lat, lon]) => {
-  const s = terrainSurvey({lat, lon}); return [s.zoom, [...s.tiles.keys()]];
+console.log(JSON.stringify(places.map(([lat, lon, elevation]) => {
+  const s = terrainSurvey({lat, lon, elevation}); return [s.zoom, [...s.tiles.keys()]];
 })));"""
         result = subprocess.run(['node', '--input-type=module', '-e', script, json.dumps(places)],
                                 cwd=ROOT, capture_output=True, text=True, check=True)
-        for (lat, lon), (zoom, tiles) in zip(places, json.loads(result.stdout)):
+        for (lat, lon, elevation), (zoom, tiles) in zip(places, json.loads(result.stdout)):
             ranges = list(server.tile_ranges([lat, lon, lat, lon]))
             for tile in tiles:
                 x, y = map(int, tile.split('/'))
                 self.assertTrue(any(z == zoom and x1 <= x <= x2 and y1 <= y <= y2
-                                    for z, x1, x2, y1, y2 in ranges), (lat, lon, tile))
+                                    for z, x1, x2, y1, y2 in ranges), (lat, lon, elevation, tile))
+
+    def test_missing_tile_can_be_served_after_download(self):
+        with tempfile.TemporaryDirectory() as folder:
+            handler = server.partial(server.Handler, directory=folder)
+            with server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as httpd:
+                host, port = httpd.server_address
+                threading.Thread(target=httpd.serve_forever, daemon=True).start()
+                try:
+                    path = 'assets/terrain/11/1232/831.png'
+                    url = f'http://{host}:{port}/{path}'
+                    with urlopen(url) as response:
+                        self.assertEqual(response.status, 204)
+                        self.assertEqual(response.headers['Cache-Control'], 'no-store')
+                        self.assertEqual(response.read(), b'')
+                    tile = Path(folder) / path
+                    tile.parent.mkdir(parents=True)
+                    tile.write_bytes(b'test tile')
+                    with urlopen(url) as response:
+                        self.assertEqual(response.status, 200)
+                        self.assertEqual(response.read(), b'test tile')
+                    with self.assertRaises(HTTPError) as missing:
+                        urlopen(f'http://{host}:{port}/assets/terrain/11/2048/831.png')
+                    self.assertEqual(missing.exception.code, 404)
+                finally:
+                    httpd.shutdown()
 
     def test_existing_tiles_are_reused_and_failures_are_reported(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(server, 'TERRAIN', Path(folder)):

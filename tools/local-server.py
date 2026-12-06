@@ -9,6 +9,7 @@ from urllib.request import Request, urlopen
 import json
 import math
 import os
+import re
 import threading
 import webbrowser
 
@@ -19,6 +20,9 @@ HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 SOURCE = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{}/{}/{}.png'
 DOWNLOAD_WORKERS = 12
+MAX_SURVEY_DISTANCE = 200_000
+EARTH_RADIUS = 6_371_000
+TILE_PATH = re.compile(r'/assets/terrain/(7|8|9|10|11)/([0-9]{1,4})/([0-9]{1,4})\.png')
 state = {'running': False, 'done': 0, 'total': 0, 'failed': 0, 'message': ''}
 lock = threading.Lock()
 cancel = threading.Event()
@@ -34,10 +38,13 @@ def tile_ranges(rect):
         return max(7, 11 + math.ceil(math.log2(math.cos(math.radians(lat)))))
     low = min(zoom(south), zoom(north))
     high = zoom(0 if south <= 0 <= north else min((south, north), key=abs))
-    # Expand the observer area by more than the 110 km survey radius.
-    s = max(-85.05, south - 1.1)
-    n = min(85.05, north + 1.1)
-    padding = min(180, 1.1 / max(.01, math.cos(math.radians(max(abs(south), abs(north)) + 1))))
+    # Cover the maximum terrainSurvey radius, including high-elevation sites.
+    angular = MAX_SURVEY_DISTANCE / EARTH_RADIUS
+    latitude_padding = math.degrees(angular)
+    s = max(-85.05, south - latitude_padding)
+    n = min(85.05, north + latitude_padding)
+    extreme_latitude = math.radians(max(abs(south), abs(north)))
+    padding = math.degrees(math.asin(math.sin(angular) / math.cos(extreme_latitude)))
     w, e = west - padding, east + padding
     segments = [(-180, 180)] if e - w >= 360 else ([(w + 360, 180), (-180, e)] if w < -180 else ([(w, 180), (-180, e - 360)] if e > 180 else [(w, e)]))
     def y(lat, size):
@@ -179,6 +186,15 @@ class Handler(ModuleHTTPRequestHandler):
         if '\\' in path or any(part.startswith('.') for part in path.split('/') if part):
             self.send_error(404)
             return None
+        tile = TILE_PATH.fullmatch(path)
+        if tile:
+            zoom, x, y = map(int, tile.groups())
+            if max(x, y) < 2 ** zoom and not Path(self.translate_path(path)).is_file():
+                # A local cache miss is normal. Recheck next time in case setup downloads the tile.
+                self.send_response(204)
+                self.send_header('Cache-Control', 'no-store')
+                self.end_headers()
+                return None
         return super().send_head()
 
     def do_POST(self):

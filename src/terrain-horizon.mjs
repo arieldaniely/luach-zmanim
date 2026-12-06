@@ -115,6 +115,7 @@ export async function loadTerrainHorizon(place, fetcher = fetch) {
         const key = queue.pop();
         const localUrl = new URL('../assets/terrain/' + zoom + '/' + key + '.png', import.meta.url);
         let response = await fetcher(localUrl, { signal }).catch(() => null);
+        if (response?.status === 204) response = null;
         if ((!response || !response.ok) && allowRemote) {
           response = await fetcher(remoteTerrariumBase + zoom + '/' + key + '.png', { signal }).catch(() => null);
         }

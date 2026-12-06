@@ -2,7 +2,7 @@ import { describeRule, profileFields, validRule } from './profile-rules.mjs';
 
 const fieldGroups = [...new Set(profileFields.map(field => field.section))];
 const referenceModes = new Set(['eliyahu-horizon', 'eliyahu-dawn', 'eliyahu-tallit', 'eliyahu-night',
-  'eliyahu-havdalah', 'eliyahu-afternoon', 'eliyahu-kippur', 'itim-rbs-g', 'itim-rbs-g-set', 'itim-rbs-candles']);
+  'eliyahu-havdalah', 'eliyahu-afternoon', 'eliyahu-kippur']);
 const selection = (value, text, active, enc) =>
   '<option value="' + enc(value) + '"' + (active === value ? ' selected' : '') + '>' + enc(text) + '</option>';
 

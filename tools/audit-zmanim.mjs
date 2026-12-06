@@ -77,7 +77,7 @@ function recordOrHachaimNight(models, intervals, values, place, date, zone, quar
     ['Printed sunset and day extended before sunrise', sunset + seasonal(sourceLength * 1.1)],
     ['Printed sunset and day extended on both sides', sunset + seasonal(sourceLength * 1.2)],
     ['Printed sunset and fixed 13.5 minutes', sunset + 13.5 * 60],
-    ['Itim LaBina 111/602: flat sunset and 18 seasonal minutes', localSeconds(sun.set) + flatLength * 18 / 720],
+    ['Flat sunset plus 18 seasonal minutes', localSeconds(sun.set) + flatLength * 18 / 720],
   ];
   for (const [name, time] of hypotheses) {
     for (const [label, round] of [['floor', Math.floor], ['nearest', Math.round], ['ceil', Math.ceil]]) {

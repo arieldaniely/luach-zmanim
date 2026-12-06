@@ -1,37 +1,34 @@
 import { calendarDay, dayNumber, isoDate, offsetDay } from './calendar.mjs';
 import { formatProfileTime, methodMap, timeMap } from './methods.mjs';
-import { candleRule, itimReferenceHorizonRule, profileTimes } from './profile-rules.mjs';
+import { candleRule, profileTimes } from './profile-rules.mjs';
 import { solarDay } from './solar.mjs';
 
-const method = 'itim';
-const settings = { ...methodMap.get(method).settings, rise: 'itim-dictionary-rise' };
-const riseDistance = place => itimReferenceHorizonRule(place.id, true).split(':')[1];
-export const printedWeekNeedsTerrain = place => riseDistance(place) !== undefined;
+const method = 'terrain-day';
+const settings = methodMap.get(method).settings;
+export const printedWeekNeedsTerrain = () => true;
 
 function seasonalTime(start, end, hours) {
   return Number.isFinite(start) && Number.isFinite(end) && end > start ? start + (end - start) * hours / 12 : null;
 }
 
 export function printedWeekPreset(calendar, place, seconds, roundLeChumra) {
-  const distance = riseDistance(place);
-  const candleBasis = place.id === 'tel-aviv' ? 'מהמישור' : 'מהגובה';
+  const candleBasis = 'מהגובה';
   const candleSubtitle = candleRule(settings.candles, place).minutes + ' ' + candleBasis;
-  // Titles and order follow the supplied Jerusalem week and the Itim LaBina dictionary.
   const times = [
-    { id: 'rise', label: 'הנץ', subtitle: distance === undefined ? 'במישור' : 'הנראה בניכוי ' + distance + ' ק"מ', side: 'morning' },
-    { id: 'mgaShema', label: 'סוזק"ש מג"א', subtitle: "90 במע'", side: 'morning' },
-    { id: 'graShema', label: 'סוזק"ש גר"א', side: 'morning' },
-    { id: 'graTefila', label: 'סוזת"פ גר"א', side: 'morning' },
-    { id: 'friday-meal', label: 'סו"ז סעודה', subtitle: 'גר"א', side: 'morning' },
-    { id: 'shema-mga-72', label: 'סוזק"ש מג"א', subtitle: "72 במע'", side: 'morning' },
-    { id: 'musaf', label: 'סו"ז מוסף לכתח\'', subtitle: 'גר"א', side: 'morning' },
-    { id: 'noon', label: 'חצות היום', subtitle: 'האמיתי', side: 'afternoon', clockId: 'solar-noon' },
-    { id: 'mincha-later', label: 'מנחה גדולה', subtitle: 'המאוחר', side: 'afternoon' },
+    { id: 'rise', label: 'נץ החמה', subtitle: place.horizon ? 'לפי תוואי השטח' : 'במישור', side: 'morning' },
+    { id: 'graShema', label: 'סוף שמע', subtitle: 'יום נץ–שקיעה', side: 'morning' },
+    { id: 'mgaShema', label: 'סוף שמע', subtitle: 'יום של 19.75°', side: 'morning' },
+    { id: 'shema-mga-72', label: 'סוף שמע בשבת', subtitle: 'יום של 16°', side: 'morning' },
+    { id: 'graTefila', label: 'סוף תפילת שחרית', subtitle: 'יום נץ–שקיעה', side: 'morning' },
+    { id: 'noon', label: 'חצות שמשי', side: 'morning', clockId: 'solar-noon' },
+    { id: 'musaf', label: 'מוסף', subtitle: 'סוף שבע שעות זמניות', side: 'morning' },
+    { id: 'mincha-later', label: 'מנחה גדולה', subtitle: 'המאוחר מבין שתי השיטות', side: 'afternoon' },
+    { id: 'friday-meal', label: 'סעודת יום שישי', subtitle: 'סוף תשע שעות זמניות', side: 'afternoon' },
     { id: 'set-flat', label: 'שקיעה', subtitle: 'במישור', side: 'afternoon' },
-    { id: 'set-elevated', label: 'שקיעה', subtitle: 'מהגובה (זהירות מלהקל)', side: 'afternoon' },
-    { id: 'rt-elevated-72', label: 'צאת ר"ת', subtitle: '72 שוות מהגובה', side: 'afternoon' },
-    { id: 'rt-angle-16', label: 'צאת ר"ת', subtitle: "72 במע'", side: 'afternoon' },
-    { id: 'fourth-meal', label: 'סו"ז סעודה ד\' לכתח\'', subtitle: 'גר"א', side: 'afternoon' },
+    { id: 'set-elevated', label: 'שקיעה', subtitle: 'בתיקון גובה', side: 'afternoon' },
+    { id: 'rt-elevated-72', label: 'רבנו תם', subtitle: '72 דקות קבועות', side: 'afternoon' },
+    { id: 'rt-angle-16', label: 'רבנו תם', subtitle: '16° מתחת לאופק', side: 'afternoon' },
+    { id: 'fourth-meal', label: 'סוף סעודה רביעית', subtitle: 'ארבע שעות זמניות בלילה', side: 'afternoon' },
     { id: 'candles', label: 'הדלקת נרות', subtitle: candleSubtitle, event: true },
     { id: 'havdalah', label: 'צאת השבת', event: true },
   ];
@@ -68,8 +65,8 @@ export function printedWeekPreset(calendar, place, seconds, roundLeChumra) {
     return { ...day, times: { [method]: Object.fromEntries(entries) } };
   });
   return {
-    ...calendar, days, times, methods: [{ id: method, label: 'לפי זמני עתים לבינה' }],
-    warning: [calendar.warning, distance !== undefined && !place.horizon
+    ...calendar, days, times, methods: [{ id: method, label: 'חישוב אופק' }],
+    warning: [calendar.warning, !place.horizon
       ? 'נתוני תוואי השטח לא זמינים לחישוב הנץ הנראה.' : ''].filter(Boolean).join(' '),
     candleLabel: candleSubtitle,
   };

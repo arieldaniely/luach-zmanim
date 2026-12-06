@@ -4,7 +4,7 @@ import { candleChoices, loadWorldLocations, locations, validateLocation } from '
 import { indexLocations, normalizePlaceName, searchLocations } from './location-search.mjs';
 import { deviceCoordinates, findAddresses, resolvePreciseLocation } from './precise-location.mjs';
 import { mountLocationMap } from './location-map.mjs';
-import { calculateDay, calendarTimeSelection, currentProfileId, defaultCandleMinutes, defaultTimes, disclaimer, formatProfileTime, methodMap, methods, onlyEvent, saveCustomMethod, selectableMethods, timeMap, times } from './methods.mjs';
+import { calculateDay, calendarTimeSelection, currentProfileId, defaultCandleMinutes, defaultTimes, disclaimer, formatProfileTime, independenceNotice, methodMap, methods, onlyEvent, saveCustomMethod, selectableMethods, timeMap, times } from './methods.mjs';
 import { usesTerrain } from './profile-rules.mjs';
 import { defaultObservances, groupObservances, loadObservances, observanceCredit, observanceMap, observances } from './observances.mjs';
 import { localEvents, localLearning } from './local-calendar.mjs';
@@ -141,7 +141,7 @@ function load(saved, worldSnapshot) {
     observances: selectedObservances(saved.observances), candleOffsets: savedOffsets(saved.candleOffsets),
     layout: Object.hasOwn(layoutNames, saved.layout) ? saved.layout : 'month',
     theme: themes.includes(saved.theme) ? saved.theme : 'sage', seconds: saved.seconds === true,
-    roundLeChumra: (saved.roundLeChumra ?? saved.itimChumra) === true,
+    roundLeChumra: saved.roundLeChumra === true,
   };
 }
 const saved = getSaved();
@@ -165,9 +165,10 @@ const terrainKey = () => JSON.stringify([state.place.id, state.place.lat, state.
 const activeTerrain = () => terrainRequests.get(terrainKey());
 const profileNeedsTerrain = (place = state.place) => state.methods.some(id => usesTerrain(methodMap.get(id).settings, place));
 const timeMatchesPlace = item => !item.locationId || item.locationId === state.place.id;
+const timeUsesTerrain = item => item.terrain ?? false;
 const wantsTerrain = () => profileNeedsTerrain() || state.times.some(id => {
   const item = timeMap.get(id);
-  return item.terrain && timeMatchesPlace(item);
+  return timeUsesTerrain(item) && timeMatchesPlace(item);
 });
 let selectedDay = null;
 let detailDay = null;
@@ -395,7 +396,7 @@ function studyNotes(day, ids, labeled = false) {
 }
 const nextDayExpected = new Set(['midnight', 'middle-watch']);
 function dayShiftFor(value, id, dayIso) {
-  if (!dayIso || nextDayExpected.has(id) || !Number.isFinite(value)) return 0;
+  if (!dayIso || nextDayExpected.has(id) || timeMap.get(id)?.duration || !Number.isFinite(value)) return 0;
   const localDate = dateInZone(value, state.place.tz);
   return localDate === dayIso ? 0 : localDate > dayIso ? 1 : -1;
 }
@@ -418,7 +419,7 @@ function clockHtml(value, shift = 0) {
 }
 const usesHalfMarks = () => !state.seconds && state.methods.some(id => {
   const rounding = methodMap.get(id)?.settings.rounding;
-  return ['half-minute-marks', 'itim-rounding', 'itim-le-chumra'].includes(rounding);
+  return ['half-minute-marks', 'quarter-horizon'].includes(rounding);
 });
 const activeDisclaimer = (usingPrintedPreset = false) => disclaimer + ((usingPrintedPreset && !state.seconds) || usesHalfMarks()
   ? ' סימוני חצי דקה: נקודה (.) בחצי הראשון של הדקה, נקודתיים (:) בחצי השני.' : '');
@@ -426,6 +427,8 @@ function dayClass(day) {
   return (day.sacred ? ' sacred' : '') + (day.iso === today() ? ' current-day' : '');
 }
 function eventApplies(day, id) {
+  const applies = timeMap.get(id)?.applies;
+  if (applies) return applies(day);
   const conditions = {
     candles: day.candles || day.candlesAfterDark, havdalah: day.havdalah,
     havdalahRt: day.shabbat && day.havdalah, fastStart: day.kind === 'fast',
@@ -564,7 +567,7 @@ async function openSky(date, eventId, methodId = state.methods[0]) {
   const day = getDay(date);
   const place = calculationPlace();
   const available = times.filter(item => !item.duration && timeMatchesPlace(item) && eventApplies(day, item.id) &&
-    (!item.terrain || place.horizon));
+    (!timeUsesTerrain(item) || place.horizon));
   const readings = calculateDay(day, place, state.methods, available.map(item => item.id));
   const methodsForView = state.methods.map(id => ({
     id, label: methodMap.get(id).name,
@@ -983,7 +986,7 @@ function chooser(kind, selection = state[kind]) {
       ['מסלולי לימוד', items.filter(item => item.kind === 'study')]]
     : groupItems(items.filter(item => isMethod || !item.calculate));
   const groupChoices = ([group, choices]) => {
-    const advanced = isMethod && !['פרופילים שלי', 'בסיסי חישוב מתועדים'].includes(group);
+    const advanced = (isMethod && !['פרופילים שלי', 'בסיסי חישוב מתועדים'].includes(group)) || Boolean(choices[0]?.calculate);
     const open = choices.some(item => selection.includes(item.id)) ? ' open' : '';
     return (advanced ? '<details class="profile-fields choice-more"' + open + '><summary>' + enc(group) + '</summary>' : '') +
       '<fieldset><legend' + (advanced ? ' hidden' : '') + '>' + enc(group) + '</legend>' +
@@ -1004,7 +1007,7 @@ function chooser(kind, selection = state[kind]) {
       '<button type="button" class="text-button" id="preset">בחירת פרופילים להשוואה</button>' :
       '<button type="button" class="text-button" id="preset">בחירה בסיסית</button><button type="button" class="text-button" id="select-all">' +
       (isObservance ? 'בחירת הכול' : 'בחירת כל הזמנים') + '</button>') +
-    '</div>' + groups.map(groupChoices).join('') +
+    '</div>' + (isMethod ? '<p class="source-note">' + enc(independenceNotice) + '</p>' : '') + groups.map(groupChoices).join('') +
     (alternatives.length ? '<details class="profile-fields choice-more"' +
       (alternatives.some(item => selection.includes(item.id)) ? ' open' : '') +
       '><summary>זמני השוואה לפי נוסחה קבועה</summary>' + groupItems(alternatives).map(groupChoices).join('') + '</details>' : '') +
@@ -1019,7 +1022,11 @@ function chooser(kind, selection = state[kind]) {
     if (kind === 'times') selection = ids;
     for (const input of form.querySelectorAll('input')) {
       input.checked = ids.includes(input.value);
-      if (input.checked && input.closest('details')) input.closest('details').open = true;
+      if (input.checked) {
+        for (let section = input.closest('details'); section; section = section.parentElement.closest('details')) {
+          section.open = true;
+        }
+      }
     }
   };
   $('preset').addEventListener('click', () => selectPreset(isMethod
@@ -1054,7 +1061,7 @@ async function openSources(id, back, selection = state.methods, backLabel = back
     return;
   }
   const { sourceProfilePage } = await import('./source-guide.mjs');
-  showDialog(method.name, sourceProfilePage(method, backLabel, enc), 'sources');
+  showDialog(method.name, sourceProfilePage(method, backLabel, independenceNotice, enc), 'sources');
   $('source-back').addEventListener('click', back ?? (() => dialog.close()));
   $('source-edit').addEventListener('click', () => openProfileEditor(method, selection, () => openSources(id, back, selection, backLabel)));
 }
@@ -1616,5 +1623,6 @@ addEventListener('beforeprint', preparePrint);
 addEventListener('afterprint', () => { $('print-area').replaceChildren(); });
 
 $('notice-text').textContent = activeDisclaimer();
+$('accuracy-source-notice').textContent = independenceNotice;
 $('accuracy-notice').showModal();
 update();

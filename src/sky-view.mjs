@@ -1,6 +1,6 @@
 import { RAD, skyAt, surfaceVector } from './sky-ephemeris.mjs';
 import { eclipseEvents, lunarEclipseAt, solarEclipseAt } from './sky-eclipses.mjs';
-import { dateInZone, formatTime, MINUTE } from './solar.mjs';
+import { civilDayStart, dateInZone, formatTime, MINUTE } from './solar.mjs';
 
 const $ = id => document.getElementById(id);
 const DAY = 24 * 60 * MINUTE;
@@ -8,18 +8,6 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const degrees = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 1 });
 const percent = new Intl.NumberFormat('he-IL', { style: 'percent' });
-
-function civilDayStart(utcMidnight, zone) {
-  const iso = new Date(utcMidnight).toISOString().slice(0, 10);
-  let low = utcMidnight - DAY;
-  let high = utcMidnight + DAY;
-  while (high - low > 1) {
-    const middle = Math.floor((high + low) / 2);
-    if (dateInZone(middle, zone) < iso) low = middle;
-    else high = middle;
-  }
-  return high;
-}
 
 async function texture(name) {
   const image = new Image();

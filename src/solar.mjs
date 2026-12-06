@@ -37,6 +37,18 @@ export function dateInZone(timestamp, zone) {
   return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type).value).join('-');
 }
 
+export function civilDayStart(utcMidnight, zone) {
+  const iso = new Date(utcMidnight).toISOString().slice(0, 10);
+  let low = utcMidnight - DAY;
+  let high = utcMidnight + DAY;
+  while (high - low > 1) {
+    const middle = Math.floor((high + low) / 2);
+    if (dateInZone(middle, zone) < iso) low = middle;
+    else high = middle;
+  }
+  return high;
+}
+
 function coordinates(timestamp) {
   const t = (timestamp / DAY + 2440587.5 - 2451545) / 36525;
   const longitude = (280.46646 + t * (36000.76983 + 0.0003032 * t)) % 360;
@@ -170,6 +182,7 @@ export function solarDay(iso, location) {
   }
   return {
     noon, declination: noonCoordinates?.declination ?? null, visible,
+    get solarMidnight() { return noon === null ? null : lowerTransit(true); },
     rise: crossing(standardHorizon, true),
     set: crossing(standardHorizon, false),
     riseHigh: crossing(standardHorizon + dip, true),

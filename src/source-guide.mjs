@@ -8,9 +8,6 @@ const chabadLondon = ['https://www.chabad.org/calendar/zmanim_cdo/locationId/300
 const chabadMelbourne = ['https://www.chabad.org/calendar/zmanim_cdo/locationId/1275/locationType/1/jewish/Halachic-Times.htm', 'חב״ד · מזרח מלבורן'];
 const maaseNissim = ['https://zman.info/zmanim.php?id=9&date=2026-06-20', 'מעשה ניסים · דוגמת לוח אשדוד'];
 const eliyahuPrint = ['https://harav.org/luach/', 'לוח הרב מרדכי אליהו תשפ״ג · אופק ירושלים'];
-const itimDaily = ['https://itimlabina.co.il/calendar/daily', 'עתים לבינה · לוח יומי'];
-const itimWeekly = ['https://itimlabina.co.il/calendar/weekly', 'עתים לבינה · לוח שבועי'];
-const itimPrint = ['https://itimlabina.co.il/pdfs/זמן%20ציצית%20בבית%20שמש.pdf#page=4', 'עתים לבינה · עמוד ההשוואה בלוח בית שמש'];
 const orHachaim = ['https://maor.orhachaim.org/', 'ישיבת אור החיים · לוח המאור'];
 const orHachaimSunset = ['https://royzmanim.com/assets/images/sources/intro2.png', 'הקדמת לוח המאור · שקיעה וצאת החול'];
 const orHachaimShabbat = ['https://royzmanim.com/assets/images/sources/intro3.png', 'הקדמת לוח המאור · נרות ורבנו תם'];
@@ -21,9 +18,6 @@ const eliyahuRulesComparison = 'בהשוואת 195 ערכים ללוח המקו�
 const chabadComparison = 'נבדקו 72 ערכים ב־20–22 בנובמבר 2026 בלונדון וב־16–18 בנובמבר במזרח מלבורן. 37 תאמו בדיוק לדקה המפורסמת, וביתר הערכים הפער היה דקה. מדגם נוסף של שני זמני שבת בחב״ד בקעה נתן פער מרבי של דקה.';
 const eliyahuComparison = 'במדגם מעשה ניסים נבדקו 780 ערכים ב־12 תאריכים בירושלים, תל אביב, חיפה, אשדוד וטבריה. 614 תאמו לדקה המפורסמת. הפער המרבי היה שתי דקות בצאת חול בירושלים ודקה ביתר הערים.';
 const eliyahuPrintComparison = 'בשחזור הדפוס הירושלמי של תשפ״ג, 4,759 מתוך 4,793 ערכים היו עד 90 שניות מהדפוס. 34 חרגו מהסף, ובהם ערכים מודפסים שאינם מתיישבים עם גבולות היום באותה השורה.';
-const itimJerusalemComparison = 'בשני ימי נובמבר נבדקו 32 ערכים. 26 תאמו לתצוגה, והפער המרבי היה חצי דקה. הנץ בניכוי 25 ק״מ נבדק בנפרד בשני הבקרים והתקבל מוקדם בכ־16 ובכ־8 שניות.';
-const itimBeitShemeshComparison = 'לאחר בדיקת הסימונים מול הדפוס, 44 מתוך 56 ערכים תאמו בדיוק והפער המרבי היה חצי דקה. בעמודת הנץ הנראה נבדקו בנפרד שבע זריחות, בפער מרבי של 45 שניות.';
-const itimWeeklyComparison = 'בשבוע של 29 בנובמבר עד 5 בדצמבר 2026, 112 מתוך 145 זמנים תאמו בירושלים ובתל אביב, בפער מרבי של חצי דקה. הושוו בנפרד שקיעה מישורית, שקיעה מהגובה והיסטים מהעמודה המתאימה.';
 
 const profileNotes = {
   gra: {
@@ -86,16 +80,6 @@ const profileNotes = {
     ],
     verification: eliyahuRulesComparison,
     refs: [maaseNissim],
-  },
-  itim: {
-    explanation: [
-      'לנץ הנראה משמש מרחק ניכוי הרים לפי היישוב. בירושלים מנכים הרים עד 25 ק״מ, והרי מואב נשארים בקו האופק. בשאר היישובים הממופים משמש המרחק שבמילון, ובמקום שאין בחירה מקומית אופק משתמש ב־25 ק״מ. שעות הגר״א, חצות, מנחה קטנה ופלג מחושבים מאופק מישורי. חצות הלילה הוא חצות היום המישורי בתוספת 12 שעות.',
-      'ברירת המחדל של שמע ותפילה היא היום הסימטרי בין חציות 19.75° בבוקר ובערב. עלות נוספת 16°, משיכיר 11.5°, צאת חול 6.45° ורבנו תם 16°. מנחה גדולה היא המאוחר מבין 30 דקות קבועות אחרי חצות ו־6.5 שעות זמניות מהנץ המישורי.',
-      'אפשר לבחור גם את העמודות המופיעות בדוגמת בית שמש, ובהן עלות ב׳ 16.02°, שמע לחומרא בין 19.75° ל־6.45°, וצאת 3.65°. ההגדרות עצמן זמינות לכל יישוב. זיהוי הנץ הנראה בעמודה מקומית תלוי בנקודת התצפית ובמרחק הניכוי של אותה עמודה.',
-    ],
-    verification: itimWeeklyComparison + ' ' + itimJerusalemComparison +
-      ' כללי העמודות האחרות נבדקו מול טבלת בית שמש. ' + itimBeitShemeshComparison,
-    refs: [itimWeekly, itimPrint],
   },
   'mga-angle-local': {
     explanation: [
@@ -163,11 +147,8 @@ function notesFor(method) {
       ? 'מנחה גדולה היא המאוחר מבין 30 דקות שעון וחצי שעה זמנית אחרי חצות.'
       : 'מנחה גדולה היא 30 דקות שעון אחרי חצות בכל עונות השנה.'],
   };
-  if (['itim-or-hachaim', 'itim-kisse-rahamim', 'itim-tukoczinsky', 'itim-eliyahu'].includes(method.id)) return {
-    explanation: [method.detail, 'נץ ושקיעה נבחרים לפי היישוב במקומות שמופו. בשאר המקומות משמש האופק המישורי.'],
-    verification: 'נבדקו נוסחאות, בחירת אופק ויחסי השעות מול מילון עתים לבינה. שחזור התצוגה בכל היישובים והתאריכים עדיין טעון בדיקה מול טבלאות זמני אמת.',
-  };
-  return profileNotes[method.id] ?? extendedDayNotes(method);
+  return profileNotes[method.id] ?? (method.id.startsWith('mga-') ? extendedDayNotes(method) :
+    { explanation: [method.detail] });
 }
 
 const topics = {
@@ -179,15 +160,15 @@ const topics = {
     ['אופק נראה וניכוי הרים', [
       'הנץ הנראה והשקיעה הנראית מחושבים מחציית שפת השמש העליונה את קו הרקיע בכיוון השמש. ״ניכוי 2 ק״מ״ מדלג על מכשולי שטח במרחק של עד 2 ק״מ מנקודת התצפית. אפשר לבחור מרחק נפרד לנץ ולשקיעה, כולל שברי קילומטר ועד 100 ק״מ.',
       'אופק דוגם שטח עד 110 ק״מ בריווח של חצי מעלה בכיוון. התוצאה היא אומדן לשטח פתוח ותלויה בנקודה, בגובה וברזולוציית המפה. לוחות מסוימים כוללים גם תיקון שבירה הקשור למרחק המכשול ולגובהו. בהיעדר נתוני תוואי, זמני האופק הנראה והזמנים שתלויים בהם מוצגים כחסרים.',
-    ], [terrain, ['https://itimlabina.co.il/articles/ספר_הנץ_החמה_הנראה', 'עתים לבינה · הנץ החמה הנראה']]],
+    ], [terrain]],
     ['שעות זמניות, דקות וזוויות', [
       'שעה זמנית היא 1/12 מהטווח שנבחר. דקה זמנית היא 1/60 מהשעה הזמנית. היסט בדקות קבועות שומר את משך השעון, והיסט בדקות זמניות משתנה עם אורך יום הנץ–שקיעה שנבחר. בשיטת המעלות משתמשים בחציית זווית של מרכז השמש. כשהחצייה אינה מתקיימת, זמן התלוי בה חסר, למעט כלל חלופי שמוגדר במפורש בפרופיל.',
       'הנץ והשקיעה המוצגים, בסיס שעות הנץ–שקיעה, גבולות שמע ותפילה, גבולות מנחה וחצות הם הגדרות עצמאיות. כך שני לוחות יכולים להציג אותה שקיעה ולחשב סוף שמע שונה.',
     ]],
     ['עיגול וקריאת התצוגה', [
-      'נקודה אחרי השעה מציינת את חצי הדקה הראשון ונקודתיים מציינות את חצי הדקה השני. בעתים לבינה נץ ושקיעה מעוגלים לרבע דקה. בהדלקה ובזמני צאת המחושבים בהיסט של דקות קבועות מהשקיעה, מסמנים את חצי הדקה. אם העיגול לרבע דקה מעביר לדקה הבאה, מציגים אותה ללא סימון. תצוגת שניות מציגה את הזמן המחושב לשנייה הקרובה.',
+      'נקודה אחרי השעה מציינת את חצי הדקה הראשון ונקודתיים מציינות את חצי הדקה השני. בתצוגת רבע דקה נץ ושקיעה מעוגלים ל־15 שניות. בהדלקה ובזמני צאת המחושבים בהיסט של דקות קבועות מהשקיעה, מסמנים את חצי הדקה. אם העיגול לרבע דקה מעביר לדקה הבאה, מציגים אותה ללא סימון. תצוגת שניות מציגה את הזמן המחושב לשנייה הקרובה.',
       'קו מפריד מציין זמן חסר. נקודה לבדה מציינת שהזמן אינו חל בתאריך זה. בהשוואה ללוח אחר, הכללים שלו קובעים מה משמעות פער בתצוגה.',
-    ], [['https://itimlabina.co.il/articles/אפשרויות_העיגול_באתר', 'עתים לבינה · אפשרויות העיגול']]],
+    ]],
   ] },
   verification: { label: 'בדיקות והשוואות', sections: [
     ['איך נמדדה התאמה', [
@@ -195,8 +176,6 @@ const topics = {
     ]],
     ['הרב מרדכי אליהו · מעשה ניסים', [eliyahuOnlineComparison, eliyahuRulesComparison, eliyahuPrintComparison, eliyahuComparison], [eliyahuPrint, maaseNissim]],
     ['לוח אור החיים', [orHachaimComparison, karvenuComparison], [orHachaim, orHachaimSunset, orHachaimShabbat]],
-    ['עתים לבינה', [itimWeeklyComparison, itimJerusalemComparison, 'בטבלת בית שמש נבדקו גם חלופות מישור, משיכיר וגבולות יום אחרות. ' +
-      itimBeitShemeshComparison], [itimDaily, itimWeekly, itimPrint]],
     ['חב״ד · בעל התניא', [chabadComparison], [chabadLondon, chabadMelbourne]],
   ] },
   data: { label: 'נתוני הלוח', sections: [
@@ -245,7 +224,7 @@ export function sourceGuidePage(sectionId, methods, disclaimer, enc) {
   let content;
   if (sectionId === 'profiles') {
     const groups = [...new Set(methods.map(method => method.group))];
-    content = '<p class="source-note">' + enc(disclaimer) + '</p>' + groups.map(group =>
+    content = groups.map(group =>
       '<section class="source-group"><h3>' + enc(group) + '</h3><ul class="source-profiles">' +
       methods.filter(method => method.group === group).map(method =>
         '<li><button type="button" data-source-profile="' + enc(method.id) + '"><strong>' + enc(method.name) +
@@ -254,12 +233,14 @@ export function sourceGuidePage(sectionId, methods, disclaimer, enc) {
   } else {
     content = topics[sectionId].sections.map(item => section(item, enc)).join('');
   }
-  return '<div class="sources">' + navigation + '<div class="source-body">' + content + '</div></div>';
+  return '<div class="sources">' + navigation + '<div class="source-body"><p class="source-note">' +
+    enc(disclaimer) + '</p>' + content + '</div></div>';
 }
 
-export function sourceProfilePage(method, backLabel, enc) {
+export function sourceProfilePage(method, backLabel, independenceNotice, enc) {
   const { explanation, verification, refs = [] } = notesFor(method);
   return '<div class="sources source-body"><p class="source-context">' + enc(method.group) + '</p>' +
+    '<p class="source-note">' + enc(independenceNotice) + '</p>' +
     section(['עקרונות החישוב', explanation], enc) +
     '<section class="source-section"><h3>הגדרות הפרופיל</h3>' + profileDefinition(method, enc) + '</section>' +
     section(['תחום האימות', [verification]], enc) +

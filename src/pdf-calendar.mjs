@@ -1,20 +1,22 @@
-import { createPdf, writePdfText } from './pdf-document.mjs?v=8';
-import { drawReferencePage } from './pdf-reference-layout.mjs?v=11';
-export { loadPdfFonts as loadPdfResources } from './pdf-document.mjs?v=8';
+import { createPdf, writePdfShape, writePdfText } from './pdf-document.mjs';
+import { drawReferencePage } from './pdf-reference-layout.mjs';
+import { drawPrintedWeek } from './pdf-printed-week.mjs';
+import { printedWeekNeedsTerrain, printedWeekPreset } from './pdf-printed-week-times.mjs';
+export { loadPdfFonts as loadPdfResources } from './pdf-document.mjs';
 
 const shabbatTimes = ['candles', 'havdalah', 'havdalahRt'];
-const basic = ['dawn', 'tallit', 'rise', 'shema', 'noon', 'set', 'night', ...shabbatTimes];
-const expanded = ['dawn', 'tallit', 'rise', 'shema', 'tefila', 'noon', 'mincha', 'plag', 'set', 'night', ...shabbatTimes];
-const referenceTimes = ['dawn', 'tallit', 'rise', 'shema', 'graShema', 'tefila', 'graTefila',
+const prayerTimes = ['mgaShema', 'graShema', 'mgaTefila', 'graTefila'];
+const basic = ['dawn', 'tallit', 'rise', ...prayerTimes, 'noon', 'set', 'night', ...shabbatTimes];
+const expanded = ['dawn', 'tallit', 'rise', ...prayerTimes, 'noon', 'mincha', 'plag', 'set', 'night', ...shabbatTimes];
+const referenceTimes = ['dawn', 'tallit', 'rise', ...prayerTimes,
   'noon', 'mincha', 'minchaSmall', 'plag', 'set', 'night', ...shabbatTimes];
 const referenceEvents = ['fastStart', 'fastEvening', 'fastEnd', 'chametzEat', 'chametzBurn'];
 const plain = { paper: '#ffffff', ink: '#20262a', accent: '#283945', secondary: '#283945',
   gold: '#a4adb3', light: '#edf1f3', rule: '#d0d7dc', background: '#ffffff', columns: 1 };
 
 export const pdfTimeLabels = {
-  dawn90: 'עלות נוספת', shema: 'סוף קריאת שמע', graShema: 'סוף ק״ש מנץ לשקיעה',
-  tefila: 'סוף זמן תפילה', graTefila: 'סוף תפילה מנץ לשקיעה', musaf: 'סוף זמן מוסף',
-  rt: 'צאת רבנו תם', rtFixed: 'רבנו תם · 72 דק׳', rtSeasonal: 'רבנו תם · 72 דק׳ זמניות',
+  dawn90: 'עלות נוספת', musaf: 'סוף זמן מוסף',
+  rtFixed: 'רבנו תם · 72 דק׳', rtSeasonal: 'רבנו תם · 72 דק׳ זמניות',
   rtDegrees: 'רבנו תם · 16.1°', stars85: 'צאת הכוכבים · 8.5°', stars928: 'צאת הכוכבים · 9.28°',
   fastStart: 'תחילת הצום', fastEvening: 'תחילת הצום בערב', fastEnd: 'סיום הצום',
 };
@@ -42,6 +44,11 @@ export const pdfDesigns = [
     table: 'month', times: basic, format: 'A4 לאורך', width: 210, height: 297 },
   { ...plain, id: 'weekly-table', name: 'טבלה שבועית', detail: 'שבוע אחד בטבלה מרווחת',
     table: 'week', times: expanded, format: 'A4 לרוחב', width: 297, height: 210 },
+  { ...plain, id: 'printed-week', name: 'לוח שבועי מודפס', detail: 'שבוע בעמוד, עם זמנים משני צדי הערות היום',
+    times: [], preparePreset: printedWeekPreset, presetNeedsTerrain: printedWeekNeedsTerrain,
+    format: 'A4 לרוחב', width: 297, height: 210, ink: '#262626', accent: '#343434',
+    rule: '#949494',
+  },
 ];
 
 const unitsPerMm = 4;
@@ -134,20 +141,53 @@ function timeHeading(ctx, label, width) {
   return size >= 8.5 ? { lines: best.pair, size } : { lines, size: 11 };
 }
 
+function traceRoundedRect(ctx, x, y, width, height, radius = 0) {
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(x, y, width, height, radius);
+  } else {
+    ctx.rect(x, y, width, height);
+  }
+}
+
 function rect(ctx, x, y, width, height, color, radius = 0) {
+  const layer = textLayers.get(ctx);
+  if (layer?.shapes) {
+    const t = ctx.getTransform();
+    layer.shapes.push({
+      type: 'rect',
+      x: (x * t.a + t.e) / 2, y: (y * t.d + t.f) / 2,
+      width: (width * t.a) / 2, height: (height * t.d) / 2,
+      color, radius: Array.isArray(radius) ? radius.map(r => r * Math.min(t.a, t.d) / 2) : radius * Math.min(t.a, t.d) / 2,
+    });
+    return;
+  }
   ctx.beginPath();
-  ctx.roundRect(x, y, width, height, radius);
+  traceRoundedRect(ctx, x, y, width, height, radius);
   ctx.fillStyle = color;
   ctx.fill();
 }
 
-function rule(ctx, x1, x2, y, color, width = 1) {
+function rule(ctx, x1, x2, y, color, width = 1, dash = []) {
+  const layer = textLayers.get(ctx);
+  if (layer?.shapes) {
+    const t = ctx.getTransform();
+    layer.shapes.push({
+      type: 'line',
+      x1: (x1 * t.a + t.e) / 2, y1: (y * t.d + t.f) / 2,
+      x2: (x2 * t.a + t.e) / 2, y2: (y * t.d + t.f) / 2,
+      color, lineWidth: width * Math.min(t.a, t.d) / 2,
+      dash: dash.map(length => length * t.a / 2),
+    });
+    return;
+  }
   ctx.beginPath();
   ctx.moveTo(x1, y);
   ctx.lineTo(x2, y);
   ctx.lineWidth = width;
   ctx.strokeStyle = color;
+  ctx.setLineDash(dash);
   ctx.stroke();
+  ctx.setLineDash([]);
 }
 
 function geometry(design) {
@@ -157,7 +197,7 @@ function geometry(design) {
   const gutter = 26;
   return {
     width, height, margin, gutter, weekTop: design.columns === 2 ? 102 : 120,
-    dayBottom: height - 61, weekHeader: 24,
+    dayBottom: height - (design.id === 'printed-week' ? 68 : 61), weekHeader: 24,
     panelWidth: (width - margin * 2 - gutter * (design.columns - 1)) / design.columns,
     dateWidth: design.columns === 2 ? 75 : 100,
   };
@@ -215,7 +255,9 @@ export function planPdfCalendar(calendar, design) {
   }
   const scheduled = calendar.times.filter(time => design.table || !time.event);
   const alerts = design.table ? [] : calendar.times.filter(time => time.event);
-  const limit = design.table === 'month' ? 10 : design.table === 'week' || (calendar.usingPreset && design.columns === 2) ? 13 : 9;
+  const limit = design.preparePreset && calendar.usingPreset ? Math.max(1, scheduled.length) :
+    design.table === 'month' || design.id === 'printed-week' ? 10 :
+    design.table === 'week' || (calendar.usingPreset && design.columns === 2) ? 13 : 9;
   const groupCount = Math.max(1, Math.ceil(scheduled.length / limit));
   const timeGroups = scheduled.length ? chunks(scheduled, Math.ceil(scheduled.length / groupCount)) : [[]];
   const mainStudies = design.id === 'illustrated' ? [] : calendar.studies.slice(0, 1);
@@ -233,14 +275,22 @@ export function planPdfCalendar(calendar, design) {
     });
   });
   if (design.table) return planTables(ctx, weeks, series, design, box, calendar);
+  if (design.id === 'printed-week') return weeks.flatMap(week => series.map(item => ({
+    ...item, columns: [week.map(day => ({ day }))],
+  })));
   return chunks(weeks, design.columns).flatMap(period => series.map(item => ({
     ...item, columns: period.map(week => measureWeek(ctx, week, item, box)),
   })));
 }
 
 function paintBackdrop(ctx, design, { width, height }, reference = false) {
-  ctx.fillStyle = design.background;
-  ctx.fillRect(0, 0, width, height);
+  const layer = textLayers.get(ctx);
+  if (layer?.shapes) {
+    rect(ctx, 0, 0, width, height, design.background);
+  } else {
+    ctx.fillStyle = design.background;
+    ctx.fillRect(0, 0, width, height);
+  }
   if (design.id === 'illustrated') {
     const colors = [
       [0.12, 0.12, 0.35, '#d99672'], [0.52, 0.02, 0.26, '#c8b18b'], [0.89, 0.06, 0.40, '#7393bd'],
@@ -279,8 +329,19 @@ function paintBackdrop(ctx, design, { width, height }, reference = false) {
   const inset = design.id === 'monochrome' ? 24 : 23;
   const radius = design.id === 'illustrated' ? 15 : 1;
   rect(ctx, inset, inset, width - inset * 2, height - inset * 2, design.paper, radius);
+  const strokeRadius = radius - Math.min(radius, 3);
+  if (layer?.shapes) {
+    const t = ctx.getTransform();
+    layer.shapes.push({
+      type: 'strokeRect',
+      x: ((inset + 5) * t.a + t.e) / 2, y: ((inset + 5) * t.d + t.f) / 2,
+      width: ((width - (inset + 5) * 2) * t.a) / 2, height: ((height - (inset + 5) * 2) * t.d) / 2,
+      color: design.gold, radius: strokeRadius * Math.min(t.a, t.d) / 2, lineWidth: Math.min(t.a, t.d) / 2,
+    });
+    return;
+  }
   ctx.beginPath();
-  ctx.roundRect(inset + 5, inset + 5, width - (inset + 5) * 2, height - (inset + 5) * 2, radius - Math.min(radius, 3));
+  traceRoundedRect(ctx, inset + 5, inset + 5, width - (inset + 5) * 2, height - (inset + 5) * 2, strokeRadius);
   ctx.lineWidth = 1;
   ctx.strokeStyle = design.gold;
   ctx.stroke();
@@ -397,14 +458,15 @@ function drawWeek(ctx, design, box, rows, index) {
 
 function drawFooter(ctx, design, { width, height, margin }, calendar, index, count) {
   const right = width - margin;
+  const baseline = height - (design.id === 'printed-week' ? 60 : 51);
   ctx.fillStyle = design.ink;
   font(ctx, 10);
   const notes = wrap(ctx, calendar.disclaimer, width - margin * 2 - 75);
   if (calendar.credit) notes.push(calendar.credit);
   if (calendar.warning) notes.push(calendar.warning);
-  notes.forEach((line, i) => write(ctx, line, right, height - 51 + i * 11));
+  notes.forEach((line, i) => write(ctx, line, right, baseline + i * 11));
   font(ctx, 11, true);
-  write(ctx, (index + 1) + ' / ' + count, margin, height - 48, { align: 'left', direction: 'ltr' });
+  write(ctx, (index + 1) + ' / ' + count, margin, baseline + 3, { align: 'left', direction: 'ltr' });
 }
 
 const tableHeaderHeight = 46;
@@ -416,7 +478,7 @@ function planTables(ctx, weeks, series, design, box, calendar) {
   const room = box.dayBottom - box.weekTop - tableHeaderHeight;
   const periods = [];
   for (const week of weeks) {
-    const middle = week[3];
+    const middle = week[Math.min(3, week.length - 1)];
     const key = design.table === 'week' ? middle.fullDate : middle.iso < calendar.start.iso ? calendar.start.month :
       middle.iso > calendar.end.iso ? calendar.end.month : middle.month;
     if (periods.at(-1)?.key !== key) periods.push({ key, weeks: [] });
@@ -522,6 +584,11 @@ function renderPage(ctx, calendar, design, box, page, index, total) {
     drawReferencePage(ctx, calendar, design, page, index, total, { font, write, writeClock, rect, rule, wrap });
     return;
   }
+  if (design.id === 'printed-week') {
+    drawPrintedWeek(ctx, calendar, design, box, page, { font, write, writeClock, rect, rule, wrap });
+    drawFooter(ctx, design, box, calendar, index, total);
+    return;
+  }
   paintBackdrop(ctx, design, box);
   drawHeader(ctx, design, box, calendar, page);
   if (design.table) drawTable(ctx, design, box, page);
@@ -531,24 +598,30 @@ function renderPage(ctx, calendar, design, box, page, index, total) {
 
 export async function exportPdfCalendar(calendar, design, pages, progress, signal) {
   const pdf = await createPdf(design);
+  const vectorOnly = design.id !== 'illustrated';
   const canvas = document.createElement('canvas');
   const box = geometry(design);
-  canvas.width = box.width * 2;
-  canvas.height = box.height * 2;
+  canvas.width = vectorOnly ? 1 : box.width * 2;
+  canvas.height = vectorOnly ? 1 : box.height * 2;
   const ctx = canvas.getContext('2d', { alpha: false });
-  const layer = { texts: [] };
+  const layer = { texts: [], shapes: vectorOnly ? [] : null };
   textLayers.set(ctx, layer);
   try {
     for (let index = 0; index < pages.length; index += 1) {
       signal.throwIfAborted();
       layer.texts.length = 0;
+      if (layer.shapes) layer.shapes.length = 0;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.save();
       ctx.scale(2, 2);
       renderPage(ctx, calendar, design, box, pages[index], index, pages.length);
       ctx.restore();
       if (index) pdf.addPage();
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.89), 'JPEG', 0, 0, design.width, design.height);
+      if (vectorOnly) {
+        for (const shape of layer.shapes) writePdfShape(pdf, shape);
+      } else {
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.89), 'JPEG', 0, 0, design.width, design.height);
+      }
       for (const text of layer.texts) writePdfText(pdf, { ...text, x: text.x / 2, y: text.y / 2, scaleY: text.scaleY / 2 });
       progress(index + 1);
       await new Promise(resolve => setTimeout(resolve, 0));

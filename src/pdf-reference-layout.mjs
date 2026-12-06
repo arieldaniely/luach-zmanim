@@ -7,13 +7,17 @@ const body = 'Ofek David';
 const display = 'Ofek Serif';
 const headings = {
   dawn: ['עלות', 'השחר:'], tallit: ['טלית', 'ותפילין:'], rise: ['נץ', 'החמה:'],
-  shema: ['קריאת', 'שמע:'], graShema: ['ק״ש', 'גר״א:'], tefila: ['זמן', 'תפילה:'], graTefila: ['תפילה', 'גר״א:'],
+  mgaShema: ['סזק״ש', 'מג״א:'], graShema: ['סזק״ש', 'גר״א:'],
+  mgaTefila: ['סז״ת', 'מג״א:'], graTefila: ['סז״ת', 'גר״א:'],
   noon: ['חצות', 'היום:'], mincha: ['מנחה', 'גדולה:'], minchaSmall: ['מנחה', 'קטנה:'],
   plag: ['פלג', 'המנחה:'], set: ['שקיעת', 'החמה:'], night: ['צאת', 'הכוכבים:'],
 };
 const isolate = text => '\u2066' + text + '\u2069';
 const unique = values => [...new Set(values.filter(Boolean))];
-const clock = value => value.replace(/^(\d{1,2})(?=:)/, hour => String(Number(hour) % 12 || 12));
+const clock = value => value.replace(/^(\d{1,2})(?=:)/, hour => {
+  const n = Number(hour);
+  return n >= 13 ? String(n - 12) : hour;
+});
 
 function eventTimes(day, page, calendar) {
   const values = day.times[page.method];
@@ -59,7 +63,7 @@ export function drawReferencePage(ctx, calendar, design, page, index, count, { f
 
   const days = page.columns.flat().map(({ day }) => day);
   const months = unique(days.map(day => day.hebrewMonth)).join(' - ');
-  const years = unique(days.map(day => day.hebrewYear)).join('–');
+  const years = unique(days.map(day => 'ה' + day.hebrewYear)).join('–');
   const civilYears = unique(days.map(day => day.civilYear));
   const civil = civilYears.length === 1
     ? unique(days.map(day => day.civilMonth)).join('–') + ' ' + civilYears[0]
@@ -68,8 +72,8 @@ export function drawReferencePage(ctx, calendar, design, page, index, count, { f
   const badge = Math.min(185, Math.max(86, ctx.measureText(months).width / unit + 20));
   box(816 - badge, 31, badge, 21, design.accent, [0, 11, 0, 11]);
   text(months, 809, 41, 19.2, { family: display, bold: true, color: '#ffffff', max: badge - 13 });
-  text('ה' + years, 810 - badge, 42, 18, { family: display, bold: true, max: 132 });
-  const yearWidth = Math.min(132, ctx.measureText('ה' + years).width / unit);
+  text(years, 810 - badge, 42, 18, { family: display, bold: true, max: 132 });
+  const yearWidth = Math.min(132, ctx.measureText(years).width / unit);
   text('(' + civil + ')', 802 - badge - yearWidth, 43, 11.5, { max: 125 });
   const study = days.map(day => day.printEditorial?.study || day.studies.find(item => item.id === 'dafyomi')?.name).filter(Boolean);
   const studyRange = study.length > 1 && study[0] !== study.at(-1) ? study[0] + ' – ' + study.at(-1) : study[0];

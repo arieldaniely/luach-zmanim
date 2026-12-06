@@ -1,4 +1,4 @@
-import { hebrewNumber } from './calendar.mjs?v=8';
+import { hebrewNumber } from './calendar.mjs';
 import { localEvents, localLearning, localReadings } from './local-calendar.mjs';
 
 const books = {

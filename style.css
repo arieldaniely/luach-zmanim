@@ -756,6 +756,7 @@ details[open] > summary::after { transform: rotate(180deg); }
   .card-cards .card-date { flex-wrap: wrap; }
   .card-cards .card-body dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.pdf-swatch[data-design=printed-week] { --swatch-edge: #454545; --swatch-accent: #343434; --swatch-sheet: #eeeeee; border-radius: 6px; }
 @media print {
   :root, body { color: #151515; background: white; }
   body > :not(#print-area) { display: none !important; }

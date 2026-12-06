@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { calendarDay, dayNumber, offsetDay } from '../src/calendar.mjs';
 import { dailyContent } from '../src/daily-content.mjs';
+import { horizonWindow } from '../src/daily-zmanim.mjs';
 import { halachaArchiveEntries } from '../src/halachayomit-data.mjs';
 import { halachaYomit } from '../src/halachayomit.mjs';
 import { calculateDay, timeMap } from '../src/methods.mjs';
@@ -10,6 +11,22 @@ import { terrainProfiles } from '../src/terrain-horizon.mjs';
 
 const jerusalem = { id: 'jerusalem', lat: 31.778, lon: 35.235, elevation: 800, tz: 'Asia/Jerusalem', israel: true, candles: 40 };
 const date = iso => calendarDay(dayNumber(iso), jerusalem);
+
+test('the horizon follows daylight and the night across the civil date change', () => {
+  const start = Date.parse('2026-12-06T00:00:00+02:00');
+  const hour = 3_600_000;
+  const readings = { rise: start + 6 * hour, set: start + 16 * hour };
+  const previousSet = start - 8 * hour;
+  const nextRise = start + 30 * hour;
+  assert.deepEqual(horizonWindow(start + 11 * hour, readings, previousSet, nextRise),
+    { phase: 'day', end: readings.set, progress: 0.5 });
+  assert.deepEqual(horizonWindow(start + 23 * hour, readings, previousSet, nextRise),
+    { phase: 'night', end: nextRise, progress: 0.5 });
+  assert.deepEqual(horizonWindow(start + hour, readings, previousSet, nextRise),
+    { phase: 'night', end: readings.rise, progress: 9 / 14 });
+  assert.equal(horizonWindow(start + 23 * hour, readings, previousSet, null), null);
+  assert.equal(horizonWindow(start + hour, readings, null, nextRise), null);
+});
 
 test('explicit variants are consistent across methods, including a duration and polar omissions', () => {
   const day = date('2026-11-29');

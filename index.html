@@ -37,6 +37,7 @@
         <div class="daily-date">
           <h1 id="daily-heading">זמני היום</h1>
           <p id="daily-meta"></p>
+          <button type="button" class="daily-location" id="daily-location"><span data-icon="pin"></span><span id="daily-location-name"></span></button>
         </div>
         <div class="daily-nav" aria-label="בחירת יום">
           <button type="button" class="button icon-button" id="day-back" aria-label="היום הקודם" data-icon="right"></button>
@@ -47,6 +48,14 @@
           <button type="button" class="button daily-today" id="daily-today">היום</button>
         </div>
       </header>
+      <div class="daily-horizon" id="daily-horizon" hidden>
+        <div><span id="daily-clock-label"></span><bdi id="daily-clock"></bdi></div>
+        <div class="horizon-middle" id="daily-horizon-middle" hidden>
+          <span id="daily-horizon-caption" hidden></span>
+          <div class="horizon-track" id="daily-track" aria-hidden="true"><span></span></div>
+        </div>
+        <div><span id="daily-next-label"></span><bdi id="daily-next-time"></bdi></div>
+      </div>
       <div class="daily-core">
         <div class="daily-times">
           <div id="daily-slots"></div>
@@ -54,9 +63,10 @@
             <span id="daily-method"></span>
             <div class="daily-actions">
               <button type="button" class="button outlined" id="daily-sky" aria-haspopup="dialog" aria-controls="sky-dialog"><span data-icon="globe"></span> הדמיית שמיים</button>
-              <button type="button" class="button primary" id="daily-details">כל זמני היום <span data-icon="left"></span></button>
+              <button type="button" class="button primary" id="daily-details" aria-haspopup="dialog" aria-controls="day-dialog">כל זמני היום <span data-icon="left"></span></button>
             </div>
           </div>
+          <p class="notice" id="daily-source-notice"></p>
         </div>
         <aside class="daily-context" aria-labelledby="daily-context-heading">
           <h2 id="daily-context-heading">בלוח היום</h2>
@@ -204,6 +214,15 @@
         <button type="button" id="dialog-close" class="button icon-button" aria-label="סגירה" data-icon="close"></button>
       </div>
       <div id="dialog-content"></div>
+    </div>
+  </dialog>
+  <dialog id="day-dialog" aria-labelledby="day-dialog-title">
+    <div class="day-dialog-frame">
+      <header class="dialog-header">
+        <div><h2 id="day-dialog-title"></h2><p id="day-dialog-meta"></p></div>
+        <form method="dialog"><button type="submit" class="button icon-button" id="day-dialog-close" aria-label="סגירה" data-icon="close"></button></form>
+      </header>
+      <div id="day-dialog-content"></div>
     </div>
   </dialog>
   <dialog id="sky-dialog" aria-labelledby="sky-title">

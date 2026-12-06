@@ -8,12 +8,13 @@ import { calculateDay, calendarTimeSelection, currentProfileId, defaultCandleMin
 import { usesTerrain } from './profile-rules.mjs';
 import { defaultObservances, groupObservances, loadObservances, observanceCredit, observanceMap, observances } from './observances.mjs';
 import { localEvents, localLearning, localReadings } from './local-calendar.mjs';
-import { dateInZone, formatTime, solarDay } from './solar.mjs';
+import { dateInZone, formatTime, MINUTE, solarDay } from './solar.mjs';
 import { dailyContent, monthVerse } from './daily-content.mjs';
 import { halachaYomit } from './halachayomit.mjs';
 import { loadTerrainHorizon } from './terrain-horizon.mjs';
 import { isBlessingNight, moonBlessingNotes } from './moon-blessing.mjs';
 import { installDatePicker } from './date-picker.mjs';
+import { dailyCardRows, dailyTimeRows, featuredEvents, horizonWindow, primaryTimes, zmanAlternatives, zmanPresentation } from './daily-zmanim.mjs';
 
 if (location.hostname === '127.0.0.1') {
   const setupLink = document.getElementById('offline-setup-link');
@@ -51,6 +52,16 @@ const icons = {
   link: '<path d="m10 13 4-4m-6 6-2 2a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m4 1 2-2a3.5 3.5 0 0 1 5 5l-4 4a3.5 3.5 0 0 1-5 0" transform="translate(1 0)"/>',
   download: '<path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+  dawn: '<path d="M3 17h18M5 21h14m-7-17v3m-6 2 2 2m10-2-2 2m-8 6a4 4 0 1 1 8 0"/>',
+  rise: '<path d="M3 18h18m-12-6 3-3 3 3m-3-3v7M5 14l1 1m12 0 1-1M12 4v2"/>',
+  set: '<path d="M3 18h18m-12-5 3 3 3-3m-3-4v7M5 14l1 1m12 0 1-1M12 4v2"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  moon: '<path d="M20.5 15A8.5 8.5 0 0 1 9 3.5 8.7 8.7 0 1 0 20.5 15Z"/>',
+  stars: '<path d="m9 4 1.6 4.4L15 10l-4.4 1.6L9 16l-1.6-4.4L3 10l4.4-1.6L9 4Zm9 10 1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1 1-2.5Z"/>',
+  candles: '<path d="M4 21h16M6 21v-8h4v8m4 0V9h4v12M8 10c-2-1-2-2 0-4 2 2 2 3 0 4Zm8-4c-2-1-2-2 0-4 2 2 2 3 0 4Z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  tallit: '<path d="M4 5h16v12H4zm3 0v12m2-12v12m6-12v12m2-12v12M5 17v3m4-3v3m6-3v3m4-3v3"/>',
+  fast: '<path d="M8 7c0 4-3 6-3 9a7 5 0 0 0 14 0c0-3-3-5-3-9H8ZM6 4h12M4 20 20 4"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
 };
 function icon(name) {
@@ -279,23 +290,32 @@ function renderTerrainStatus() {
 
 function ensureTerrain(retry = false) {
   const key = terrainKey();
-  if (terrainRequests.has(key) && !retry) return;
+  const existing = terrainRequests.get(key);
+  if (existing && (!retry || existing.loading)) return;
   if (terrainRequests.size >= 6) {
     const removable = [...terrainRequests].find(([other, request]) => other !== key && !request.loading);
     if (removable) terrainRequests.delete(removable[0]);
   }
   const terrain = { loading: true };
+  const place = state.place;
   terrainRequests.set(key, terrain);
   renderTerrainStatus();
-  terrain.promise = loadTerrainHorizon(state.place).then(profiles => { terrain.profiles = profiles; })
+  // Let the browser paint the current times before the survey samples the surrounding terrain.
+  terrain.promise = new Promise(resolve => {
+    if (document.hidden) setTimeout(resolve, 0);
+    else requestAnimationFrame(() => setTimeout(resolve, 0));
+  }).then(() => loadTerrainHorizon(place)).then(profiles => { terrain.profiles = profiles; })
     .catch(() => { terrain.error = true; }).finally(() => {
       terrain.loading = false;
       if (terrainKey() !== key || activeTerrain() !== terrain) return;
       calculated = new Map();
       renderObservanceStatus();
       renderTerrainStatus();
-      renderPage();
-      if (dialog.open && detailDay !== null) renderDetailTerrain(detailDay);
+      if (terrain.profiles && wantsTerrain()) renderPage();
+      if (dayDialog.open) {
+        if (terrain.profiles) renderDayTimes();
+        refreshDayTerrain();
+      }
     });
   renderObservanceStatus();
 }
@@ -407,14 +427,23 @@ function localClock(value, id, method, afterDark = false) {
   const place = id === 'candles' ? { ...state.place, candleOverride: preferredCandleOffset() } : state.place;
   return formatProfileTime(value, place.tz, state.seconds, id, method, afterDark, place, state.roundLeChumra);
 }
-function clockHtml(value, shift = 0) {
+function clockHtml(value, shift = 0, stacked = false) {
   const clock = /^(\d{1,2}:\d{2})(:\d{2})$/.exec(value);
   const half = /^\d{1,2}:\d{2}([.:])$/.exec(value)?.[1];
   const title = half === '.' ? 'חצי הדקה הראשון' : 'חצי הדקה השני';
   const shiftTag = shift === 1 ? '<sup class="day-shift" title="חל ביום שלמחרת">+1</sup>'
     : shift === -1 ? '<sup class="day-shift" title="חל ביום הקודם">−1</sup>' : '';
+  const parts = stacked && /^(\d{1,2}):(\d{2})(:\d{2}|[.:])?$/.exec(value);
+  if (parts) {
+    const [, hours, minutes, precision] = parts;
+    return '<bdi class="clock clock-stacked" dir="ltr"' + (half ? ' title="' + title + '"' : '') +
+      '><span class="daily-sr-only">' + enc(value) + '</span><span aria-hidden="true">' + hours.padStart(2, '0') +
+      '</span><span aria-hidden="true">' + minutes + (precision ? '<small>' + precision + '</small>' : '') + '</span>' +
+      shiftTag + '</bdi>';
+  }
   return '<bdi class="clock"' + (/^\d{1,2}:/.test(value) ? ' dir="ltr"' : '') + (half ? ' title="' + title + '"' : '') + '>' +
-    (clock ? clock[1] + '<span class="clock-seconds">' + clock[2] + '</span>' : enc(value)) + shiftTag + '</bdi>';
+    (clock ? clock[1] + '<span class="clock-seconds">' + clock[2] + '</span>' : half
+      ? enc(value.slice(0, -1)) + '<span class="half-minute">' + half + '</span>' : enc(value)) + shiftTag + '</bdi>';
 }
 const usesHalfMarks = () => !state.seconds && state.methods.some(id => {
   const rounding = methodMap.get(id)?.settings.rounding;
@@ -437,7 +466,7 @@ function eventApplies(day, id) {
   return !onlyEvent.has(id) || conditions[id];
 }
 
-function values(day, id, inspect = false) {
+function values(day, id) {
   if (!eventApplies(day, id)) return '<span class="dash" title="הזמן אינו חל ביום זה">·</span>';
   const shown = state.methods.map(method => localClock(day.values[method][id], id, method, day.candlesAfterDark));
   const extra = id === 'candles' && day.candlesAfterDark ? '<span class="after-dark"> אחרי החשכה</span>' : '';
@@ -446,10 +475,7 @@ function values(day, id, inspect = false) {
     const time = shown[index];
     const raw = day.values[method][id];
     const content = clockHtml(time, dayShiftFor(raw, id, day.iso));
-    const item = inspect ? timeMap.get(id) : null;
-    return inspect && !item.duration && Number.isFinite(raw)
-      ? skyButton(id, content, 'הדמיה בזמן ' + item.name + ' · ' + time + ' · ' + methodMap.get(method).name, method)
-      : content;
+    return content;
   }
   if (new Set(shown).size === 1) return clock(0) + extra;
   return '<div class="compare">' + shown.map((_, index) =>
@@ -461,12 +487,12 @@ function eventLabels(day, calendarIds) {
   return calendarNotes(day, calendarIds).map(label => '<span class="event">' + enc(label) + '</span>').join('');
 }
 
-function cellTime(day, id, method) {
+function cellTime(day, id, method, stacked = false) {
   if (!method) return values(day, id);
   const applies = eventApplies(day, id);
   const raw = applies ? day.values[method][id] : null;
   return clockHtml(applies ? localClock(raw, id, method, day.candlesAfterDark) : '·',
-    applies ? dayShiftFor(raw, id, day.iso) : 0) +
+    applies ? dayShiftFor(raw, id, day.iso) : 0, stacked) +
     (id === 'candles' && day.candlesAfterDark ? '<span class="after-dark"> אחרי החשכה</span>' : '');
 }
 
@@ -480,26 +506,128 @@ function skyButton(id, content, label, method) {
     '" title="' + enc(label) + '">' + content + '</button>';
 }
 
+const compactLabels = {
+  noon: 'היום', midnight: 'הלילה', mincha: 'גדולה', minchaSmall: 'קטנה', plag: 'פלג', night: 'לפי השיטה', rt: 'רבנו תם',
+};
+const shortCardTitles = {
+  dawn: 'ע״ה', tallit: 'טלית ותפילין', rise: 'נץ', shema: 'סו״ז ק״ש', tefila: 'סו״ז תפילה',
+  set: 'שקיעה', night: 'צה״כ', candles: 'הדלקה', havdalah: 'צאת שבת', fastStart: 'תחילת צום',
+  fastEvening: 'תחילת צום', fastEnd: 'סיום צום', chametzEat: 'אכילת חמץ', chametzBurn: 'ביעור חמץ',
+};
+const horizonEvents = [...defaultTimes, ...featuredEvents, 'midnight'];
+let horizonDay;
+
+function adaptiveLabel(full, short = full) {
+  if (full === short) return enc(full);
+  return '<span class="daily-sr-only">' + enc(full) + '</span><span class="daily-label-full" aria-hidden="true">' +
+    enc(full) + '</span><span class="daily-label-short" aria-hidden="true">' + enc(short) + '</span>';
+}
+
+function dailyCards(cards, day, method) {
+  return cards.map(([root, ...ids]) => {
+    const { title, icon: symbol } = zmanPresentation(root);
+    const readouts = ids.length ? ids : [root];
+    const cardTitle = { mincha: 'מנחה', noon: 'חצות', set: 'שקיעת החמה' }[root] ?? title;
+    return '<button type="button" class="daily-card" data-daily-count="' + readouts.length + '" data-daily-zman="' + root +
+      '" aria-haspopup="dialog" aria-controls="day-dialog"><span class="daily-card-label">' + icon(symbol) +
+      '<span>' + adaptiveLabel(cardTitle, shortCardTitles[root]) + '</span>' +
+      '</span><span class="daily-readouts">' + readouts.map(id => '<span data-zman-readout="' + id + '">' + (ids.length
+      ? '<small>' + adaptiveLabel(compactLabels[id] ?? zmanPresentation(id).label, id === 'rt' ? 'ר״ת' : undefined) + '</small>' : '') +
+      cellTime(day, id, method, true) + '</span>').join('') + '</span></button>';
+  }).join('');
+}
+
+function renderHorizon() {
+  if (!horizonDay) return;
+  const day = horizonDay;
+  if (selectedDay === null && day.iso !== today()) {
+    renderDaily();
+    return;
+  }
+  const method = state.methods[0];
+  const now = Date.now();
+  const current = day.iso === today();
+  const readings = day.values[method];
+  const previous = current && day.date > dailyMin ? getDay(offsetDay(day.date, -1)) : null;
+  const tomorrow = current && day.date < dailyMax ? getDay(offsetDay(day.date, 1)) : null;
+  const window = current ? horizonWindow(now, readings, previous?.values[method].set, tomorrow?.values[method].rise) : null;
+  const horizon = $('daily-horizon');
+  const caption = $('daily-horizon-caption');
+  const night = window?.phase === 'night';
+  horizon.classList.toggle('is-night', night);
+  $('daily-horizon-middle').hidden = !window;
+  caption.hidden = !night;
+  if (window) $('daily-track').style.setProperty('--horizon-progress', (window.progress * 100) + '%');
+  if (night) {
+    const remaining = Math.ceil((window.end - now) / MINUTE);
+    const hours = Math.floor(remaining / 60);
+    const minutes = remaining % 60;
+    caption.textContent = 'עד הנץ · ' + [hours && hours + ' ש׳', minutes && minutes + ' דק׳'].filter(Boolean).join(' ');
+  }
+  const showClock = (label, description, readout, value) => {
+    $(label).textContent = description;
+    $(readout).textContent = value;
+  };
+  $('daily-slots').querySelector('.daily-card.is-next')?.classList.remove('is-next');
+  if (current) {
+    let next;
+    for (const source of [day, previous, tomorrow].filter(Boolean)) {
+      for (const id of horizonEvents) {
+        const instant = source.values[method][id];
+        if (Number.isFinite(instant) && instant > now && (!next || instant < next.instant)) {
+          next = { id, instant, source };
+        }
+      }
+    }
+    if (next?.source === day) {
+      $('daily-slots').querySelector('[data-zman-readout="' + next.id + '"]')?.closest('button').classList.add('is-next');
+    }
+    showClock('daily-clock-label', 'שעה מקומית', 'daily-clock', formatTime(Math.floor(now / MINUTE) * MINUTE, state.place.tz));
+    const name = next && zmanPresentation(next.id);
+    const opinion = next && Object.values(primaryTimes).some(ids => ids.includes(next.id)) ? ' · ' + name.label : '';
+    const prefix = next && dateInZone(next.instant, state.place.tz) > day.iso ? 'מחר · ' : 'הבא · ';
+    showClock('daily-next-label', next ? prefix + name.title + opinion : 'הזמן הבא',
+      'daily-next-time', next ? localClock(next.instant, next.id, method, next.source.candlesAfterDark) : '—');
+  } else {
+    showClock('daily-clock-label', 'נץ החמה', 'daily-clock', localClock(readings.rise, 'rise', method));
+    showClock('daily-next-label', 'שקיעה', 'daily-next-time', localClock(readings.set, 'set', method));
+  }
+  horizon.hidden = false;
+}
+
+function dailyShabbatCard(day, method) {
+  const date = offsetDay(day.date, (6 - day.dow + 7) % 7);
+  if (date > dailyMax) return '';
+  const shabbat = getDay(date);
+  const friday = getDay(offsetDay(date, -1));
+  const parsha = localEvents(shabbat.iso, shabbat.iso, state.place.israel)
+    .find(event => event.category === 'parashat')?.hebrew;
+  const label = parsha ? parsha.replace(/^פרשת /, 'שבת ') : day.shabbat ? 'השבת' : 'שבת הקרובה';
+  return '<section class="daily-card daily-shabbat" data-daily-count="3" aria-labelledby="daily-shabbat-title">' +
+    '<h2 class="daily-card-label" id="daily-shabbat-title">' + icon('candles') + '<span>' + enc(label) + '</span></h2>' +
+    '<div class="daily-readouts"><span><small>' + adaptiveLabel('הדלקת נרות', 'הדלקה') + '</small>' +
+    (eventApplies(friday, 'candles') ? cellTime(friday, 'candles', method, true) : '—') +
+    '</span><span><small>צאת שבת</small>' + (shabbat.havdalah ? cellTime(shabbat, 'havdalah', method, true) :
+      '<small>ממשיכים לחג</small>') + '</span></div></section>';
+}
+
 function renderDaily() {
   const day = getDay(detailsDate());
   const method = state.methods[0];
   $('daily-heading').textContent = day.hebrewLabel + ' ' + hebrewNumber(day.h.year);
-  $('daily-meta').textContent = 'יום ' + weekdays[day.dow] + ' · ' + gDate.format(day.date) + ' · ' + state.place.name;
+  $('daily-meta').textContent = 'יום ' + weekdays[day.dow] + ' · ' + gDate.format(day.date);
+  $('daily-location-name').textContent = state.place.name;
   $('daily-date-label').textContent = gDate.format(day.date);
   $('day-back').disabled = day.date <= dailyMin;
   $('day-forward').disabled = day.date >= dailyMax;
   $('daily-today').disabled = day.iso === today();
-  $('daily-method').textContent = methodMap.get(method).name + ' · שעון מקומי';
-  const slots = ['dawn', 'rise', 'mgaShema', 'graShema', 'mgaTefila', 'graTefila', 'set',
-    day.havdalah ? 'havdalah' : day.candles || day.candlesAfterDark ? 'candles' : 'night'];
-  $('daily-slots').innerHTML = '<dl>' + slots.map(id => {
-    const label = timeMap.get(id).name;
-    const content = cellTime(day, id, method);
-    const clickable = eventApplies(day, id) && Number.isFinite(day.values[method][id]);
-    return '<div><dt>' + label + '</dt><dd>' + (clickable
-      ? skyButton(id, content, 'הדמיה בזמן ' + label + ' · ' + localClock(day.values[method][id], id, method, day.candlesAfterDark), method)
-      : content) + '</dd></div>';
-  }).join('') + '</dl>';
+  $('daily-method').textContent = methodMap.get(method).name;
+  const events = featuredEvents.filter(id => eventApplies(day, id)).map(id => [id]);
+  $('daily-slots').innerHTML = dailyCardRows.map((cards, index) =>
+    '<div class="daily-card-row">' + dailyCards(cards, day, method) + (index ? dailyShabbatCard(day, method) : '') + '</div>').join('') +
+    (events.length ? '<div class="daily-card-row daily-event-row">' + dailyCards(events, day, method) + '</div>' : '');
+  horizonDay = day;
+  renderHorizon();
   const { notes, memorials, history } = dailyContent(day, state.place.israel);
   const halacha = halachaYomit(day);
   const featured = [
@@ -510,9 +638,17 @@ function renderDaily() {
     ...memorials.map(({ title }) => ['נפטרו היום', title]),
     ...dayContent(day, state.observances, 'study').map(({ id, name }) => [observanceMap.get(id).label, name]),
   ].slice(0, 2);
+  const readings = localReadings(day.iso, day.iso, state.place.israel, state.place.walled)[0]?.leyning ?? [];
+  featured.push(...readings.map(({ label, text, reference }) => [label, text, reference]));
   $('daily-context').innerHTML = '<dl><div><dt>' + halachaLabel(day, halacha) +
-    '</dt><dd>' + halachaLink(halacha) + '</dd></div>' + featured.map(([label, title]) =>
-    '<div><dt>' + enc(label) + '</dt><dd>' + enc(title) + '</dd></div>').join('') + '</dl>';
+    '</dt><dd>' + halachaLink(halacha) + '</dd></div>' + featured.map(([label, title, reference], index) =>
+    detailEntry(label, readingLabel(title, reference, 'daily-reading-' + index))).join('') + '</dl>';
+}
+
+function readingLabel(text, reference, tooltipId) {
+  if (!reference) return enc(text);
+  return '<span class="reading-reference" tabindex="0" aria-describedby="' + tooltipId + '">' + enc(text) +
+    '<span class="reading-tooltip" id="' + tooltipId + '" role="tooltip">' + enc(reference) + '</span></span>';
 }
 
 function halachaLabel(day, halacha) {
@@ -530,6 +666,12 @@ function moveDay(offset) {
 $('day-back').addEventListener('click', () => moveDay(-1));
 $('day-forward').addEventListener('click', () => moveDay(1));
 $('daily-today').addEventListener('click', () => { selectedDay = null; renderDaily(); });
+$('daily-location').addEventListener('click', () => {
+  $('city-search').focus();
+  $('city-search').select();
+});
+setInterval(renderHorizon, 15_000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) renderHorizon(); });
 installDatePicker({
   min: dailyMin, max: dailyMax, selected: detailsDate,
   today: () => dayNumber(today()), place: () => state.place,
@@ -595,75 +737,176 @@ async function openSky(date, eventId, methodId = state.methods[0]) {
 
 $('daily-sky').addEventListener('click', () => openSky(detailsDate()));
 $('daily-slots').addEventListener('click', event => {
-  const button = event.target.closest('[data-sky-event]');
-  if (button) openSky(detailsDate(), button.dataset.skyEvent, button.dataset.skyMethod);
+  const button = event.target.closest('[data-daily-zman]');
+  const readout = event.target.closest('[data-zman-readout]')?.dataset.zmanReadout;
+  if (button) openDayDetails(detailsDate(), dailyTimeRows.includes(readout) ? readout : button.dataset.dailyZman);
 });
 skyDialog.addEventListener('click', event => { if (event.target === skyDialog) skyDialog.close(); });
 
-function detailTimeGroups(date, withTerrain) {
-  const day = getDay(date);
-  const shown = times.filter(item => Boolean(item.terrain) === withTerrain && timeMatchesPlace(item) && eventApplies(day, item.id));
-  const valuesForDetail = { ...day, values: calculateDay(day, calculationPlace(), state.methods, shown.map(item => item.id)) };
-  const groups = new Map();
-  for (const item of shown) {
-    if (!groups.has(item.group)) groups.set(item.group, []);
-    groups.get(item.group).push(item);
-  }
-  return [...groups].map(([group, items]) => '<details class="detail-group"' +
-    (group === 'בוקר' || withTerrain ? ' open' : '') + '><summary>' + enc(group) + '</summary><dl>' +
-    items.map(({ id, name }) => '<div><dt>' + enc(name) + '</dt><dd>' + values(valuesForDetail, id, true) +
-      '</dd></div>').join('') +
-    '</dl></details>').join('');
+const dayDialog = $('day-dialog');
+const dayDialogContent = $('day-dialog-content');
+const allStudyIds = observances.filter(item => item.kind === 'study').map(item => item.id);
+
+function detailReadout(day, id, method) {
+  const item = timeMap.get(id);
+  if (!Number.isFinite(day.values[method][id])) return '<span class="detail-time-missing">אין שעה זמינה</span>';
+  const time = cellTime(day, id, method);
+  if (item.duration) return time;
+  return skyButton(id, time, 'הדמיה · ' + zmanPresentation(id).label + ' · ' + methodMap.get(method).name, method);
 }
 
-function renderDetailTerrain(date) {
-  const block = $('detail-terrain');
-  if (!block) return;
-  const terrain = activeTerrain();
-  if (terrain?.profiles) {
-    block.innerHTML = detailTimeGroups(date, true) +
-      '<p>זמנים מחושבים לפי תוואי שטח של <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a>.</p>';
-    return;
-  }
-  if (terrain?.loading) {
-    block.innerHTML = '<p role="status">טוען נתוני תוואי שטח לחישוב האופק…</p>';
-    return;
-  }
-  block.innerHTML = (terrain?.error ? '<p role="status">נתוני תוואי השטח אינם זמינים כרגע (לא נמצאו אריחים מקומיים תחת assets/terrain ואין חיבור לאריחים המקוונים).</p>' : '') +
-    '<button type="button" class="button outlined" id="load-detail-terrain">' +
-    (terrain?.error ? 'ניסיון נוסף' : 'חישוב נץ ושקיעה לפי תוואי שטח') + '</button>';
-  $('load-detail-terrain').addEventListener('click', () => {
-    ensureTerrain(Boolean(terrain?.error));
-    renderDetailTerrain(date);
-  });
+function detailEntry(label, time) {
+  return '<div><dt>' + enc(label) + '</dt><dd>' + time + '</dd></div>';
 }
 
-function openDayDetails(date) {
-  const day = getDay(date);
+function detailRow(day, root, hasTerrain) {
+  const method = state.methods[0];
+  const ids = primaryTimes[root] ?? [root];
+  const { title, icon: symbol, description } = zmanPresentation(root);
+  const variants = zmanAlternatives(root, item => timeMatchesPlace(item) && eventApplies(day, item.id));
+  const opinions = ids.filter(id => eventApplies(day, id)).flatMap(id => state.methods.map(profile => ({ id, profile,
+    label: [timeMap.get(id)?.root || primaryTimes[root] ? zmanPresentation(id).label : '', methodMap.get(profile).name]
+      .filter(Boolean).join(' · '),
+  })));
+  const formulas = variants.filter(item => !ids.includes(item.id))
+    .map(item => ({ id: item.id, terrain: timeUsesTerrain(item), profile: method,
+      label: zmanPresentation(item.id).label, formula: true }));
+  const hasTime = ({ id, profile }) => Number.isFinite(day.values[profile][id]);
+  const preferred = opinions.find(hasTime) ?? formulas.find(hasTime) ?? opinions[0] ?? formulas[0];
+  const primaryLabel = preferred.profile !== method || preferred.formula ? preferred.label
+    : timeMap.get(root)?.root || primaryTimes[root] ? zmanPresentation(preferred.id).label : '';
+  const readout = ({ id, profile, label }) => detailEntry(label, detailReadout(day, id, profile));
+  const remaining = opinions.filter(item => item !== preferred).map(readout);
+  const alternatives = formulas.filter(item => item !== preferred && !item.terrain).map(readout);
+  const terrain = hasTerrain ? formulas.filter(item => item !== preferred && item.terrain).map(readout) : [];
+  const visibleId = { rise: 'rise-visible-2', set: 'set-visible-2' }[root];
+  const visible = hasTerrain && formulas.find(item => item.id === visibleId && item !== preferred && hasTime(item));
+  const terrainPreview = visible ? '<small class="detail-terrain-preview">' + enc(visible.label) + ' · ' +
+    cellTime(day, visible.id, visible.profile) + '</small>' : '';
+  const available = hasTime(preferred);
+  const isDuration = timeMap.get(preferred.id).duration;
+  const sky = available && !isDuration ?
+    '<button type="button" class="text-button detail-sky" data-sky-event="' + preferred.id + '" data-sky-method="' +
+      enc(preferred.profile) + '" aria-haspopup="dialog" aria-controls="sky-dialog">' + icon('globe') + ' הצגה בהדמיית השמיים</button>' : '';
+  const html = '<details class="detail-zman" name="daily-zman" data-detail-root="' + root + '"><summary>' +
+    '<span class="detail-zman-label">' + icon(symbol) + '<span>' + enc(title) + terrainPreview + '</span></span>' +
+    '<span class="detail-zman-time">' + (primaryLabel ? '<small>' + enc(primaryLabel) + '</small>' : '') +
+    (available ? cellTime(day, preferred.id, preferred.profile) : '<span class="detail-time-missing">אין שעה זמינה</span>') + '</span></summary>' +
+    '<div class="detail-zman-body">' + (description ? '<p>' + enc(description) + '</p>' : '') + sky +
+    (remaining.length ? '<h4>דעות ופרופילים</h4><dl>' + remaining.join('') + '</dl>' : '') +
+    (alternatives.length ? '<h4>חלופות חישוב</h4><dl>' + alternatives.join('') + '</dl>' : '') +
+    (terrain.length ? '<h4>אופק לפי תוואי שטח</h4><dl>' + terrain.join('') + '</dl>' : '') +
+    '</div></details>';
+  return { html, order: available && !isDuration ? day.values[preferred.profile][preferred.id] : Infinity };
+}
+
+function renderDayTimes() {
+  const day = calendarDay(detailDay, state.place);
+  const place = calculationPlace();
+  const available = times.filter(item => timeMatchesPlace(item) && eventApplies(day, item.id) &&
+    (!timeUsesTerrain(item) || place.horizon));
+  const ids = available.map(item => item.id);
+  day.values = calculateDay(day, place, state.methods, ids);
+  const pane = $('day-detail-times');
+  const list = $('day-time-list');
+  const scroll = pane.scrollTop;
+  const openRoot = list.querySelector('details[open]')?.dataset.detailRoot;
+  const focusedRoot = list.contains(document.activeElement) ? document.activeElement.closest('details')?.dataset.detailRoot : null;
+  const additional = new Map();
+  for (const item of available) {
+    if (item.root && !dailyTimeRows.includes(item.root) && !additional.has(item.root)) additional.set(item.root, item.id);
+  }
+  const alternativeRoots = new Set(available.filter(item => item.root).map(item => item.root));
+  const rows = [...dailyTimeRows.filter(id => eventApplies(day, id) || alternativeRoots.has(id)), ...additional.values()]
+    .map(id => detailRow(day, id, Boolean(place.horizon)));
+  rows.sort((a, b) => a.order - b.order);
+  list.innerHTML = rows.map(row => row.html).join('');
+  const expanded = openRoot && list.querySelector('[data-detail-root="' + openRoot + '"]');
+  if (expanded) expanded.open = true;
+  pane.scrollTop = scroll;
+  if (focusedRoot) list.querySelector('[data-detail-root="' + focusedRoot + '"] summary')?.focus({ preventScroll: true });
+}
+
+function refreshDayTerrain() {
+  const current = activeTerrain();
+  const status = $('detail-terrain-status');
+  status.dataset.state = current?.loading ? 'loading' : current?.profiles ? 'ready' : 'unavailable';
+  status.textContent = current?.loading ? 'מחשב נץ ושקיעה לפי תוואי השטח…'
+    : current?.profiles ? 'חישוב האופק המקומי הושלם.'
+    : 'נתוני תוואי השטח אינם זמינים כרגע. הזמנים שכבר חושבו מוצגים ברשימה.';
+}
+
+function openDayDetails(date, activeRoot) {
+  detailDay = date;
+  const day = calendarDay(date, state.place);
   const { notes, memorials, history } = dailyContent(day, state.place.israel);
   const halacha = halachaYomit(day);
   const eventLabel = [...calendarNotes(day, state.observances), day.omer ? 'יום ' + day.omer + ' לעומר' : ''].filter(Boolean).join(' · ');
   const articles = entries => entries.map(({ category, title, text, source }) =>
     '<article class="detail-note"><small>' + enc(category) + '</small><h4>' + enc(title) + '</h4>' +
-    (text ? '<p>' + enc(text) + '</p>' : '') + '<a href="' + enc(source) +
-    '" target="_blank" rel="noopener" aria-label="מקור: ' + enc(title) + '">מקור</a></article>').join('');
-  const study = studyNotes(day, state.observances, true);
-  showDialog(day.hebrewLabel + ' · ' + gDate.format(day.date),
-    '<div class="dialog-scroll daily-details"><p>' + enc(state.place.name) + (eventLabel ? ' · ' + enc(eventLabel) : '') +
-    '</p><section><h3>' + halachaLabel(day, halacha) + '</h3><article class="detail-note"><h4>' + halachaLink(halacha) +
-    '</h4><p>הלכה יומית על פי פסקי הרב עובדיה יוסף' +
-    (day.iso !== halacha.date ? ' · פורסם ב־' + enc(gDate.format(dayNumber(halacha.date))) : '') +
-    '</p></article></section>' + (study ? '<div class="study-lines">' + study + '</div>' : '') +
-    (notes.length ? '<section><h3>מידע ליום זה</h3>' + articles(notes) + '</section>' : '') +
-    (history.length ? '<section><h3>היום בהיסטוריה</h3>' + articles(history) + '</section>' : '') +
-    (memorials.length ? '<section><h3>נפטרו היום</h3>' + articles(memorials) + '</section>' : '') +
-    '<section><div class="detail-title"><h3>זמני היום לפי שיטה</h3><button type="button" class="text-button" id="detail-time-choice">בחירת זמנים ללוח</button></div>' +
-    '<p>' + state.methods.map((id, index) => (index + 1) + '. ' + enc(methodMap.get(id).name)).join(' · ') + '</p>' +
-    detailTimeGroups(date, false) + '<div id="detail-terrain"></div></section></div>');
-  detailDay = date;
-  $('detail-time-choice').addEventListener('click', () => chooser('times'));
-  renderDetailTerrain(date);
+    (text ? '<p>' + enc(text) + '</p>' : '') + (source ? '<a href="' + enc(source) +
+    '" target="_blank" rel="noopener" aria-label="מקור על ' + enc(title) + '">מקור</a>' : '') + '</article>').join('');
+  const study = localLearning(day.iso, day.iso, state.place.israel, allStudyIds)
+    .map(({ category, hebrew }) => detailEntry(observanceMap.get(category).label, enc(hebrew))).join('');
+  const readings = localReadings(day.iso, day.iso, state.place.israel, state.place.walled)[0]?.leyning ?? [];
+  const moon = blessingNotes(day.date, day.date).get(day.iso) ?? [];
+
+  $('day-dialog-title').textContent = calendarDateLabel(date, 'hebrew');
+  $('day-dialog-meta').textContent = [state.place.name, gDate.format(date), eventLabel].filter(Boolean).join(' · ');
+  dayDialogContent.dataset.dayView = 'times';
+  dayDialogContent.innerHTML =
+    '<nav class="day-mobile-nav" aria-label="תוכן יומי">' +
+    '<button type="button" class="button" data-day-view="times" aria-controls="day-detail-times" aria-pressed="true">זמנים</button>' +
+    '<button type="button" class="button" data-day-view="study" aria-controls="day-detail-study" aria-pressed="false">לימוד וקריאות</button>' +
+    '<button type="button" class="button" data-day-view="memorial" aria-controls="day-detail-memorial" aria-pressed="false">ימי זיכרון</button></nav>' +
+    '<div class="day-detail-grid">' +
+    '<section class="day-detail-column" id="day-detail-times" aria-label="זמני היום">' +
+    '<div class="day-detail-toolbar"><div class="day-detail-profile">' + icon('layers') + '<strong>' +
+    enc(methodMap.get(state.methods[0]).name) + '</strong><button type="button" class="text-button" id="detail-time-choice">זמנים ללוח</button></div>' +
+    '<p role="status" id="detail-terrain-status"></p></div>' +
+    '<div id="day-time-list"></div></section>' +
+    '<aside class="day-detail-column" id="day-detail-memorial"><h3>' + icon('candles') + ' ימי זיכרון</h3>' +
+    (memorials.length ? articles(memorials) : '<p>אין רשומות ליום זה.</p>') +
+    (history.length ? '<section><h3>היום בהיסטוריה</h3>' + articles(history) + '</section>' : '') + '</aside>' +
+    '<aside class="day-detail-column" id="day-detail-study"><h3>' + icon('book') + ' לימוד יומי</h3>' +
+    '<article class="detail-note"><small>' + halachaLabel(day, halacha) + '</small><h4>' + halachaLink(halacha) + '</h4>' +
+    '<p>הלכה יומית על פי פסקי הרב עובדיה יוסף' +
+    (day.iso !== halacha.date ? ' · פורסם ב־' + enc(gDate.format(dayNumber(halacha.date))) : '') + '</p></article>' +
+    (study ? '<dl class="day-study-list">' + study + '</dl>' : '') +
+    (readings.length ? '<section><h3>קריאות והפטרות</h3><dl>' + readings.map(({ label, text, reference }, index) =>
+      detailEntry(label, readingLabel(text, reference, 'dialog-reading-' + index))).join('') + '</dl></section>' : '') +
+    (moon.length ? '<section><h3>ברכת הלבנה</h3>' + moon.map(note => '<p>' + enc(note) + '</p>').join('') + '</section>' : '') +
+    (notes.length ? '<section><h3>מידע ליום זה</h3>' + articles(notes) + '</section>' : '') + '</aside></div>';
+  renderDayTimes();
+  if (!dayDialog.open) dayDialog.showModal();
+  ensureTerrain(Boolean(activeTerrain()?.error));
+  refreshDayTerrain();
+  const entry = activeRoot && [...dayDialog.querySelectorAll('[data-detail-root]')]
+    .find(row => row.dataset.detailRoot === activeRoot);
+  if (entry) {
+    entry.open = true;
+    entry.querySelector('summary').focus();
+  } else {
+    $('day-dialog-close').focus();
+  }
 }
+
+dayDialog.addEventListener('click', event => {
+  if (event.target === dayDialog) {
+    dayDialog.close();
+    return;
+  }
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.skyEvent) openSky(detailDay, button.dataset.skyEvent, button.dataset.skyMethod);
+  if (button.dataset.dayView) {
+    dayDialogContent.dataset.dayView = button.dataset.dayView;
+    for (const candidate of dayDialog.querySelectorAll('[data-day-view]')) {
+      candidate.setAttribute('aria-pressed', String(candidate === button));
+    }
+  }
+  if (button.id === 'detail-time-choice') chooser('times');
+});
 
 function table(days, ids, printColumns = null, calendarIds = state.observances) {
   const columns = printColumns ?? ids.map(id => ({ id }));
@@ -923,7 +1166,6 @@ cityList.addEventListener('click', event => {
 const dialog = $('dialog');
 const sourceHeadingIcon = dialog.querySelector('.source-heading-icon');
 function showDialog(title, content, variant) {
-  detailDay = null;
   const isSource = variant === 'sources';
   dialog.classList.toggle('source-dialog', isSource);
   sourceHeadingIcon.hidden = !isSource;
@@ -936,10 +1178,6 @@ function showDialog(title, content, variant) {
 }
 $('dialog-close').addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-$('dialog-content').addEventListener('click', event => {
-  const button = event.target.closest('[data-sky-event]');
-  if (button && detailDay !== null) openSky(detailDay, button.dataset.skyEvent, button.dataset.skyMethod);
-});
 
 async function openProfileEditor(method, selection, back, copy = false) {
   const { editProfile } = await import('./profile-editor.mjs');
@@ -1647,6 +1885,7 @@ addEventListener('beforeprint', preparePrint);
 addEventListener('afterprint', () => { $('print-area').replaceChildren(); });
 
 $('notice-text').textContent = activeDisclaimer();
+$('daily-source-notice').textContent = independenceNotice;
 $('accuracy-source-notice').textContent = independenceNotice;
 $('accuracy-notice').showModal();
 update();

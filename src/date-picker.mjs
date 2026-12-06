@@ -1,5 +1,5 @@
 import { calendarDay, gregorianMonths, hebrewDate, hebrewMonths, hebrewNumber, offsetDay, weekday,
-  weekdays, yearMonths } from './calendar.mjs?v=8';
+  weekdays, yearMonths } from './calendar.mjs';
 
 const $ = id => document.getElementById(id);
 const civilDate = new Intl.DateTimeFormat('he-IL-u-ca-gregory', {
@@ -56,9 +56,9 @@ function findDate(query, shown, getMonths) {
   return date <= month.end ? date : NaN;
 }
 
-export function installDatePicker({ min, max, selected, today, place, select }) {
+export function installDatePicker({ min: dailyMin, max: dailyMax, selected, today, place, select, periods }) {
   const popup = $('date-picker');
-  const trigger = $('daily-date');
+  const dailyTrigger = $('daily-date');
   const choices = $('date-choices');
   const previous = $('date-previous');
   const next = $('date-next');
@@ -66,10 +66,15 @@ export function installDatePicker({ min, max, selected, today, place, select }) 
   const query = $('date-query');
   const error = $('date-error');
   const cache = new Map();
-  let system = 'hebrew';
+  let dailySystem = 'hebrew';
+  let system;
   let view = 'days';
   let shown;
   let yearStart;
+  let trigger;
+  let mode;
+  let min;
+  let max;
 
   function getMonths(calendar, year) {
     const key = calendar + '/' + year;
@@ -77,8 +82,56 @@ export function installDatePicker({ min, max, selected, today, place, select }) 
     return cache.get(key);
   }
 
+  const supportsPopover = typeof popup.showPopover === 'function';
+  if (!supportsPopover) popup.hidden = true;
+
+  function close() {
+    if (supportsPopover) popup.hidePopover();
+    else popup.hidden = true;
+  }
+
+  for (const button of [dailyTrigger, ...['year', 'start-month', 'end-month'].map($)]) {
+    button.addEventListener('click', event => {
+      event.preventDefault();
+      const wasOpen = isOpen();
+      if (wasOpen && trigger === button) { close(); return; }
+      trigger = button;
+      mode = button === dailyTrigger ? null : button.id;
+      const selection = mode ? periods.current(mode) : { system: dailySystem, date: selected(), min: dailyMin, max: dailyMax };
+      ({ system, date: shown, min, max } = selection);
+      view = mode === 'year' ? 'years' : mode ? 'months' : 'days';
+      setYearStart();
+      popup.setAttribute('aria-label', mode === 'year' ? 'בחירת שנה' : mode ? 'בחירת חודש' : 'בחירת תאריך');
+      $('date-search').hidden = $('date-now').hidden = $('date-swap').hidden = Boolean(mode);
+      query.value = '';
+      query.removeAttribute('aria-invalid');
+      error.hidden = true;
+      render();
+      if (!wasOpen) {
+        if (supportsPopover) popup.showPopover({ source: button });
+        else popup.hidden = false;
+      }
+      position();
+      focusChoice();
+    });
+  }
+
+  function isOpen() {
+    return supportsPopover ? popup.matches(':popover-open') : !popup.hidden;
+  }
+
+  function setYearStart() {
+    const firstYear = yearOf(min, system);
+    yearStart = firstYear + Math.floor((yearOf(shown, system) - firstYear) / 12) * 12;
+  }
+
+  function focusChoice() {
+    (choices.querySelector('[aria-pressed="true"]:enabled') ?? choices.querySelector('button:enabled'))
+      ?.focus({ preventScroll: true });
+  }
+
   function position() {
-    if (!popup.matches(':popover-open')) return;
+    if (!isOpen()) return;
     const anchor = trigger.getBoundingClientRect();
     const right = Math.max(8, Math.min(window.innerWidth - popup.offsetWidth - 8, anchor.right - popup.offsetWidth));
     const below = anchor.bottom + 8;
@@ -135,7 +188,7 @@ export function installDatePicker({ min, max, selected, today, place, select }) 
     $('date-other-month').textContent = view === 'days'
       ? firstLabel + (firstLabel === lastLabel ? '' : ' – ' + lastLabel)
       : view === 'months' ? 'בחירת חודש' : 'בחירת שנה';
-    period.disabled = view === 'years';
+    period.disabled = view === 'years' || (mode === 'end-month' && minimumYear === maximumYear);
     const stepUp = view === 'days' ? 'בחירת חודש' : view === 'months' ? 'בחירת שנה' : 'בחירת שנה מהטווח';
     period.title = stepUp;
     period.setAttribute('aria-label', $('date-month').textContent + ' · ' + stepUp);
@@ -166,16 +219,25 @@ export function installDatePicker({ min, max, selected, today, place, select }) 
         : Array.from({ length: Math.min(12, maximumYear - yearStart + 1) }, (_, index) => ({
           label: yearLabel(yearStart + index, system), year: yearStart + index,
         }));
+      const selectedEntry = mode ? periods.current(mode).date : selected();
       choices.replaceChildren(...entries.map(entry => {
         const button = document.createElement('button');
         button.className = 'button';
         button.type = 'button';
         button.textContent = entry.label;
+        const date = Math.max(min, entry.date ?? getMonths(system, entry.year)[0].start);
+        button.setAttribute('aria-pressed', String(entry.year !== undefined
+          ? entry.year === yearOf(selectedEntry, system)
+          : months.some(item => item.start === entry.date && item.start <= selectedEntry && selectedEntry <= item.end)));
         button.addEventListener('click', () => {
-          shown = Math.max(min, entry.date ?? getMonths(system, entry.year)[0].start);
+          if ((mode === 'year' && view === 'years') || (mode && view === 'months')) {
+            pick(date);
+            return;
+          }
+          shown = date;
           view = view === 'months' ? 'days' : 'months';
           render();
-          choices.querySelector('button:enabled')?.focus();
+          focusChoice();
         });
         return button;
       }));
@@ -185,8 +247,9 @@ export function installDatePicker({ min, max, selected, today, place, select }) 
 
   function pick(date) {
     if (!(date >= min && date <= max)) return;
-    popup.hidePopover();
-    select(date);
+    close();
+    if (mode) periods.select(mode, date);
+    else select(date);
     trigger.focus();
   }
 
@@ -199,34 +262,19 @@ export function installDatePicker({ min, max, selected, today, place, select }) 
     render();
   }
 
-  popup.addEventListener('beforetoggle', event => {
-    if (event.newState !== 'open') return;
-    shown = selected();
-    view = 'days';
-    query.value = '';
-    query.removeAttribute('aria-invalid');
-    error.hidden = true;
-    render();
-  });
-  popup.addEventListener('toggle', event => {
-    if (event.newState !== 'open') return;
-    position();
-    choices.querySelector('[tabindex="0"]')?.focus({ preventScroll: true });
-  });
   window.addEventListener('resize', position);
   window.addEventListener('scroll', position, { passive: true });
   previous.addEventListener('click', () => step(-1));
   next.addEventListener('click', () => step(1));
   period.addEventListener('click', () => {
     view = view === 'days' ? 'months' : 'years';
-    const firstYear = yearOf(min, system);
-    yearStart = firstYear + Math.floor((yearOf(shown, system) - firstYear) / 12) * 12;
+    setYearStart();
     render();
     if (period.disabled) choices.querySelector('button')?.focus();
   });
   $('date-now').addEventListener('click', () => pick(today()));
   $('date-swap').addEventListener('click', () => {
-    system = system === 'hebrew' ? 'gregorian' : 'hebrew';
+    dailySystem = system = system === 'hebrew' ? 'gregorian' : 'hebrew';
     view = 'days';
     render();
   });

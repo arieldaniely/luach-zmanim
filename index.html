@@ -7,8 +7,8 @@
   <meta name="description" content="זמני היום בהלכה, לוח עברי ולועזי מותאם לעיר, השוואת שיטות והדפסה.">
   <title>אופק | לוח זמני היום</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=13">
-  <script type="module" src="./src/app.mjs?v=23"></script>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./src/app.mjs"></script>
 </head>
 <body>
   <a class="skip" href="#calendar">דילוג ללוח</a>
@@ -18,13 +18,14 @@
         <img src="./favicon.svg" width="40" height="40" alt="">
         <span><strong>אופק</strong><small>לוח זמני היום</small></span>
       </a>
+      <nav class="main-nav" aria-label="ניווט ראשי">
+        <a href="#daily" aria-current="location">היום</a>
+        <a href="#calendar">לוח שנה</a>
+        <a href="./calendar-info.html" id="calendar-info-link">מידע על הלוח</a>
+        <a href="#settings">הגדרות</a>
+      </nav>
       <div class="top-actions">
-        <nav class="main-nav" aria-label="ניווט ראשי">
-          <a href="#daily">היום</a>
-          <a href="#calendar">לוח שנה</a>
-          <a href="#settings">הגדרות</a>
-        </nav>
-        <button type="button" class="button ghost" id="sources-top"><span data-icon="book"></span> מקורות ושיטות</button>
+        <button type="button" class="button ghost" id="sources-top" aria-label="מקורות ושיטות"><span data-icon="book"></span><span class="top-label-wide">מקורות ושיטות</span><span class="top-label-short" aria-hidden="true">מקורות</span></button>
         <a class="button ghost" id="offline-setup-link" href="./setup.html" hidden>נתוני אופליין</a>
         <a class="button ghost code-link" href="https://github.com/arieldaniely/luach-zmanim"><span data-icon="code"></span> <span>GitHub</span></a>
       </div>
@@ -73,11 +74,12 @@
           <div class="setting">
             <label for="city-search"><span data-icon="pin"></span> עיר ומיקום</label>
             <div class="city-field">
-              <input id="city-search" role="combobox" aria-autocomplete="list" aria-controls="cities" aria-expanded="false" placeholder="חיפוש יישוב או מקום" autocomplete="off" spellcheck="false">
+              <input id="city-search" role="combobox" aria-autocomplete="list" aria-controls="cities" aria-expanded="false" placeholder="חיפוש עיר או יישוב" autocomplete="off" spellcheck="false">
               <span data-icon="chevron"></span>
               <ul id="cities" role="listbox" aria-label="ערים" hidden></ul>
             </div>
-            <div class="setting-meta"><span id="city-meta"></span><button type="button" id="custom-open" class="text-button">מיקום מותאם</button></div>
+            <div class="setting-meta"><span id="city-meta"></span>
+              <button type="button" id="address-open" class="text-button" aria-haspopup="dialog">איתור כתובת ומיקום</button></div>
             <div id="candle-setting">
               <label for="candle-select">הדלקת נרות לפני השקיעה</label>
               <select id="candle-select"></select>
@@ -87,14 +89,14 @@
             </div>
           </div>
           <div class="setting">
-            <label for="year"><span data-icon="calendar"></span> שנה וחודשים</label>
+            <div class="label"><span data-icon="calendar"></span> שנה וחודשים</div>
             <div class="split">
               <select id="system" aria-label="סוג לוח"><option value="hebrew">שנה עברית</option><option value="gregorian">שנה לועזית</option></select>
-              <input id="year" aria-label="מספר שנה" type="number" step="1" required inputmode="numeric">
+              <button type="button" id="year" class="button date-trigger" aria-haspopup="dialog" aria-controls="date-picker"></button>
             </div>
             <div class="split range">
-              <label for="start-month">מחודש<select id="start-month"></select></label>
-              <label for="end-month">עד חודש<select id="end-month"></select></label>
+              <div><span id="start-month-label">מחודש</span><button type="button" id="start-month" class="button date-trigger" aria-labelledby="start-month-label start-month" aria-haspopup="dialog" aria-controls="date-picker"></button></div>
+              <div><span id="end-month-label">עד חודש</span><button type="button" id="end-month" class="button date-trigger" aria-labelledby="end-month-label end-month" aria-haspopup="dialog" aria-controls="date-picker"></button></div>
             </div>
             <div class="quick-actions"><button type="button" id="this-month" class="text-button">החודש</button><button type="button" id="whole-year" class="text-button">כל השנה</button></div>
           </div>
@@ -124,6 +126,7 @@
               <option value="sand">אבן · זהב כהה</option><option value="plum">שזיף · סגול</option>
             </select>
             <label class="checkbox"><input id="seconds" type="checkbox"> הצגת שניות חישוביות</label>
+            <label class="checkbox"><input id="roundLeChumra" type="checkbox"> עיגול לחומרא</label>
           </div>
           <button type="submit" class="button primary generate"><span data-icon="refresh"></span> עדכון הלוח</button>
         </form>
@@ -183,6 +186,17 @@
     <div id="date-choices"></div>
     <p class="date-credit">עיצוב בהשראת בורר התאריכים של <a href="https://github.com/arieldaniely/Zayit/">זיתא</a></p>
   </section>
+  <dialog id="accuracy-notice" aria-labelledby="accuracy-title" aria-describedby="accuracy-description">
+    <div class="dialog-header">
+      <h2 id="accuracy-title">הזמנים באתר משוערים</h2>
+    </div>
+    <div class="dialog-scroll">
+      <p id="accuracy-description">הזמנים המוצגים באתר הם אומדנים ועלולים לסטות מהזמנים בפועל. לפני כל שימוש הלכתי למעשה, יש לבדוק את הזמן בלוח הלכתי מוסמך המתאים למיקום ולמנהג שלכם.</p>
+    </div>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" class="button primary" autofocus>הבנתי</button>
+    </form>
+  </dialog>
   <dialog id="dialog" aria-labelledby="dialog-title">
     <div class="dialog-frame">
       <div class="dialog-header">
@@ -225,6 +239,11 @@
           <canvas id="sky-moon" width="160" height="160" role="img" aria-label="מופע הירח"></canvas>
           <p id="sky-lit"></p>
         </figure>
+        <figure class="sky-lunar" id="sky-solar-eclipse" hidden>
+          <figcaption>ליקוי חמה</figcaption>
+          <canvas id="sky-sun-disc" width="160" height="160" role="img" aria-label="דסקת השמש בזמן הליקוי"></canvas>
+          <p id="sky-solar-description"></p>
+        </figure>
         <figure class="sky-local">
           <figcaption>מבט אל האופק המקומי</figcaption>
           <div class="sky-panorama" id="sky-panorama" aria-hidden="true" dir="ltr">
@@ -249,6 +268,7 @@
       </div>
       <footer class="sky-credits">
         <p>גובה גרמי השמיים מוצג בקירוב ביחס לאופק גאומטרי. שבירת אור ותוואי השטח משפיעים על מה שנראה בפועל.</p>
+        <p>חישובי הליקויים מבוססים על <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a>.</p>
         <p>חישוב הירח הותאם מההדמיה של <a href="https://github.com/arieldaniely/Zayit/">Zayit / זיתא</a> © Elie Gambache.
           <a href="./src/sky-ephemeris.mjs">קוד החישוב</a> · <a href="./assets/sky/ZAYIT-LICENSE.txt">רישיון AGPL v3 ותנאי הייחוס</a></p>
         <p dir="ltr">Powered by the technologies that drive Zayit — <a href="https://zayitapp.com/">https://zayitapp.com/</a></p>

@@ -1,4 +1,5 @@
 import { RAD, skyAt, surfaceVector } from './sky-ephemeris.mjs';
+import { eclipseEvents, lunarEclipseAt, solarEclipseAt } from './sky-eclipses.mjs';
 import { dateInZone, formatTime, MINUTE } from './solar.mjs';
 
 const $ = id => document.getElementById(id);
@@ -32,7 +33,7 @@ async function texture(name) {
   return context.getImageData(0, 0, canvas.width, canvas.height);
 }
 
-function sphere(canvas, map, latitude, longitude, sunlight, ambient, pin) {
+function sphere(canvas, map, latitude, longitude, sunlight, ambient, pin, shadow) {
   const context = canvas.getContext('2d');
   const size = canvas.width;
   const center = size / 2;
@@ -60,8 +61,13 @@ function sphere(canvas, map, latitude, longitude, sunlight, ambient, pin) {
       const index = 4 * (row * size + column);
       const incidence = x * light[0] + y * light[1] + z * light[2];
       const shade = ambient + (1 - ambient) * Math.sqrt(Math.max(0, incidence));
+      const distance = shadow ? Math.hypot(x - shadow.x, y - shadow.y) : Infinity;
+      const penumbra = shadow ? clamp((shadow.penumbra - distance) / (shadow.penumbra - shadow.umbra), 0, 1) : 0;
+      const umbra = shadow ? clamp((shadow.umbra - distance) * 14, 0, 1) : 0;
+      const shadowShade = 1 - 0.67 * penumbra;
       for (let channel = 0; channel < 3; channel += 1) {
-        frame.data[index + channel] = map.data[texel + channel] * shade;
+        const tint = channel === 0 ? 0.63 : channel === 1 ? 0.23 : 0.12;
+        frame.data[index + channel] = map.data[texel + channel] * shade * shadowShade * (1 - umbra * (1 - tint));
       }
       frame.data[index + 3] = 255 * Math.min(1, depthSquared * radius / 2);
     }
@@ -78,6 +84,27 @@ function sphere(canvas, map, latitude, longitude, sunlight, ambient, pin) {
     context.fill();
     context.stroke();
   }
+}
+
+function drawSolarDisc(canvas, moon) {
+  const context = canvas.getContext('2d');
+  const center = canvas.width / 2;
+  const radius = center - 10;
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.save();
+  context.beginPath();
+  context.arc(center, center, radius, 0, 2 * Math.PI);
+  context.clip();
+  const light = context.createRadialGradient(center, center, 0, center, center, radius);
+  light.addColorStop(0, '#fff9cd');
+  light.addColorStop(1, '#ffba60');
+  context.fillStyle = light;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.beginPath();
+  context.arc(center + moon.x * radius, center - moon.y * radius, moon.radius * radius, 0, 2 * Math.PI);
+  context.fillStyle = '#091327';
+  context.fill();
+  context.restore();
 }
 
 function skyPosition(id, { altitude, azimuth }) {
@@ -134,6 +161,8 @@ export async function skyView() {
 function createView(earthMap, moonMap) {
   const globe = $('sky-globe');
   const moonCanvas = $('sky-moon');
+  const solarFigure = $('sky-solar-eclipse');
+  const solarCanvas = $('sky-sun-disc');
   const method = $('sky-method');
   const event = $('sky-event');
   const slider = $('sky-minute');
@@ -143,6 +172,7 @@ function createView(earthMap, moonMap) {
   let timestamp;
   let start;
   let end;
+  let eclipses;
   let pendingFrame = 0;
   let drag;
 
@@ -158,8 +188,23 @@ function createView(earthMap, moonMap) {
     // In the Moon's texture coordinates the mean Earth-facing point is (0°, 0°).
     const lightInMoonFrame = [dot(sunlight, face), dot(sunlight, surfaceVector(0, moonLon + 90)),
       dot(sunlight, surfaceVector(moonLat + 90, moonLon))];
-    sphere(moonCanvas, moonMap, 0, 0, lightInMoonFrame, 0.045);
-    const phase = percent.format(litFraction) + ' מפני הירח הפונים אלינו מוארים';
+    const eclipse = eclipses.find(item => item.begin <= timestamp && timestamp <= item.finish);
+    const lunarShadow = eclipse?.type === 'lunar' ? lunarEclipseAt(timestamp, eclipse.observer) : null;
+    const solarMoon = eclipse?.type === 'solar' ? solarEclipseAt(timestamp, eclipse.observer) : null;
+    solarFigure.hidden = !solarMoon;
+    moonCanvas.closest('figure').hidden = Boolean(solarMoon);
+    const types = { partial: 'חלקי', total: 'מלא', annular: 'טבעתי', penumbral: 'חצי־צל' };
+    const visibility = details => details.visible ? '' : ' · מתחת לאופק במיקום זה';
+    if (solarMoon) {
+      drawSolarDisc(solarCanvas, solarMoon);
+      $('sky-solar-description').textContent = 'ליקוי חמה ' + types[eclipse.kind] + ' · כיסוי מרבי ' +
+        percent.format(eclipse.obscuration) + visibility(solarMoon);
+      solarCanvas.setAttribute('aria-label', $('sky-solar-description').textContent);
+    } else {
+      sphere(moonCanvas, moonMap, 0, 0, lightInMoonFrame, 0.045, null, lunarShadow);
+    }
+    const phase = lunarShadow ? 'ליקוי ירח ' + types[eclipse.kind] + visibility(lunarShadow)
+      : percent.format(litFraction) + ' מפני הירח הפונים אלינו מוארים';
     $('sky-lit').textContent = phase;
     moonCanvas.setAttribute('aria-label', 'מופע הירח · ' + phase);
     skyPosition('sun', sun);
@@ -196,7 +241,8 @@ function createView(earthMap, moonMap) {
   }
 
   function selectEvent(id, fallbackTime) {
-    const entries = model.methods.find(item => item.id === method.value).events;
+    const entries = [...model.methods.find(item => item.id === method.value).events, ...eclipses]
+      .sort((a, b) => a.instant - b.instant);
     event.replaceChildren(new Option('שעה חופשית', ''),
       ...entries.map(entry => new Option(entry.label + ' · ' + formatTime(entry.instant, model.place.tz, model.seconds), entry.id)));
     const entry = entries.find(item => item.id === id);
@@ -237,8 +283,7 @@ function createView(earthMap, moonMap) {
 
   method.addEventListener('change', () => selectEvent(event.value, timestamp));
   event.addEventListener('change', () => {
-    const entry = model.methods.find(item => item.id === method.value).events.find(item => item.id === event.value);
-    if (entry) setTime(entry.instant);
+    if (event.value) selectEvent(event.value, timestamp);
   });
   slider.addEventListener('input', () => {
     event.value = '';
@@ -254,6 +299,7 @@ function createView(earthMap, moonMap) {
     const instants = model.methods.flatMap(item => item.events.map(entry => entry.instant));
     start = Math.floor(Math.min(midnight, ...instants) / MINUTE) * MINUTE;
     end = Math.ceil(Math.max(lastMinute, ...instants) / MINUTE) * MINUTE;
+    eclipses = eclipseEvents(start, end, model.place);
     slider.max = (end - start) / MINUTE;
     const shades = Array.from({ length: 49 }, (_, index) =>
       trackColor(skyAt(start + (end - start) * index / 48, model.place).sun.altitude));
@@ -262,7 +308,7 @@ function createView(earthMap, moonMap) {
     $('sky-end').textContent = endpoint(end);
     method.replaceChildren(...model.methods.map(item => new Option(item.label, item.id)));
     method.value = model.selectedMethod;
-    selectEvent(model.selectedEvent, midnight + 12 * 60 * MINUTE);
+    selectEvent(model.selectedEvent ?? eclipses[0]?.id ?? 'set', midnight + 12 * 60 * MINUTE);
     resetCamera();
   };
 }

@@ -1,7 +1,13 @@
+import { HDate } from './hebcal-local.mjs';
+
 const DAY = 86_400_000;
-const hebrew = new Intl.DateTimeFormat('en-u-ca-hebrew', {
-  timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric',
-});
+// Rata Die (fixed day) of 1970-01-01 in Dershowitz & Reingold / Hebcal.
+const UNIX_EPOCH_RD = 719163;
+const canonicalMonth = {
+  Tishrei: 'Tishri', Cheshvan: 'Heshvan', Kislev: 'Kislev', Tevet: 'Tevet',
+  "Sh'vat": 'Shevat', 'Adar I': 'Adar I', 'Adar II': 'Adar II', Adar: 'Adar',
+  Nisan: 'Nisan', Iyyar: 'Iyar', Sivan: 'Sivan', Tamuz: 'Tamuz', Av: 'Av', Elul: 'Elul',
+};
 export const gregorianMonths = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 export const hebrewMonths = {
   Tishri: 'תשרי', Heshvan: 'חשוון', Kislev: 'כסלו', Tevet: 'טבת', Shevat: 'שבט',
@@ -22,8 +28,8 @@ export function completePdfRange(start, end, weeksPerPage) {
 }
 
 export function hebrewDate(date) {
-  const parts = Object.fromEntries(hebrew.formatToParts(date).map(({ type, value }) => [type, value]));
-  return { day: Number(parts.day), month: parts.month, year: Number(parts.year) };
+  const hd = new HDate(Math.floor(date / DAY) + UNIX_EPOCH_RD);
+  return { day: hd.getDate(), month: canonicalMonth[hd.getMonthName()], year: hd.getFullYear() };
 }
 
 export function hebrewNumber(n) {
@@ -44,19 +50,13 @@ export function yearMonths(system, year) {
       label, start: Date.UTC(year, index, 1), end: Date.UTC(year, index + 1, 1) - DAY,
     }));
   }
-  const months = [];
-  for (let date = Date.UTC(year - 3761, 7, 1); date < Date.UTC(year - 3759, 0, 1); date += DAY) {
-    const h = hebrewDate(date);
-    if (h.day !== 1 || h.year !== year) continue;
-    if (months.length) months.at(-1).end = date - DAY;
-    months.push({ label: hebrewMonths[h.month], start: date, end: date });
-  }
-  if (months.length) {
-    let nextMonth = months.at(-1).start + 29 * DAY;
-    if (hebrewDate(nextMonth).day !== 1) nextMonth += DAY;
-    months.at(-1).end = nextMonth - DAY;
-  }
-  return months;
+  const order = [7, 8, 9, 10, 11, 12, ...(HDate.isLeapYear(year) ? [13] : []), 1, 2, 3, 4, 5, 6];
+  return order.map(monthNum => {
+    const first = new HDate(1, monthNum, year);
+    const start = (first.abs() - UNIX_EPOCH_RD) * DAY;
+    const end = start + (first.daysInMonth() - 1) * DAY;
+    return { label: hebrewMonths[canonicalMonth[first.getMonthName()]], start, end };
+  });
 }
 
 function observance(h, dow, israel, walled) {

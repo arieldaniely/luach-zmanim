@@ -1,4 +1,4 @@
-import { dayNumber, hebrewDate } from './calendar.mjs?v=8';
+import { dayNumber, hebrewDate } from './calendar.mjs';
 
 // אירועים מקראיים שהתאריך מפורש במקרא; התיארוך משקף את המסופר במקור.
 const biblical = [

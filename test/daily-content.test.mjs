@@ -43,6 +43,14 @@ test('calendar notes still follow the local rite and Hebrew memorial dates', () 
   assert.ok(!dailyContent(date('2027-12-05'), true).notes.some(note => note.title.includes('בחו״ל')));
   assert.ok(dailyContent(date('2027-12-05'), false).notes.some(note => note.title.includes('בחו״ל')));
   assert.ok(!dailyContent(date('2027-12-04'), false).notes.some(note => note.title.includes('בחו״ל')));
+  // Dec 4, 2026 is Friday: diaspora Tal UMatar shifts to Motzaei Shabbat (Dec 5, 2026).
+  const fridayDec4 = dailyContent(date('2026-12-04'), false).notes;
+  assert.ok(fridayDec4.some(note => note.title.includes('מוצאי שבת')));
+  const shabbatDec5 = dailyContent(date('2026-12-05'), false).notes;
+  assert.ok(shabbatDec5.some(note => note.title.includes('מוצאי שבת')));
+  // Pesach and Shemini Atzeret prayer-change notes.
+  assert.ok(dailyContent(date('2026-04-02'), true).notes.some(note => note.title.includes('הטל')));
+  assert.ok(dailyContent(date('2026-10-03'), true).notes.some(note => note.title.includes('משיב הרוח')));
   const memorials = dailyContent(date('2026-12-30'), true).memorials;
   assert.ok(memorials.some(entry => entry.title.includes('הרמב״ם') && entry.source.startsWith('https://')));
 });

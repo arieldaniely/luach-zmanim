@@ -1,4 +1,4 @@
-import { dayNumber, hebrewDate } from './calendar.mjs?v=8';
+import { dayNumber, hebrewDate } from './calendar.mjs';
 import { halachaArchiveEntries } from './halachayomit-data.mjs';
 
 const articleUrl = 'https://halachayomit.co.il/he/ReadHalacha.aspx?HalachaID=';

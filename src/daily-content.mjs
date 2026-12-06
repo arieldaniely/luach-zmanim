@@ -78,13 +78,33 @@ export function dailyContent(day, israel) {
   const nextYear = year + 1;
   const leap = nextYear % 4 === 0 && (nextYear % 100 !== 0 || nextYear % 400 === 0);
   // Gregorian ranges of the UI are 1901–2099, with at most short export padding.
-  if (!israel && year >= 1900 && year < 2100 && day.iso.endsWith(leap ? '-12-05' : '-12-04')) {
-    note('תפילה', 'תחילת שאלת טל ומטר בחו״ל',
-      'מכניסת הערב מתחילים להוסיף את הבקשה לגשם בברכת השנים בתפילת העמידה של חול.', rainAbroad);
+  if (!israel && year >= 1900 && year < 2100) {
+    const target = leap ? '-12-05' : '-12-04';
+    const nextDayTarget = leap ? '-12-06' : '-12-05';
+    if (day.iso.endsWith(target)) {
+      if (day.dow === 5) {
+        note('תפילה', 'תחילת שאלת טל ומטר בחו״ל (נדחה למוצאי שבת)',
+          'מכיוון שערב זה הוא ליל שבת, מתחילים להוסיף את הבקשה לגשם בברכת השנים רק במוצאי שבת בתפילת ערבית של חול.', rainAbroad);
+      } else {
+        note('תפילה', 'תחילת שאלת טל ומטר בחו״ל',
+          'מכניסת הערב מתחילים להוסיף את הבקשה לגשם בברכת השנים בתפילת העמידה של חול.', rainAbroad);
+      }
+    } else if (day.iso.endsWith(nextDayTarget) && day.dow === 6) {
+      note('תפילה', 'תחילת שאלת טל ומטר בחו״ל (מוצאי שבת)',
+        'במוצאי שבת מתחילים להוסיף את הבקשה לגשם בברכת השנים בתפילת העמידה של חול.', rainAbroad);
+    }
   }
   if (israel && month === 'Heshvan' && date === 6) {
     note('תפילה', 'תחילת שאלת טל ומטר בארץ ישראל',
       'מנהג ארץ ישראל להתחיל את הבקשה לגשם בערבית של ליל ז׳ בחשוון.', chabad + 'library/article_cdo/aid/487204/jewish/Mar-Cheshvan.htm');
+  }
+  if (month === 'Tishri' && date === 22) {
+    note('תפילה', 'תחילת הזכרת משיב הרוח ומוריד הגשם',
+      'מתפילת מוסף של שמיני עצרת מתחילים להזכיר ״משיב הרוח ומוריד הגשם״ בברכת גבורות.', chabad + 'library/article_cdo/aid/487204/jewish/Mar-Cheshvan.htm');
+  }
+  if (month === 'Nisan' && date === 15) {
+    note('תפילה', 'מעבר להזכרת הטל והפסקת שאלת גשמים',
+      'מתפילת מוסף של יום ראשון של פסח מפסיקים להזכיר גשם (ועוברים למוריד הטל למנהג הספרדים ונוסח ספרד) ומפסיקים לבקש גשם בברכת השנים.', rainAbroad);
   }
   const memorials = anniversaries.filter(([m, d]) => (m === month || (m === 'Adar' && month === 'Adar II')) && d === date)
     .map(([, , title, category, source, text]) => ({ category, title, source, ...(text ? { text } : {}) }));

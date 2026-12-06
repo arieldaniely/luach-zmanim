@@ -101,7 +101,8 @@ function recordOrHachaimNight(models, intervals, values, place, date, zone, quar
   }
 }
 
-for (const [index, { label, source, profile, presentation = 'minute', toleranceSeconds, rows, rules }] of groups.entries()) {
+for (const [index, group] of groups.entries()) {
+  const { label, source, profile, presentation = 'minute', toleranceSeconds, columnToleranceSeconds = {}, rows, rules } = group;
   if (target && profile !== 'eliyahu') continue;
   let calculatedProfile = target ?? profile;
   if (rules) {
@@ -110,7 +111,10 @@ for (const [index, { label, source, profile, presentation = 'minute', toleranceS
     if (!comparison) throw new Error('Invalid column profile: ' + label);
     calculatedProfile = comparison.id;
   }
-  if (!methodMap.has(calculatedProfile) || !Number.isFinite(toleranceSeconds)) throw new Error('Invalid group: ' + label);
+  if (!methodMap.has(calculatedProfile) ||
+      ![toleranceSeconds, ...Object.values(columnToleranceSeconds)].every(value => Number.isFinite(value) && value >= 0)) {
+    throw new Error('Invalid group: ' + label);
+  }
   const totals = new Map();
   const fields = new Map();
   const roundingComparison = new Map();
@@ -124,6 +128,7 @@ for (const [index, { label, source, profile, presentation = 'minute', toleranceS
     const day = calendarDay(dayNumber(date), place);
     const calculated = calculateDay(day, place, [calculatedProfile], Object.keys(values))[calculatedProfile];
     for (const [field, printedTime] of Object.entries(values)) {
+      const tolerance = columnToleranceSeconds[field] ?? toleranceSeconds;
       const expected = clock(printedTime);
       if (expected === null) throw new Error('Invalid printed time: ' + printedTime);
       const instant = calculated[field];
@@ -142,16 +147,16 @@ for (const [index, { label, source, profile, presentation = 'minute', toleranceS
         : formatTime(visibleInstant, zone ?? place.tz, referenceQuarter || mode === 'seconds');
       const measured = clock(printed);
       const difference = differenceFrom(measured, expected);
-      record(totals, city, difference, toleranceSeconds);
-      record(fields, field, difference, toleranceSeconds);
+      record(totals, city, difference, tolerance);
+      record(fields, field, difference, tolerance);
       if (checkMinuteRounding && (columnMode === 'minute' || columnMode === 'minute-floor')) {
         for (const [label, round] of [['floor', Math.floor], ['nearest', Math.round], ['ceil', Math.ceil]]) {
           const rounded = Number.isFinite(instant) ? round(instant / 60_000) * 60_000 : null;
           const displayed = formatTime(rounded, zone ?? place.tz);
-          record(roundingComparison, field + ' · ' + label, differenceFrom(clock(displayed), expected), toleranceSeconds);
+          record(roundingComparison, field + ' · ' + label, differenceFrom(clock(displayed), expected), tolerance);
         }
       }
-      if (difference === null || Math.abs(difference) > toleranceSeconds) {
+      if (difference === null || Math.abs(difference) > tolerance) {
         exceptions.push({ city, date, field, printedTime, calculated: printed, difference });
       }
     }

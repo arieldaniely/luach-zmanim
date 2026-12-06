@@ -602,17 +602,15 @@ test('Published calendar samples stay within the verified display tolerances', (
     const [hours, minutes, remaining = 0] = clock.split(':').map(Number);
     return hours * 3600 + minutes * 60 + remaining;
   };
-  for (const { profile, rows, toleranceSeconds } of samples) {
+  for (const { profile, rows, toleranceSeconds, columnToleranceSeconds = {} } of samples) {
     if (!['or-hachaim', 'or-hachaim-karvenu', 'eliyahu-online', 'skyview'].includes(profile)) continue;
     for (const { city, date: iso, values } of rows) {
       const place = location(city);
       const day = date(iso, city);
       const result = calculateDay(day, place, [profile])[profile];
-      // The summer sample of the SkyView sunset differs by two minutes.
-      const tolerance = profile === 'skyview' ? 120 : Math.min(120, toleranceSeconds);
       for (const [field, expected] of Object.entries(values)) {
         const actual = formatProfileTime(result[field], place.tz, false, field, profile, day.candlesAfterDark, place);
-        const maxDifference = profile === 'or-hachaim' ? 60 : tolerance;
+        const maxDifference = columnToleranceSeconds[field] ?? toleranceSeconds;
         assert.ok(Math.abs(seconds(actual) - seconds(expected)) <= maxDifference,
           `${profile} ${city} ${iso} ${field}: ${actual} vs ${expected}`);
       }

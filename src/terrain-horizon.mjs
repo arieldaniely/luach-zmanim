@@ -4,6 +4,8 @@ const earthRadius = 6_371_000;
 const terrestrialRefraction = 0.13;
 const tileSize = 256;
 const remoteTerrariumBase = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/';
+const moduleUrl = new URL(import.meta.url);
+const hasLocalTerrain = ['127.0.0.1', 'localhost', '[::1]'].includes(moduleUrl.hostname);
 export const horizonDistances = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 16, 20, 25, 30, 35, 40, 45, 50, 55];
 export const maximumExclusion = 100;
 
@@ -104,22 +106,23 @@ export async function loadTerrainHorizon(place, fetcher = fetch) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = tileSize;
   const context = canvas.getContext('2d', { willReadFrequently: true });
-  const controller = typeof AbortSignal?.timeout === 'function' ? null : new AbortController();
-  const timer = controller ? setTimeout(() => controller.abort(), 15_000) : null;
-  const signal = controller ? controller.signal : AbortSignal.timeout(15_000);
+  const controller = new AbortController();
+  const { signal } = controller;
   const queue = [...tiles.keys()];
   const allowRemote = typeof navigator === 'undefined' || navigator.onLine !== false;
   try {
     await Promise.all(Array.from({ length: 8 }, async () => {
-      while (queue.length) {
+      while (queue.length && !signal.aborted) {
         const key = queue.pop();
-        const localUrl = new URL('../assets/terrain/' + zoom + '/' + key + '.png', import.meta.url);
-        let response = await fetcher(localUrl, { signal }).catch(() => null);
-        if (response?.status === 204) response = null;
-        if ((!response || !response.ok) && allowRemote) {
-          response = await fetcher(remoteTerrariumBase + zoom + '/' + key + '.png', { signal }).catch(() => null);
+        const tile = zoom + '/' + key + '.png';
+        const options = { signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) };
+        let response = hasLocalTerrain
+          ? await fetcher(new URL('../assets/terrain/' + tile, moduleUrl), options).catch(() => null)
+          : null;
+        if ((!response?.ok || response.status === 204) && allowRemote && !options.signal.aborted) {
+          response = await fetcher(remoteTerrariumBase + tile, options).catch(() => null);
         }
-        if (!response || !response.ok) throw new Error('Elevation tile unavailable: ' + zoom + '/' + key);
+        if (!response?.ok || response.status === 204) throw new Error('Elevation tile unavailable: ' + zoom + '/' + key);
         const bitmap = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
         context.clearRect(0, 0, tileSize, tileSize);
         context.drawImage(bitmap, 0, 0);
@@ -128,7 +131,7 @@ export async function loadTerrainHorizon(place, fetcher = fetch) {
       }
     }));
   } finally {
-    if (timer !== null) clearTimeout(timer);
+    controller.abort();
   }
   const elevation = ([key, index]) => {
     const colors = tiles.get(key);

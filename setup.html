@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>הכנת נתוני אופק אופליין | אופק</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <style>
     .setup { max-width: 820px; margin: 2rem auto; padding: 1.5rem; }
@@ -16,10 +17,19 @@
     .setup progress { width: 100%; }
     .setup .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
   </style>
-  <script type="module" src="./src/terrain-setup.mjs"></script>
+  <script type="module">
+    if (location.hostname === '127.0.0.1') {
+      document.getElementById('setup-controls').hidden = false;
+      await import('./src/terrain-setup.mjs');
+    } else {
+      document.getElementById('setup-local-only').hidden = false;
+    }
+  </script>
 </head>
 <body><main class="setup">
   <h1>הכנת נתוני תוואי שטח לאופליין</h1>
+  <p id="setup-local-only" hidden>האשף זמין בהפעלה המקומית של אופק. <a href="./index.html">חזרה ללוח</a></p>
+  <div id="setup-controls" hidden>
   <p>הלוח, החישובים הרגילים והייצוא כבר זמינים ללא אינטרנט. נתוני הגובה דרושים רק לחישוב נץ ושקיעה לפי תוואי השטח. אפשר לדלג ולחזור לאשף בכל עת.</p>
   <p>ההורדה דורשת חיבור לאינטרנט ושטח פנוי. יש להשאיר את חלון השרת פתוח. אריחים שכבר הורדו יישמרו ולא יורדו שוב.</p>
   <section>
@@ -36,4 +46,5 @@
   </section>
   <section aria-live="polite"><h2>מצב ההורדה</h2><progress id="progress" value="0" max="1"></progress><p id="status">טרם התחילה הורדה.</p><p id="error" role="alert"></p></section>
   <div class="actions"><button id="finish" type="button">סיום ופתיחת הלוח</button></div>
+  </div>
 </main></body></html>

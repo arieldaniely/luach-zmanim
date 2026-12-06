@@ -11,6 +11,14 @@ export function moladTime(year, monthIndex) {
   return cheshvan5783 + months * month;
 }
 
+export function moonBlessingLimits(year, monthIndex) {
+  const molad = moladTime(year, monthIndex);
+  return [
+    { start: molad + 3 * day, end: molad + month / 2 },
+    { start: molad + 7 * day, end: molad + 15 * day },
+  ];
+}
+
 export function moonBlessingNotes(start, end, zoneDate, nightOf, format) {
   const firstYear = hebrewDate(offsetDay(start, -24)).year;
   const lastYear = hebrewDate(end).year;
@@ -24,24 +32,31 @@ export function moonBlessingNotes(start, end, zoneDate, nightOf, format) {
 
   for (let year = firstYear; year <= lastYear; year += 1) {
     yearMonths('hebrew', year).forEach((_, index) => {
-      const molad = moladTime(year, index);
-      const ashkenaz = molad + 3 * day;
-      const sepharad = molad + 7 * day;
-      const cutoff = molad + month / 2;
+      const [{ start: ashkenaz, end: cutoffAshkenaz }, { start: sepharad, end: cutoffSepharad }] =
+        moonBlessingLimits(year, index);
       const first = offsetDay(dayNumber(zoneDate(ashkenaz)), -1);
-      const last = dayNumber(zoneDate(cutoff));
+      const last = dayNumber(zoneDate(cutoffSepharad));
       if (last < start || first > end) return;
       const nights = [];
       for (let date = first; date <= last; date = offsetDay(date, 1)) {
         const night = nightOf(date);
-        if (night && night.start < cutoff && night.end > ashkenaz && night.end > night.start) nights.push({ date, ...night });
+        if (night && night.start < cutoffSepharad && night.end > ashkenaz && night.end > night.start) nights.push({ date, ...night });
       }
       for (const [earliest, rite] of [[ashkenaz, 'לאשכנזים'], [sepharad, 'לספרדים']]) {
         const firstNight = nights.find(night => night.end > earliest);
         if (firstNight) add(firstNight.date, 'הלילה תחילת ברכת הלבנה ' + rite + ' מ־' + format(Math.max(earliest, firstNight.start), 'start'));
       }
-      const finalNight = nights.at(-1);
-      if (finalNight) add(finalNight.date, 'הלילה סוף זמן ברכת הלבנה לשני המנהגים עד ' + format(Math.min(cutoff, finalNight.end), 'end'));
+      const ashkenazEnd = nights.findLast(night => night.start < cutoffAshkenaz);
+      const sepharadEnd = nights.findLast(night => night.start < cutoffSepharad);
+      const ashkenazLimit = ashkenazEnd ? Math.min(cutoffAshkenaz, ashkenazEnd.end) : null;
+      const sepharadLimit = sepharadEnd ? Math.min(cutoffSepharad, sepharadEnd.end) : null;
+      if (ashkenazEnd && sepharadEnd && ashkenazEnd.date === sepharadEnd.date &&
+          format(ashkenazLimit, 'end') === format(sepharadLimit, 'end')) {
+        add(ashkenazEnd.date, 'הלילה סוף זמן ברכת הלבנה לשני המנהגים עד ' + format(ashkenazLimit, 'end'));
+      } else {
+        if (ashkenazEnd) add(ashkenazEnd.date, 'הלילה סוף זמן ברכת הלבנה לאשכנזים (חצי חודש) עד ' + format(ashkenazLimit, 'end'));
+        if (sepharadEnd) add(sepharadEnd.date, 'הלילה סוף זמן ברכת הלבנה לספרדים (ט״ו ימים שלמים) עד ' + format(sepharadLimit, 'end'));
+      }
     });
   }
   return notes;

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#eef2f7">
+  <title>מידע על הלוח | אופק</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./src/calendar-info-page.mjs?v=3"></script>
+</head>
+<body>
+  <a class="skip" href="#calendar-info">דילוג למידע על הלוח</a>
+  <header class="topbar">
+    <div class="top-inner">
+      <a href="./index.html" class="brand" aria-label="אופק, דף הבית">
+        <img src="./favicon.svg" width="40" height="40" alt="">
+        <span><strong>אופק</strong><small>לוח זמני היום</small></span>
+      </a>
+      <nav class="main-nav" aria-label="ניווט ראשי">
+        <a href="./index.html#daily">היום</a>
+        <a href="./index.html#calendar">לוח שנה</a>
+        <a href="./calendar-info.html" aria-current="page">מידע על הלוח</a>
+        <a href="./index.html#settings">הגדרות</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell info-shell">
+    <section class="calendar-info" id="calendar-info" aria-labelledby="calendar-info-heading">
+      <header class="calendar-info-header">
+        <div class="info-hero-copy">
+          <h1 id="calendar-info-heading">מידע על הלוח</h1>
+          <div class="info-location">
+            <strong id="info-place"></strong>
+            <a href="./index.html#settings">שינוי עיר ושיטת חישוב</a>
+          </div>
+        </div>
+        <div class="info-sky-art" aria-hidden="true"></div>
+      </header>
+      <div class="calendar-info-toolbar">
+        <div class="calendar-info-switch" role="group" aria-label="תצוגת מידע">
+          <button type="button" class="button outlined" id="info-yearly" aria-pressed="true" aria-controls="info-year-panel">מידע שנתי</button>
+          <button type="button" class="button outlined" id="info-monthly" aria-pressed="false" aria-controls="info-month-panel">מידע חודשי</button>
+        </div>
+        <div class="info-controls">
+          <label class="calendar-info-year" for="info-year">שנה עברית<select id="info-year"></select></label>
+          <div class="calendar-info-filters" id="info-filters" hidden>
+            <label for="info-month">חודש<select id="info-month"></select></label>
+            <label for="info-topic">נושא
+              <select id="info-topic">
+                <option value="all">הכול</option>
+                <option value="molad">שבת מברכין והמולד</option>
+                <option value="moon">ברכת הלבנה</option>
+                <option value="eclipse">ליקויי חמה ולבנה</option>
+                <option value="season">תקופות</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="calendar-info-body" id="info-year-panel"></div>
+      <div class="calendar-info-body" id="info-month-panel" hidden></div>
+    </section>
+  </main>
+  <footer class="footer shell"><span>אופק · לוח זמני היום</span></footer>
+</body>
+</html>

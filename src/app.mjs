@@ -199,7 +199,6 @@ function inform(message) {
 }
 
 const startYear = () => calendarYear(state.start, state.system);
-const yearLabel = () => state.system === 'hebrew' ? hebrewNumber(startYear()) : startYear();
 const preferredCandleOffset = () => state.candleOffsets[state.place.id];
 const defaultCandleOffsets = () => [...new Set(state.methods.map(id => defaultCandleMinutes(state.place, id)))];
 const candleLabel = () => [...new Set(state.methods.map(id => defaultCandleMinutes({
@@ -226,10 +225,10 @@ function syncControls() {
     state.place.cityName, Math.round(state.place.elevation) + ' מ׳'].filter(Boolean).join(' · ');
   syncCandleControls();
   $('system').value = state.system;
-  $('year').textContent = yearLabel();
-  $('year').setAttribute('aria-label', 'בחירת שנה · ' + yearLabel());
-  $('start-date').textContent = calendarDateLabel(state.start, state.system);
-  $('end-date').textContent = calendarDateLabel(state.end, state.system);
+  for (const [id, date] of [['start-date', state.start], ['end-date', state.end]]) {
+    $(id).innerHTML = '<span>' + enc(calendarDateLabel(date, 'hebrew')) + '</span><small>' +
+      enc(gDate.format(date)) + '</small>';
+  }
   $('method-count').textContent = state.methods.length;
   $('time-count').textContent = state.times.length;
   $('observance-count').textContent = state.observances.length;
@@ -543,10 +542,6 @@ installDatePicker({
       };
     },
     select(mode, date) {
-      if (mode === 'year') {
-        if (calendarYear(date, state.system) !== startYear()) selectMonth(date);
-        return;
-      }
       if (mode === 'start-date') {
         state.start = date;
         state.end = Math.max(date, state.end);

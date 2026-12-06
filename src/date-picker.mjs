@@ -62,6 +62,7 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
   const error = $('date-error');
   const cache = new Map();
   let dailySystem = 'hebrew';
+  let rangeSystem;
   let system;
   let view = 'days';
   let shown;
@@ -85,7 +86,7 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
     else popup.hidden = true;
   }
 
-  const triggers = [dailyTrigger, ...['year', 'start-date', 'end-date'].map($)];
+  const triggers = [dailyTrigger, $('start-date'), $('end-date')];
   for (const button of triggers) {
     button.addEventListener('click', event => {
       const wasOpen = isOpen();
@@ -97,13 +98,12 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
       mode = button === dailyTrigger ? null : button.id;
       const selection = mode ? periods.current(mode) : { system: dailySystem, date: selected(), min: dailyMin, max: dailyMax };
       ({ system, date: shown, min, max } = selection);
-      view = mode === 'year' ? 'years' : mode ? 'months' : 'days';
+      if (mode && rangeSystem) system = rangeSystem;
+      view = 'days';
       setYearStart();
       popup.setAttribute('aria-label', {
-        year: 'בחירת שנה', 'start-date': 'בחירת תאריך התחלה', 'end-date': 'בחירת תאריך סיום',
+        'start-date': 'בחירת תאריך התחלה', 'end-date': 'בחירת תאריך סיום',
       }[mode] ?? 'בחירת תאריך');
-      $('date-search').hidden = $('date-now').hidden = mode === 'year';
-      $('date-swap').hidden = Boolean(mode);
       query.value = '';
       query.removeAttribute('aria-invalid');
       error.hidden = true;
@@ -252,10 +252,6 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
           ? entry.year === yearOf(selectedEntry, system)
           : months.some(item => item.start === entry.date && item.start <= selectedEntry && selectedEntry <= item.end)));
         button.addEventListener('click', () => {
-          if (mode === 'year') {
-            pick(date);
-            return;
-          }
           shown = date;
           view = view === 'months' ? 'days' : 'months';
           render();
@@ -296,7 +292,9 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
   });
   $('date-now').addEventListener('click', () => pick(today()));
   $('date-swap').addEventListener('click', () => {
-    dailySystem = system = system === 'hebrew' ? 'gregorian' : 'hebrew';
+    system = system === 'hebrew' ? 'gregorian' : 'hebrew';
+    if (mode) rangeSystem = system;
+    else dailySystem = system;
     view = 'days';
     render();
   });

@@ -57,7 +57,13 @@ class TerrainDownloadTests(unittest.TestCase):
                             self.assertEqual(response.status, 200)
                             self.assertIn(mime, response.headers['Content-Type'])
                             if mime in ('text/html', 'text/javascript'):
-                                self.assertEqual(response.headers['Cache-Control'], 'no-cache')
+                                self.assertEqual(response.headers['Cache-Control'], 'no-store')
+                    stale = Request(base + '/src/calendar.mjs', headers={
+                        'If-Modified-Since': 'Wed, 01 Jan 2098 00:00:00 GMT',
+                    })
+                    with urlopen(stale) as response:
+                        self.assertEqual(response.status, 200)
+                        self.assertIn(b'export function calendarDateLabel', response.read())
                     request = Request(base + '/api/terrain/finish', b'{}', {'Content-Type': 'application/json', 'Origin': base}, method='POST')
                     with urlopen(request) as response:
                         self.assertEqual(response.status, 200)

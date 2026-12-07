@@ -1767,7 +1767,6 @@ function pdfCalendar(pdfModule, extra, referenceWarning, comparisonHorizon, expo
   const { pdfDesigns, pdfTimeLabels } = pdfModule;
   const clean = text => text.replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g, '');
   const monthOf = day => state.system === 'hebrew' ? hebrewMonths[day.h.month] : gregorianMonths[new Date(day.date).getUTCMonth()];
-  const getBoundary = date => ({ iso: isoDate(date), month: monthOf(getDay(date)) });
   const days = daysOf(range);
   const moonNotes = blessingNotes(range.start, range.end);
   const otherCity = comparisonCity();
@@ -1780,7 +1779,6 @@ function pdfCalendar(pdfModule, extra, referenceWarning, comparisonHorizon, expo
     place: clean(state.place.name), candleLabel: candleLabel(), disclaimer: activeDisclaimer(),
     placeShort: shortCity[state.place.id] ?? '', otherCity: shortCity[otherCity] ?? '',
     referenceWarning, referenceCredit: extra?.size ? 'חישובי הלוח והקריאה: ספריות Hebcal' : '',
-    start: getBoundary(range.start), end: getBoundary(range.end),
     credit: exportNotes?.size ? observanceCredit : '',
     warning: !exportNotes ? 'נתוני הלימוד, הפרשות והמועדים אינם זמינים.' : '',
     timeColumns, methods: state.methods.map(id => ({ id, label: methodMap.get(id).name })),

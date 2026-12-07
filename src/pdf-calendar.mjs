@@ -280,7 +280,7 @@ export function planPdfCalendar(calendar, design) {
       part: studyGroups.length > 1 ? (index + 1) + '/' + studyGroups.length : '',
     });
   });
-  if (design.table) return planTables(ctx, weeks, series, design, box, calendar);
+  if (design.table) return planTables(ctx, calendar.days, weeks, series, design);
   if (design.id === 'printed-week') return weeks.flatMap(week => series.map(item => ({
     ...item, columns: [week.map(day => ({ day }))],
   })));
@@ -480,44 +480,30 @@ const tableDateWidth = 79;
 const tableNoteWidth = 148;
 const tableNoteLine = 12;
 
-function planTables(ctx, weeks, series, design, box, calendar) {
-  const room = box.dayBottom - box.weekTop - tableHeaderHeight;
-  const periods = [];
-  for (const week of weeks) {
-    const middle = week[Math.min(3, week.length - 1)];
-    const key = design.table === 'week' ? middle.fullDate : middle.iso < calendar.start.iso ? calendar.start.month :
-      middle.iso > calendar.end.iso ? calendar.end.month : middle.month;
-    if (periods.at(-1)?.key !== key) periods.push({ key, weeks: [] });
-    periods.at(-1).weeks.push(week);
-  }
-  return periods.flatMap(period => series.flatMap(item => {
-    const pages = [];
-    let rows = [];
-    let height = 0;
-    font(ctx, 11);
-    for (const week of period.weeks) {
-      const measured = week.map(day => {
-        const notes = item.showEvents ? [...day.events, ...day.moonNotes] : [];
-        if (item.showEvents) notes.push(...(day.printEditorial?.readings ?? []).map(({ label, text }) => label + ' · ' + text));
-        notes.push(...day.studies.filter(study => item.studies.includes(study.id))
-          .map(study => study.label + ' · ' + study.name));
-        const lines = notes.flatMap(note => wrap(ctx, note, tableNoteWidth - 10));
-        const clocks = item.times.map(({ id }) => day.times[item.method][id]);
-        const minimum = design.table === 'month' ? 21 : 27;
-        return { day, lines, clocks, height: Math.max(minimum, clocks.some(clock => clock?.afterDark) ? 33 : 0,
-          6 + lines.length * tableNoteLine) };
-      });
-      const blockHeight = measured.reduce((sum, row) => sum + row.height, 0);
-      if (rows.length && height + blockHeight > room) {
-        pages.push({ ...item, columns: [rows] });
-        rows = [];
-        height = 0;
-      }
-      rows.push(...measured);
-      height += blockHeight;
+function planTables(ctx, days, weeks, series, design) {
+  const monthly = design.table === 'month';
+  const periods = monthly ? [] : weeks;
+  if (monthly) {
+    for (const day of days) {
+      const previous = periods.at(-1)?.[0];
+      if (previous?.month !== day.month || previous?.year !== day.year) periods.push([]);
+      periods.at(-1).push(day);
     }
-    if (rows.length) pages.push({ ...item, columns: [rows] });
-    return pages;
+  }
+  return periods.flatMap(period => series.map(item => {
+    font(ctx, 11);
+    const rows = period.map(day => {
+      const notes = item.showEvents ? [...day.events, ...day.moonNotes] : [];
+      if (item.showEvents) notes.push(...(day.printEditorial?.readings ?? []).map(({ label, text }) => label + ' · ' + text));
+      notes.push(...day.studies.filter(study => item.studies.includes(study.id))
+        .map(study => study.label + ' · ' + study.name));
+      const lines = notes.flatMap(note => wrap(ctx, note, tableNoteWidth - 10));
+      const clocks = item.times.map(({ id }) => day.times[item.method][id]);
+      const minimum = monthly ? 21 : 27;
+      return { day, lines, clocks, height: Math.max(minimum, clocks.some(clock => clock?.afterDark) ? 33 : 0,
+        6 + lines.length * tableNoteLine) };
+    });
+    return { ...item, columns: [rows] };
   }));
 }
 
@@ -544,7 +530,8 @@ function drawTable(ctx, design, box, page) {
   top += tableHeaderHeight;
   const available = box.dayBottom - top;
   const total = rows.reduce((sum, row) => sum + row.height, 0);
-  const extra = design.table === 'week' ? Math.max(0, Math.min(35, (available - total) / rows.length)) : 0;
+  const sparePerRow = Math.max(0, (available - total) / rows.length);
+  const extra = design.table === 'week' ? Math.min(35, sparePerRow) : sparePerRow;
   ctx.save();
   ctx.translate(0, top);
   ctx.scale(1, Math.min(1, available / total));

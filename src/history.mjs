@@ -1,4 +1,5 @@
-import { dayNumber, hebrewDate } from './calendar.mjs';
+import { calendarDateLabel, dayNumber, hebrewDate } from './calendar.mjs';
+import { earlyHistory, laterHistory } from './history-data.mjs';
 
 // אירועים מקראיים שהתאריך מפורש במקרא; התיארוך משקף את המסופר במקור.
 const biblical = [
@@ -31,16 +32,29 @@ const modern = [
   ['2025-06-13', 'תחילת מבצע עם כלביא', 'ישראל פתחה במבצע נגד איראן; במהלך המלחמה שוגרו טילים וכטב״מים לעבר ישראל.', 'https://library.mevaker.gov.il/sites/DigitalLibrary/Pages/Reports/9133-1.aspx'],
   ['2025-06-24', 'הפסקת האש במבצע עם כלביא', 'לאחר שנים עשר ימי לחימה נכנסה לתוקף הפסקת אש בין ישראל לאיראן.', 'https://library.mevaker.gov.il/sites/DigitalLibrary/Pages/Reports/9133-1.aspx'],
   ['2026-02-28', 'תחילת מבצע שאגת הארי', 'ישראל וארצות הברית פתחו במבצע נגד איראן; איראן השיבה בירי לעבר ישראל.', 'https://www.gov.il/BlobFolder/reports/sedergov030926/he/Gov_Docs_2034030926.pdf'],
-].map(([iso, title, text, source, calendar]) => ({ iso, title, text, source, calendar, h: hebrewDate(dayNumber(iso)) }));
+  ...laterHistory,
+].sort(([first], [second]) => first.localeCompare(second))
+  .map(([iso, title, text, source, calendar]) => ({
+    iso, title, text, source, calendar, h: hebrewDate(dayNumber(iso)),
+    dateLabel: calendarDateLabel(dayNumber(iso), calendar ?? 'hebrew'),
+  }));
 
 export function historyForDay(day) {
   const { month, day: date } = day.h;
   const notes = biblical.filter(([m, d]) => m === month && d === date)
     .map(([, , title, text, ref]) => ({ category: 'במקרא ובמסורת', title, text, source: 'https://www.sefaria.org/' + ref }));
+  for (const [eventMonth, eventDay, title, text, source] of earlyHistory) {
+    if (eventDay === date && (eventMonth === month || (eventMonth === 'Adar' && month === 'Adar II'))) {
+      notes.push({ category: 'במקרא, במסורת ובתולדות ישראל', title, text, source });
+    }
+  }
   for (const event of modern) {
     const same = event.calendar === 'gregorian' ? day.iso.slice(5) === event.iso.slice(5)
       : event.h.day === date && (event.h.month === month || (event.h.month === 'Adar' && month === 'Adar II'));
-    if (day.iso >= event.iso && same) notes.push({ category: 'היום בהיסטוריה', title: event.title, text: event.text, source: event.source });
+    if (day.iso >= event.iso && same) {
+      const { title, text, source, dateLabel } = event;
+      notes.push({ category: 'היום בהיסטוריה', title, text, source, dateLabel });
+    }
   }
   return notes;
 }

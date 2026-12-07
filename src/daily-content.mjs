@@ -1,5 +1,6 @@
 import { historyForDay } from './history.mjs';
 import { memorialEntries } from './memorials-data.mjs';
+import { hebrewMonths, hebrewNumber } from './calendar.mjs';
 const yeshiva = 'https://www.yeshiva.org.il/';
 const chabad = 'https://www.chabad.org/';
 const rainAbroad = chabad + 'library/article_cdo/aid/2060070/jewish/Why-Is-the-Prayer-for-Rain-Based-on-the-Civil-Calendar.htm';
@@ -56,6 +57,7 @@ const anniversaries = [
   ['Av', 5, 'רבי יצחק לוריא, האר״י', 'מקובלים', chabad + 'calendar/view/day.asp?hdate=5%2F5&mode=j'],
   ['Av', 5, 'הרב חיים עוזר גרודזינסקי', 'פוסקים', chabad + 'calendar/view/day.asp?hdate=5%2F5&mode=j'],
   ['Elul', 3, 'הרב אברהם יצחק הכהן קוק', 'ראשי ישיבות ורבני ישראל', yeshiva + 'wiki/index.php/הרב_אברהם_יצחק_הכהן_קוק'],
+  ['Adar', 7, 'משה רבנו', 'מקרא · יום פטירה במסורת', chabad + 'theJewishWoman/article_cdo/aid/2410938/jewish/Miriam-the-Prophetess.htm', 'השנה לפי המניין המסורתי.'],
 ];
 
 // Alternative names in the imported catalog for people listed above.
@@ -68,7 +70,48 @@ const memorialAliases = [
   ['Iyar', 18, /שמעון בר יוחאי/], ['Sivan', 26, /יונתן בן עוזיאל/],
   ['Nisan', 20, /האי גאון/], ['Iyar', 26, /סעדיה גאון/],
   ['Sivan', 3, /עובדיה מברטנורא/], ['Tamuz', 29, /רש״י|שלמה יצחקי/],
+  ['Heshvan', 24, /שלמה גורן/], ['Tishri', 25, /משה סופר.*חתם סופר/],
+  ['Tevet', 20, /משה בן מימון|רמב״ם|יעקב אבוחצירא/], ['Tevet', 24, /שניאור זלמן מלאדי/],
+  ['Adar', 14, /צבי יהודה.*קוק/], ['Nisan', 13, /יוסף קארו/], ['Sivan', 25, /מרדכי (?:צמח )?אליהו/],
+  ['Av', 5, /יצחק לוריא|חיים עוזר/], ['Elul', 3, /אברהם יצחק הכהן קוק/],
+  ['Adar', 7, /משה רבנו/],
 ];
+
+// The source for Ravina gives a year in the Seleucid era. For traditional dates
+// lacking a supported death year, leave the year empty.
+const featuredYears = new Map([
+  ['הרב אברהם אלקנה כהנא שפירא', 5768], ['הרב שלמה גורן', 5755], ['הרב יעקב משה חרל״פ', 5712],
+  ['הרב משה צבי נריה', 5756], ['הרב חיים מאיר דרוקמן', 5783], ['הרב אהרן ליכטנשטיין', 5775],
+  ['הרב נחום אליעזר רבינוביץ׳', 5780], ['הרב שאול ישראלי', 5755], ['הרב יצחק אייזיק הלוי הרצוג', 5719],
+  ['הרב יהודה עמיטל', 5770], ['רבינא האחרון', 'תתי״א לשטרות'], ['רב האי גאון', 4798],
+  ['רב סעדיה גאון', 4702], ['רבי שלמה יצחקי, רש״י', 4865], ['רבי ברוך סורוצקין', 5739],
+  ['רבי אברהם יהושע השיל מקופיטשניץ', 5727], ['רבי משה סופר, החתם סופר', 5600],
+  ['רבי משה בן מימון, הרמב״ם', 4965], ['רבי יעקב אבוחצירא', 5640], ['רבי שניאור זלמן מלאדי', 5573],
+  ['הרב צבי יהודה הכהן קוק', 5742], ['רבי יוסף קארו', 5335], ['הרב מרדכי אליהו', 5770],
+  ['רבי יצחק לוריא, האר״י', 5332], ['הרב חיים עוזר גרודזינסקי', 5700], ['הרב אברהם יצחק הכהן קוק', 5695],
+  ['משה רבנו', 2488],
+]);
+
+function memorialDateLabel(month, day, year) {
+  const date = hebrewNumber(day) + ' ' + hebrewMonths[month];
+  if (!year) return date + ' · שנת פטירה לא צוינה';
+  const yearLabel = typeof year === 'number'
+    ? hebrewNumber(Math.floor(year / 1000)) + (year % 1000 ? hebrewNumber(year % 1000) : '')
+    : year;
+  return date + ' ' + yearLabel;
+}
+
+const memorialsByDate = new Map();
+for (const [month, day, title, source, year] of memorialEntries) {
+  const duplicate = memorialAliases.some(([aliasMonth, aliasDay, pattern]) =>
+    aliasMonth === month && aliasDay === day && pattern.test(title));
+  if (duplicate) continue;
+  const key = `${month}:${day}`;
+  if (!memorialsByDate.has(key)) memorialsByDate.set(key, []);
+  const category = year && year < 4200 ? 'יום הילולה לפי המסורת'
+    : month === 'Adar' ? 'יום הילולה · תאריך אדר כפי שמופיע במקור' : 'יום הילולה';
+  memorialsByDate.get(key).push({ category, title, source, dateLabel: memorialDateLabel(month, day, year), year });
+}
 
 export function dailyContent(day, israel) {
   const { month, day: date } = day.h;
@@ -107,14 +150,15 @@ export function dailyContent(day, israel) {
       'מתפילת מוסף של יום ראשון של פסח מפסיקים להזכיר גשם (ועוברים למוריד הטל למנהג הספרדים ונוסח ספרד) ומפסיקים לבקש גשם בברכת השנים.', rainAbroad);
   }
   const memorials = anniversaries.filter(([m, d]) => (m === month || (m === 'Adar' && month === 'Adar II')) && d === date)
-    .map(([, , title, category, source, text]) => ({ category, title, source, ...(text ? { text } : {}) }));
-  for (const [m, d, title, source] of memorialEntries) {
-    const sameMonth = m === month || (month === 'Adar II' && m === 'Adar') || (month === 'Adar' && m === 'Adar II');
-    const duplicate = memorialAliases.some(([aliasMonth, aliasDay, pattern]) =>
-      aliasMonth === m && aliasDay === d && pattern.test(title));
-    if (sameMonth && d === date && !duplicate && !memorials.some(entry => entry.title === title)) {
-      memorials.push({ category: m === 'Adar' ? 'יום הילולה · תאריך אדר כפי שמופיע במקור' : 'יום הילולה', title, source });
-    }
+    .map(([m, d, title, category, source, text]) => {
+      const year = featuredYears.get(title);
+      return { category, title, source, dateLabel: memorialDateLabel(m, d, year), year, ...(text ? { text } : {}) };
+    });
+  const otherAdar = { Adar: 'Adar II', 'Adar II': 'Adar' }[month];
+  const listed = [...memorialsByDate.get(`${month}:${date}`) ?? [], ...memorialsByDate.get(`${otherAdar}:${date}`) ?? []];
+  for (const entry of listed) {
+    if (!memorials.some(person => person.title === entry.title)) memorials.push(entry);
   }
-  return { notes, memorials, history: historyForDay(day) };
+  const recorded = memorials.filter(({ year }) => typeof year !== 'number' || year <= (day.h.year ?? Infinity));
+  return { notes, memorials: recorded, history: historyForDay(day) };
 }

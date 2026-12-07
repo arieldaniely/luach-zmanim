@@ -21,6 +21,7 @@
       <nav class="main-nav" aria-label="ניווט ראשי">
         <a href="#daily" aria-current="location">היום</a>
         <a href="#calendar">לוח שנה</a>
+        <a href="./flight.html">זמנים בטיסה</a>
         <a href="./calendar-info.html" id="calendar-info-link">מידע על הלוח</a>
         <a href="#settings">הגדרות</a>
       </nav>
@@ -48,13 +49,16 @@
           <button type="button" class="button daily-today" id="daily-today">היום</button>
         </div>
       </header>
-      <div class="daily-horizon" id="daily-horizon" hidden>
-        <div><span id="daily-clock-label"></span><bdi id="daily-clock"></bdi></div>
-        <div class="horizon-middle" id="daily-horizon-middle" hidden>
-          <span id="daily-horizon-caption" hidden></span>
-          <div class="horizon-track" id="daily-track" aria-hidden="true"><span></span></div>
+      <div class="daily-horizon" id="daily-horizon" role="group" aria-label="ציר זמני היום" hidden>
+        <div class="horizon-track" id="daily-track">
+          <div class="horizon-landmarks" id="daily-landmarks"></div>
+          <div class="horizon-marker horizon-now" id="daily-now" tabindex="0" aria-label="עכשיו" aria-describedby="daily-now-tooltip" hidden>
+            <span class="horizon-tooltip" id="daily-now-tooltip" role="tooltip">
+              <span>שעה מקומית <bdi id="daily-clock" dir="ltr"></bdi></span>
+              <span id="daily-next" hidden><span id="daily-next-label"></span> <bdi id="daily-next-time" dir="ltr"></bdi></span>
+            </span>
+          </div>
         </div>
-        <div><span id="daily-next-label"></span><bdi id="daily-next-time"></bdi></div>
       </div>
       <div class="daily-core">
         <div class="daily-times">

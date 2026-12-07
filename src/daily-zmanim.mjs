@@ -1,4 +1,6 @@
+import { offsetDay } from './calendar.mjs';
 import { timeMap, times } from './methods.mjs';
+import { civilDayStart } from './solar.mjs';
 
 // The daily views use the existing calculations. These labels and explanations
 // describe the terms readers see in the interface.
@@ -19,7 +21,7 @@ const definitions = {
   midnight: ['חצות הלילה הבא', 'moon', 'אמצע הלילה שלאחר היום המוצג לפי שיטת החישוב. הסימון ‎+1 לצד שעה מציין שהשעה חלה בתאריך הלועזי הבא.'],
   candles: ['הדלקת נרות', 'candles', 'בערב שבת או חג השעה נקבעת לפי מנהג המקום ביחס לשקיעה. במעבר מיום קדוש לחג עשויה להופיע הדלקה לאחר החשכה.'],
   havdalah: ['צאת שבת וחג', 'stars', 'זמן צאת היום הקדוש לפי כלל הפרופיל. כשחג צמוד לשבת או לחג נוסף, הלוח מתחשב ברצף הימים.'],
-  havdalahRt: ['מוצאי שבת · רבנו תם', 'stars', 'זמן מוצאי שבת לפי הגדרת רבנו תם בפרופיל שנבחר. הגדרה זו עשויה להיות שונה מהזמן היומי של רבנו תם באותו פרופיל.'],
+  havdalahRt: ['צאת שבת וחג · רבנו תם', 'stars', 'זמן צאת שבת וחג לפי הגדרת רבנו תם בפרופיל שנבחר. הגדרה זו עשויה להיות שונה מהזמן היומי של רבנו תם באותו פרופיל.'],
   fastStart: ['תחילת צום בבוקר', 'fast', 'מועד תחילת צום יום בבוקר לפי הגדרת עלות השחר של הפרופיל.'],
   fastEvening: ['תחילת צום בערב', 'fast', 'מועד תחילת צום שמתחיל בערב. השעה תלויה בסוג הצום ובכלל שנבחר בפרופיל.'],
   fastEnd: ['סיום הצום', 'fast', 'זמן סיום הצום לפי סוגו. הפרופיל עשוי להגדיר כללים שונים לצום יום, לתשעה באב וליום הכיפורים.'],
@@ -50,19 +52,11 @@ export const dailyTimeRows = [
   'meal-before-maariv', 'set', 'night', 'rt', 'midnight', ...featuredEvents, 'havdalahRt', 'gra-hour',
 ];
 
-export function horizonWindow(now, { rise, set }, previousSet, nextRise) {
-  let start = rise;
-  let end = set;
-  let phase = 'day';
-  if (Number.isFinite(rise) && now < rise) {
-    [start, end] = [previousSet, rise];
-    phase = 'night';
-  } else if (Number.isFinite(set) && now >= set) {
-    [start, end] = [set, nextRise];
-    phase = 'night';
-  }
-  if (!Number.isFinite(start) || !Number.isFinite(end) || now < start || now >= end) return null;
-  return { phase, end, progress: (now - start) / (end - start) };
+export function dailyTimeline(date, zone) {
+  const start = civilDayStart(date, zone);
+  const end = civilDayStart(offsetDay(date, 1), zone);
+  return instant => Number.isFinite(instant) && instant >= start && instant < end
+    ? (instant - start) / (end - start) * 100 : null;
 }
 
 function rootFor(id) {

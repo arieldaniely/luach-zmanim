@@ -136,7 +136,7 @@ const baseFields = [
   [group.hours, 'plag', 'פלג המנחה', [...ranges, 'afternoon-until-set', 'plag-night', 'plag-base-night', 'plag-night-fixed', 'eliyahu-afternoon']],
   [group.evening, 'candles', 'הדלקת נרות לפני שבת וחג', ['local-candles', 'local-candles-flat', 'local-candles-elevated', 'default-candles', 'before-set', 'before-flat', 'eliyahu-candles']],
   [group.evening, 'havdalah', 'צאת שבת', [...twilight, 'night', 'rt', 'eliyahu-havdalah']],
-  [group.evening, 'havdalahRt', 'צאת שבת רבנו תם', ['rt', ...twilight]],
+  [group.evening, 'havdalahRt', 'צאת שבת וחג · רבנו תם', ['rt', ...twilight]],
   [group.evening, 'festival-end', 'צאת חג', [...twilight, 'havdalah', 'night', 'rt']],
   [group.evening, 'festival-lighting', 'הדלקת נרות אחרי החשכה', [...twilight, 'sacred-end', 'havdalah', 'festival-end', 'night', 'rt']],
   [group.evening, 'fastStart', 'תחילת צום קל', [...twilight, 'dawn']],

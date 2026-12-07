@@ -9,9 +9,9 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const degrees = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 1 });
 const percent = new Intl.NumberFormat('he-IL', { style: 'percent' });
 
-async function texture(name) {
+export async function texture(name, extension = 'webp') {
   const image = new Image();
-  image.src = new URL('../assets/sky/' + name + '.webp', import.meta.url);
+  image.src = new URL('../assets/sky/' + name + '.' + extension, import.meta.url);
   await image.decode();
   const canvas = document.createElement('canvas');
   canvas.width = image.naturalWidth;
@@ -21,21 +21,23 @@ async function texture(name) {
   return context.getImageData(0, 0, canvas.width, canvas.height);
 }
 
-function sphere(canvas, map, latitude, longitude, sunlight, ambient, pin, shadow) {
+export function sphere(canvas, map, latitude, longitude, sunlight, ambient, pin, shadow, zoom = 1, focus = null) {
   const context = canvas.getContext('2d');
   const size = canvas.width;
   const center = size / 2;
-  const radius = center - 8;
+  const radius = (center - 8) * zoom;
   const frame = context.createImageData(size, size);
   const front = surfaceVector(latitude, longitude);
   // With north up and the observer looking toward the center, east is screen right.
   const right = [-Math.sin(longitude * RAD), Math.cos(longitude * RAD), 0];
   const up = surfaceVector(latitude + 90, longitude);
+  const centerX = center - (focus ? radius * dot(focus, right) : 0);
+  const centerY = center + (focus ? radius * dot(focus, up) : 0);
   const light = [dot(sunlight, right), dot(sunlight, up), dot(sunlight, front)];
   for (let row = 0; row < size; row += 1) {
-    const y = (center - row - 0.5) / radius;
+    const y = (centerY - row - 0.5) / radius;
     for (let column = 0; column < size; column += 1) {
-      const x = (column + 0.5 - center) / radius;
+      const x = (column + 0.5 - centerX) / radius;
       const depthSquared = 1 - x * x - y * y;
       if (depthSquared <= 0) continue;
       const z = Math.sqrt(depthSquared);
@@ -62,8 +64,8 @@ function sphere(canvas, map, latitude, longitude, sunlight, ambient, pin, shadow
   }
   context.putImageData(frame, 0, 0);
   if (pin && dot(pin, front) > 0) {
-    const x = center + radius * dot(pin, right);
-    const y = center - radius * dot(pin, up);
+    const x = centerX + radius * dot(pin, right);
+    const y = centerY - radius * dot(pin, up);
     context.beginPath();
     context.arc(x, y, 5, 0, 2 * Math.PI);
     context.fillStyle = '#ffcf76';
@@ -72,6 +74,14 @@ function sphere(canvas, map, latitude, longitude, sunlight, ambient, pin, shadow
     context.fill();
     context.stroke();
   }
+  return (vector, height = 0) => {
+    const scale = 1 + Math.max(0, height);
+    const depth = dot(vector, front) * scale;
+    const x = dot(vector, right) * scale;
+    const y = dot(vector, up) * scale;
+    if (depth <= 0 && x * x + y * y < 1) return null;
+    return { x: centerX + radius * x, y: centerY - radius * y };
+  };
 }
 
 function drawSolarDisc(canvas, moon) {

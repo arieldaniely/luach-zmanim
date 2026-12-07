@@ -51,7 +51,8 @@ function findDate(query, shown, getMonths) {
   return date <= month.end ? date : NaN;
 }
 
-export function installDatePicker({ min: dailyMin, max: dailyMax, selected, today, place, select, periods }) {
+export function installDatePicker({ min: dailyMin, max: dailyMax, selected, today, place, select, periods,
+  periodTriggers = ['start-date', 'end-date'], periodLabels = {} }) {
   const popup = $('date-picker');
   const dailyTrigger = $('daily-date');
   const choices = $('date-choices');
@@ -86,7 +87,7 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
     else popup.hidden = true;
   }
 
-  const triggers = [dailyTrigger, $('start-date'), $('end-date')];
+  const triggers = [dailyTrigger, ...periodTriggers.map($)].filter(Boolean);
   for (const button of triggers) {
     button.addEventListener('click', event => {
       const wasOpen = isOpen();
@@ -101,9 +102,9 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
       if (mode && rangeSystem) system = rangeSystem;
       view = 'days';
       setYearStart();
-      popup.setAttribute('aria-label', {
+      popup.setAttribute('aria-label', periodLabels[mode] ?? ({
         'start-date': 'בחירת תאריך התחלה', 'end-date': 'בחירת תאריך סיום',
-      }[mode] ?? 'בחירת תאריך');
+      }[mode] ?? 'בחירת תאריך'));
       query.value = '';
       query.removeAttribute('aria-invalid');
       error.hidden = true;
@@ -164,7 +165,7 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
   }
 
   function dayCell(date, selectedDate) {
-    const day = calendarDay(date, place());
+    const day = calendarDay(date, place(mode));
     const button = document.createElement('button');
     const civilDay = new Date(date).getUTCDate();
     const hebrewDay = hebrewNumber(day.h.day);
@@ -173,7 +174,7 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
     button.dataset.date = date;
     button.disabled = date < min || date > max;
     if (day.sacred) button.classList.add('date-sacred');
-    if (date === today()) button.setAttribute('aria-current', 'date');
+    if (date === today(mode)) button.setAttribute('aria-current', 'date');
     button.setAttribute('aria-pressed', String(date === selectedDate));
     const label = calendarDateLabel(date, 'hebrew') + ' · ' + civilDate.format(date) + (day.event ? ' · ' + day.event : '');
     button.title = label;
@@ -290,7 +291,7 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
     render();
     if (period.disabled) choices.querySelector('button')?.focus();
   });
-  $('date-now').addEventListener('click', () => pick(today()));
+  $('date-now').addEventListener('click', () => pick(today(mode)));
   $('date-swap').addEventListener('click', () => {
     system = system === 'hebrew' ? 'gregorian' : 'hebrew';
     if (mode) rangeSystem = system;

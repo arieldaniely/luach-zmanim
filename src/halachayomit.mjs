@@ -1,5 +1,7 @@
 import { dayNumber, hebrewDate } from './calendar.mjs';
 import { halachaArchiveEntries } from './halachayomit-data.mjs';
+import { haravEntries } from './halacha-harav-data.mjs';
+import { dateMatchedHalachot } from './halacha-seasonal.mjs';
 
 const articleUrl = 'https://halachayomit.co.il/he/ReadHalacha.aspx?HalachaID=';
 const monthLengths = {
@@ -43,4 +45,19 @@ function archivePick(month, day) {
 
 export function halachaYomit(day) {
   return byDate.get(day.iso) ?? archivePick(recurringMonth(day.h.month), day.h.day);
+}
+
+const haravYear = 5787;
+const haravArchive = new Map(haravEntries.map(([month, day, title, source]) => [`${month}:${day}`, { title, source }]));
+
+export function additionalDailyHalachot(day, israel = true) {
+  const { month, day: date, year } = day.h;
+  const entry = haravArchive.get(`${month}:${date}`);
+  return {
+    harav: entry && {
+      category: 'תנא דבי אליהו' + (year === haravYear ? '' : ' · ארכיון תשפ״ז'),
+      ...entry,
+    },
+    ...dateMatchedHalachot(day, israel),
+  };
 }

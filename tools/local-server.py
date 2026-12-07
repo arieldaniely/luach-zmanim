@@ -179,7 +179,7 @@ class Handler(ModuleHTTPRequestHandler):
             self.end_headers()
             return None
         # Do not expose repository metadata, tools or local configuration.
-        public_pages = ('/', '/index.html', '/calendar-info.html', '/style.css', '/favicon.svg', '/setup.html')
+        public_pages = ('/', '/index.html', '/calendar-info.html', '/flight.html', '/style.css', '/favicon.svg', '/setup.html')
         if path not in public_pages and not path.startswith(('/src/', '/assets/')):
             self.send_error(404)
             return None
@@ -200,13 +200,19 @@ class Handler(ModuleHTTPRequestHandler):
     def do_POST(self):
         origin = self.headers.get('Origin', '')
         host, port = self.server.server_address
-        if origin != f'http://{host}:{port}':
+        local_flight_request = self.path == '/api/flight/route' and origin == f'http://localhost:{port}'
+        if origin != f'http://{host}:{port}' and not local_flight_request:
             return self.json_response({'error': 'Invalid origin'}, 403)
         try:
             length = int(self.headers.get('Content-Length', '0'))
             if length < 1 or length > 100000:
                 raise ValueError('Invalid request size')
             data = json.loads(self.rfile.read(length))
+            if self.path == '/api/flight/route':
+                from flight_routes import lookup_flight_route
+                if not isinstance(data, dict):
+                    raise ValueError('Invalid flight details')
+                return self.json_response({'route': lookup_flight_route(data)})
             if self.path == '/api/terrain/finish':
                 TERRAIN.mkdir(parents=True, exist_ok=True)
                 SETUP_MARKER.touch()

@@ -64,12 +64,20 @@ function cityDefaults(address, coordinates, places) {
   return city;
 }
 
+export async function lookupElevation({ lat, lon }, signal) {
+  try {
+    const { elevation } = await readJson('https://api.open-meteo.com/v1/elevation', { latitude: lat, longitude: lon }, signal);
+    return Number.isFinite(elevation?.[0]) ? elevation[0] : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function resolvePreciseLocation(coordinates, address, places, signal) {
   const { lat, lon } = coordinates;
   const reverse = address ? Promise.resolve(address) : photon('reverse', { lat, lon, limit: 1 }, signal)
     .then(({ features }) => features?.[0] && addressFromFeature(features[0])).catch(() => null);
-  const height = readJson('https://api.open-meteo.com/v1/elevation', { latitude: lat, longitude: lon }, signal)
-    .then(({ elevation }) => Number.isFinite(elevation?.[0]) ? elevation[0] : null).catch(() => null);
+  const height = lookupElevation(coordinates, signal);
   const identified = await reverse;
   const city = cityDefaults(identified, coordinates, places);
   const country = identified?.countrycode?.toUpperCase();

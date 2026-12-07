@@ -91,6 +91,8 @@ test('Shabbat and consecutive festival transitions distinguish the evening light
   assert.equal(date('2026-09-20').kippurTomorrow, true);
   const saturday = timesOn('2026-11-28', 'jerusalem', 'eliyahu');
   assert.equal(saturday.havdalahRt, saturday.set + 72 * MINUTE);
+  const festival = timesOn('2026-09-13', 'jerusalem', 'eliyahu');
+  assert.equal(festival.havdalahRt, festival.set + 72 * MINUTE);
   assert.equal(timesOn('2026-09-12', 'jerusalem', 'eliyahu').havdalahRt, null);
   assert.equal(timesOn('2026-11-27', 'jerusalem', 'eliyahu').havdalahRt, null);
 });

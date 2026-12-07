@@ -88,6 +88,17 @@ export function monthPages(system, start, end) {
   return pages;
 }
 
+export function fullMonthRange(system, start, end) {
+  const firstYear = calendarYear(start, system);
+  const lastYear = calendarYear(end, system);
+  const months = [];
+  for (let year = firstYear; year <= lastYear; year += 1) months.push(...yearMonths(system, year));
+  return {
+    start: months.find(month => month.start <= start && month.end >= start).start,
+    end: months.find(month => month.start <= end && month.end >= end).end,
+  };
+}
+
 function observance(h, dow, israel, walled) {
   const { day: d, month: m } = h;
   if (m === 'Tishri') {

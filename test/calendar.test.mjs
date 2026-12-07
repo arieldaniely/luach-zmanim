@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { calendarDay, completePdfRange, dayNumber, hebrewDate, isoDate, monthPages, parseCalendarDate, yearMonths } from '../src/calendar.mjs';
+import { calendarDay, completePdfRange, dayNumber, fullMonthRange, hebrewDate, isoDate, monthPages, parseCalendarDate, yearMonths } from '../src/calendar.mjs';
 import { candleChoices, locations } from '../src/locations.mjs';
 import { calculateDay, calendarTimeSelection, currentProfileId, defaultTimes, formatProfileTime, methodMap, methods, saveCustomMethod, selectableMethods } from '../src/methods.mjs';
 import { profileFields, usesTerrain, validRule } from '../src/profile-rules.mjs';
@@ -69,6 +69,13 @@ test('Monthly pages keep exact inclusive dates across civil and Hebrew year boun
   assert.deepEqual(ends('gregorian', '2028-02-29', '2028-02-29'), [['2028-02-29', '2028-02-29']]);
   assert.equal(parseCalendarDate('2028-02-29'), dayNumber('2028-02-29'));
   assert.ok(Number.isNaN(parseCalendarDate('2027-02-29')));
+});
+
+test('PDF monthly ranges expand to complete Gregorian and Hebrew months', () => {
+  const civil = fullMonthRange('gregorian', dayNumber('2026-12-30'), dayNumber('2027-02-02'));
+  assert.deepEqual([isoDate(civil.start), isoDate(civil.end)], ['2026-12-01', '2027-02-28']);
+  const hebrew = fullMonthRange('hebrew', dayNumber('2026-09-10'), dayNumber('2026-09-13'));
+  assert.deepEqual([isoDate(hebrew.start), isoDate(hebrew.end)], ['2026-08-14', '2026-10-11']);
 });
 
 test('PDF dates fill all weeks of the last sheet', () => {

@@ -1,4 +1,4 @@
-import { calendarDay, calendarDateLabel, calendarYear, dayNumber, gregorianMonths, hebrewDate, hebrewMonths, hebrewNumber,
+import { calendarDay, calendarDateLabel, calendarYear, completePdfRange, dayNumber, fullMonthRange, gregorianMonths, hebrewDate, hebrewMonths, hebrewNumber,
   isoDate, monthPages, offsetDay, parseCalendarDate, weekdays, weekday, yearMonths } from './calendar.mjs';
 import { candleChoices, loadWorldLocations, locations, validateLocation } from './locations.mjs';
 import { indexLocations, normalizePlaceName, searchLocations } from './location-search.mjs';
@@ -1763,12 +1763,11 @@ function blessingNotes(start, end) {
   });
 }
 
-function pdfCalendar(pdfModule, extra, referenceWarning, comparisonHorizon, exportNotes) {
+function pdfCalendar(pdfModule, extra, referenceWarning, comparisonHorizon, exportNotes, range = selectedRange()) {
   const { pdfDesigns, pdfTimeLabels } = pdfModule;
   const clean = text => text.replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g, '');
   const monthOf = day => state.system === 'hebrew' ? hebrewMonths[day.h.month] : gregorianMonths[new Date(day.date).getUTCMonth()];
   const getBoundary = date => ({ iso: isoDate(date), month: monthOf(getDay(date)) });
-  const range = selectedRange();
   const days = daysOf(range);
   const moonNotes = blessingNotes(range.start, range.end);
   const otherCity = comparisonCity();
@@ -1839,6 +1838,7 @@ async function openPdfExport() {
   const { loadPrintEditorial } = editorialModule;
   const lastPdfDesign = pdfDesigns.find(item => item.id === lastPdfDesignId) ?? pdfDesigns[0];
   let data;
+  let exportData;
   const filename = exportFilename();
   const plans = new Map();
   showDialog('ייצוא ל‑PDF', '<form id="pdf-form"><div class="pdf-workspace">' +
@@ -1898,6 +1898,10 @@ async function openPdfExport() {
     lastPdfDesignId = selected.id;
     colorOption.hidden = !selected.colorPalette;
     const useCalendar = form.querySelector('#pdf-times').value === 'calendar';
+    const chosenRange = selected.table === 'month'
+      ? fullMonthRange(state.system, state.start, state.end)
+      : completePdfRange(state.start, state.end, selected.columns === 2 ? 2 : 1);
+    data = pdfCalendar(pdfModule, ...exportData, chosenRange);
     const ids = useCalendar ? state.times : design.times;
     calendar = { ...data, usingPreset: !useCalendar, times: ids.map(id => data.timeColumns.get(id)) };
     if (!useCalendar && design.preparePreset) {
@@ -1988,14 +1992,17 @@ async function openPdfExport() {
   status.textContent = 'טוען גופנים ונתוני לוח…';
   try {
     const range = selectedRange();
+    const monthRange = fullMonthRange(state.system, range.start, range.end);
+    const weeklyRange = completePdfRange(range.start, range.end, 2);
+    const loadRange = { start: Math.min(monthRange.start, weeklyRange.start), end: Math.max(monthRange.end, weeklyRange.end) };
     const otherPlace = cityMap.get(comparisonCity());
     const withTerrain = otherPlace && profileNeedsTerrain(otherPlace);
     const [extra, , comparisonHorizon, exportNotes] = await Promise.all([
-      loadPrintEditorial(isoDate(range.start), isoDate(range.end), state.place.israel, state.place.walled,
+      loadPrintEditorial(isoDate(loadRange.start), isoDate(loadRange.end), state.place.israel, state.place.walled,
         state.observances.includes('modern')).catch(() => null),
       loadPdfResources(),
       withTerrain && otherPlace ? loadTerrainHorizon(otherPlace).catch(() => undefined) : undefined,
-      exportObservances(range),
+      exportObservances(loadRange),
       wantsTerrain() ? activeTerrain()?.promise : undefined,
     ]);
     if (!dialog.open || !form.isConnected) return;
@@ -2004,7 +2011,7 @@ async function openPdfExport() {
     if ((withTerrain && otherPlace && !comparisonHorizon) || (wantsTerrain() && activeTerrain()?.error)) {
       warnings.push('חלק מנתוני תוואי השטח אינם זמינים.');
     }
-    data = pdfCalendar(pdfModule, extra, warnings.join(' '), comparisonHorizon, exportNotes);
+    exportData = [extra, warnings.join(' '), comparisonHorizon, exportNotes];
     await refreshDesign(design);
   } catch {
     status.classList.add('form-error');

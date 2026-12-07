@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#eef2f7">
+  <title>זמני היום בטיסה | אופק</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./assets/flight.css">
+  <script type="module" src="./src/flight-page.mjs"></script>
+</head>
+<body class="flight-page">
+  <a class="skip" href="#flight">דילוג למחשבון הטיסה</a>
+  <header class="topbar">
+    <div class="top-inner">
+      <a href="./index.html" class="brand" aria-label="אופק, דף הבית">
+        <img src="./favicon.svg" width="40" height="40" alt="">
+        <span><strong>אופק</strong><small>לוח זמני היום</small></span>
+      </a>
+      <nav class="main-nav" aria-label="ניווט ראשי">
+        <a href="./index.html#daily">היום</a>
+        <a href="./index.html#calendar">לוח שנה</a>
+        <a href="./flight.html" aria-current="page">זמנים בטיסה</a>
+        <a href="./calendar-info.html">מידע על הלוח</a>
+        <a href="./index.html#settings">הגדרות</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell flight-shell" id="flight">
+    <section aria-labelledby="flight-heading">
+      <header class="flight-hero">
+        <div class="flight-hero-copy">
+          <h1 id="flight-heading">זמני היום בטיסה</h1>
+          <p>זמני תפילה לאורך המסלול, לפי השעון בשני שדות התעופה. הזינו את פרטי הכרטיס כדי לחשב, להציג את הטיסה על הגלובוס ולהדפיס את הטבלה.</p>
+        </div>
+        <div class="flight-hero-art" aria-hidden="true"><span></span></div>
+      </header>
+      <form id="flight-form" class="flight-card flight-form">
+        <section class="flight-ticket" aria-labelledby="flight-ticket-title">
+          <h2 id="flight-ticket-title">פרטי הטיסה</h2>
+          <p class="flight-help" id="ticket-help">הזינו את שעות השער לפי השעון המקומי של כל שדה. שעון קיץ מחושב אוטומטית.</p>
+        <div class="flight-number">
+          <div class="flight-number-fields">
+            <label for="flight-number">מספר טיסה <span>(רשות)</span>
+              <input id="flight-number" placeholder="LY 8" dir="ltr" maxlength="14" autocomplete="off" aria-describedby="flight-number-help">
+            </label>
+            <button class="button outlined" type="button" id="flight-find-schedule" disabled>איתור שעות משוערות</button>
+          </div>
+          <p class="flight-help" id="flight-number-help">מספר הטיסה מאפשר לחפש מסלול מתוכנן או לשלב כמה טיסות קודמות.</p>
+          <p class="flight-help" id="flight-schedule-status" role="status"></p>
+          <div class="flight-source" id="flight-schedule" hidden>
+            <label for="flight-schedule-route" id="flight-schedule-route-field" hidden>מסלול שנמצא
+              <select id="flight-schedule-route"></select>
+            </label>
+            <p id="flight-schedule-summary" aria-live="polite"></p>
+            <p class="flight-help">נתוני המעקב מצביעים על המראה ונחיתה. שעות השער משוערות לפי 15 דקות לפני ההמראה ו־10 דקות אחרי הנחיתה. את השעות המדויקות כדאי להעתיק מהכרטיס.</p>
+            <button type="button" class="button outlined" id="flight-fill-schedule">מילוי לפי תאריך היציאה</button>
+          </div>
+        </div>
+        <div class="flight-endpoints">
+          <fieldset>
+            <legend>יציאה</legend>
+            <div class="flight-airport">
+              <label for="origin">שדה תעופה</label>
+              <input id="origin" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="origin-list" aria-describedby="origin-help" placeholder="שם, עיר או קוד" autocomplete="off" dir="auto" required>
+              <ul class="flight-airport-list" id="origin-list" role="listbox" aria-label="הצעות לשדה היציאה" hidden></ul>
+              <p class="flight-help" id="origin-help" aria-live="polite">יש לבחור שדה תעופה.</p>
+            </div>
+            <div class="flight-pair">
+              <div><span class="flight-label" id="origin-date-label">תאריך</span>
+                <button id="origin-date" class="button date-trigger" type="button" popovertarget="date-picker" aria-haspopup="dialog" aria-labelledby="origin-date-label origin-date">בחירת תאריך</button>
+              </div>
+              <label for="origin-time">יציאה מהשער<input id="origin-time" type="time" dir="ltr" required></label>
+            </div>
+            <label id="origin-offset-field" for="origin-offset" hidden>השעה מופיעה פעמיים. בחרו את ההפרש מ־UTC.
+              <select id="origin-offset"></select>
+            </label>
+          </fieldset>
+          <fieldset>
+            <legend>הגעה</legend>
+            <div class="flight-airport">
+              <label for="destination">שדה תעופה</label>
+              <input id="destination" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="destination-list" aria-describedby="destination-help" placeholder="שם, עיר או קוד" autocomplete="off" dir="auto" required>
+              <ul class="flight-airport-list" id="destination-list" role="listbox" aria-label="הצעות לשדה ההגעה" hidden></ul>
+              <p class="flight-help" id="destination-help" aria-live="polite">יש לבחור שדה תעופה.</p>
+            </div>
+            <div class="flight-pair">
+              <div><span class="flight-label" id="destination-date-label">תאריך</span>
+                <button id="destination-date" class="button date-trigger" type="button" popovertarget="date-picker" aria-haspopup="dialog" aria-labelledby="destination-date-label destination-date">בחירת תאריך</button>
+              </div>
+              <label for="destination-time">הגעה לשער<input id="destination-time" type="time" dir="ltr" required></label>
+            </div>
+            <label id="destination-offset-field" for="destination-offset" hidden>השעה מופיעה פעמיים. בחרו את ההפרש מ־UTC.
+              <select id="destination-offset"></select>
+            </label>
+          </fieldset>
+        </div>
+        </section>
+        <fieldset class="flight-preferences">
+          <legend>הגדרות חישוב</legend>
+          <div class="flight-pair">
+            <label for="flight-altitude">גובה לחישוב הזמנים
+              <select id="flight-altitude">
+                <option value="air">גובה המטוס</option>
+                <option value="ground">גובה הקרקע</option>
+              </select>
+            </label>
+            <label for="flight-dawn">עלות השחר ומג״א
+              <select id="flight-dawn">
+                <option value="16.1">16.1° מתחת לאופק</option>
+                <option value="19.75">19.75° מתחת לאופק</option>
+              </select>
+            </label>
+          </div>
+          <label class="flight-checkbox"><input type="checkbox" id="flight-ground-morning" checked> עלות השחר ומשיכיר לפי הקרקע</label>
+          <p class="flight-help">סימון האפשרות מחיל את גובה הקרקע על עלות השחר ומשיכיר. גבולות יום מג״א מחושבים לפי הגובה הכללי.</p>
+        </fieldset>
+        <div class="flight-actions">
+          <button class="button primary" type="submit" id="flight-submit" disabled>חשבו זמני טיסה</button>
+          <p class="flight-help" id="flight-status" role="status">מאגר שדות התעופה בטעינה…</p>
+        </div>
+        <noscript><p>יש להפעיל JavaScript כדי לחשב את זמני הטיסה.</p></noscript>
+      </form>
+    </section>
+    <section class="flight-card flight-results" id="flight-results" aria-labelledby="flight-results-title" hidden>
+      <header>
+        <div>
+          <h2 id="flight-results-title" tabindex="-1">זמני הטיסה</h2>
+          <p id="flight-summary"></p>
+        </div>
+        <div class="flight-result-actions">
+          <button class="button outlined flight-print" type="button" id="flight-print">הדפסת הטבלה</button>
+          <button class="button primary" type="button" id="flight-show-globe" aria-haspopup="dialog" aria-controls="flight-globe-dialog">מסלול על הגלובוס</button>
+        </div>
+      </header>
+      <div class="flight-result-route">
+        <div><strong id="flight-result-origin" dir="ltr"></strong><span id="flight-result-origin-city"></span></div>
+        <div class="flight-route-duration"><span>משך הטיסה</span><strong id="flight-result-duration"></strong></div>
+        <div><strong id="flight-result-destination" dir="ltr"></strong><span id="flight-result-destination-city"></span></div>
+      </div>
+      <p class="flight-help" id="flight-globe-status" role="status"></p>
+      <p id="flight-source" class="flight-source"></p>
+      <p id="flight-settings" class="flight-help"></p>
+      <p id="flight-no-events" hidden>לא נמצאו זמני תפילה בין היציאה להגעה לפי המסלול וההגדרות שנבחרו.</p>
+      <div class="flight-table-scroll" tabindex="0" role="region" aria-label="טבלת זמני הטיסה">
+        <table class="flight-table">
+          <thead><tr><th scope="col">זמן</th><th scope="col" id="flight-origin-clock"></th><th scope="col" id="flight-destination-clock"></th><th scope="col">מיציאה מהשער</th></tr></thead>
+          <tbody id="flight-rows"></tbody>
+        </table>
+      </div>
+      <p class="flight-help">הזמנים משוערים ותלויים במסלול, בגובה ובשעות הטיסה בפועל. יום גר״א נמדד מנץ עד שקיעה. יום מג״א נמדד בין שתי חציות של זווית עלות השחר. חצות ומנחה מחושבים לפי שעות זמניות של יום גר״א.</p>
+    </section>
+  </main>
+  <section id="date-picker" popover role="dialog" aria-label="בחירת תאריך טיסה">
+    <div class="date-picker-head">
+      <button type="button" class="button icon-button" id="date-previous">›</button>
+      <button type="button" class="button date-period" id="date-period"><strong id="date-month"></strong><small id="date-other-month"></small></button>
+      <button type="button" class="button icon-button" id="date-now" aria-label="בחירת היום" title="בחירת היום">⌖</button>
+      <button type="button" class="button icon-button" id="date-swap" aria-label="החלפה בין לוח עברי ללועזי" title="החלפה בין לוח עברי ללועזי">⇄</button>
+      <button type="button" class="button icon-button" id="date-next">‹</button>
+    </div>
+    <form id="date-search" class="date-search" novalidate>
+      <input id="date-query" type="text" aria-label="חיפוש תאריך עברי או לועזי" aria-describedby="date-error" maxlength="50" autocomplete="off">
+      <button type="submit" class="button primary">איתור</button>
+    </form>
+    <p id="date-error" role="status" hidden></p>
+    <div id="date-choices"></div>
+    <p class="date-credit">עיצוב בהשראת בורר התאריכים של <a href="https://github.com/arieldaniely/Zayit/">זיתא</a></p>
+  </section>
+  <dialog id="flight-globe-dialog" aria-labelledby="flight-globe-title">
+    <header class="flight-globe-header">
+      <div><h2 id="flight-globe-title">מסלול וזמנים על הגלובוס</h2><p id="flight-globe-route"></p></div>
+      <div class="flight-globe-header-actions">
+        <form method="dialog"><button type="submit" class="button outlined flight-globe-close" aria-label="סגירה" title="סגירה">×</button></form>
+      </div>
+    </header>
+    <div class="flight-globe-layout">
+      <div class="flight-globe-stage">
+        <canvas id="flight-globe-canvas" width="600" height="600" tabindex="0" aria-label="גלובוס הטיסה. סובבו בגרירה או במקשי החצים, והגדילו בגלילה או במקשי פלוס ומינוס."></canvas>
+        <div id="flight-globe-tooltip" role="tooltip" hidden></div>
+        <div class="flight-globe-zoom" role="group" aria-label="הגדלת הגלובוס">
+          <button id="flight-globe-zoom-in" class="button" type="button" aria-label="התקרבות" title="התקרבות">+</button>
+          <output id="flight-globe-scale" aria-label="הגדלה נוכחית" dir="ltr">1×</output>
+          <button id="flight-globe-zoom-out" class="button" type="button" aria-label="התרחקות" title="התרחקות">−</button>
+        </div>
+        <button class="button flight-globe-fit" id="flight-globe-fit" type="button">מסלול מלא</button>
+        <p class="flight-map-legend"><span>מסלול שעברנו</span><span>המשך המסלול</span><span>זמני היום</span></p>
+      </div>
+      <div class="flight-globe-controls">
+        <p class="flight-help">גררו להזזת המפה. גררו בכפתור הימני לשינוי זווית. גללו להגדלה באזור הסמן. במגע, אצבע אחת מזיזה ושתי אצבעות מסובבות ומגדילות.</p>
+        <label for="flight-globe-slider">התקדמות הטיסה</label>
+      <input type="range" id="flight-globe-slider" min="0" value="0" dir="ltr">
+      <p id="flight-globe-clock"><bdi id="flight-globe-origin-clock" dir="ltr"></bdi><bdi id="flight-globe-destination-clock" dir="ltr"></bdi></p>
+      <p id="flight-globe-height" class="flight-help"></p>
+      <p class="flight-help">גובה המסלול מוגדל פי 20 בתצוגה כדי להמחיש את הטיפוס וההנמכה. ערך הגובה מוצג לפי החישוב.</p>
+      <div class="flight-globe-actions">
+        <select id="flight-globe-times" aria-label="מעבר לזמן בטיסה"></select>
+        <button class="button outlined" id="flight-globe-center" type="button">מרכוז על המטוס</button>
+      </div>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

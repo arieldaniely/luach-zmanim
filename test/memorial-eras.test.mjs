@@ -12,6 +12,12 @@ test('memorials include religious Zionist rabbis and sages of different eras', (
     ['Iyar', 18, 'שמעון בר יוחאי', 'תנאים'],
     ['Iyar', 26, 'סעדיה גאון', 'גאונים'],
     ['Tamuz', 29, 'רש״י', 'ראשונים'],
+    ['Tishri', 10, 'רבי עקיבא', 'תנאים'],
+    ['Tishri', 11, 'מר בר רב אשי', 'אמוראים'],
+    ['Tishri', 1, 'רב שרירא גאון', 'גאונים'],
+    ['Nisan', 11, 'הרמב״ן', 'ראשונים'],
+    ['Iyar', 18, 'הרמ״א', 'אחרונים'],
+    ['Tishri', 19, 'הגר״א', 'אחרונים'],
   ]) {
     const matching = memorials(month, date).filter(entry => entry.title.includes(name));
     assert.equal(matching.length, 1, name);

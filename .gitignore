@@ -3,6 +3,8 @@
 node_modules/
 .local-build/
 assets/terrain/
+/offline-zmanim.zip
+/offline-zmanim-30mb.zip
 *.tmp/
 *.tmp
 **/__pycache__/

@@ -2,7 +2,7 @@ import { blendHistoricalTracks } from './flight-zmanim.mjs';
 
 const API = 'https://adsb.aero/api/v1';
 const DAY = 86_400_000;
-const CACHE_KEY = 'ofek:adsb-aero-routes:v2';
+const CACHE_KEY = 'ofek:adsb-aero-routes:v3';
 
 async function readJson(request, url, options) {
   const response = await request(url, options);

@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#eef2f7">
   <title>זמני היום בטיסה | אופק</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script src="./src/site-header.js"></script>
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./assets/flight.css">
   <script type="module" src="./src/flight-page.mjs"></script>
@@ -25,16 +26,36 @@
         <a href="./calendar-info.html">מידע על הלוח</a>
         <a href="./index.html#settings">הגדרות</a>
       </nav>
+      <div class="top-actions">
+        <a class="button ghost" href="./index.html#sources" aria-label="מקורות ושיטות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-3-2.6-6-2.9-9-2v14c3-.9 6-.6 9 2 3-2.6 6-2.9 9-2V5c-3-.9-6-.6-9 2Zm0 0v14"/></svg><span class="top-label-wide">מקורות ושיטות</span><span class="top-label-short" aria-hidden="true">מקורות</span></a>
+        <a class="button ghost" id="offline-setup-link" href="./setup.html" hidden>נתוני אופליין</a>
+        <a class="button ghost code-link" href="https://github.com/arieldaniely/luach-zmanim" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14"/></svg><span>GitHub</span></a>
+        <button type="button" class="button ghost theme-toggle" aria-label="מצב כהה" aria-pressed="false" title="מצב כהה" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path class="theme-moon" d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/>
+            <path class="theme-sun" d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/>
+          </svg>
+        </button>
+      </div>
     </div>
   </header>
   <main class="shell flight-shell" id="flight">
     <section aria-labelledby="flight-heading">
-      <header class="flight-hero">
-        <div class="flight-hero-copy">
+      <header class="daily-header flight-hero">
+        <div class="daily-date">
           <h1 id="flight-heading">זמני היום בטיסה</h1>
           <p>זמני תפילה לאורך המסלול, לפי השעון בשני שדות התעופה. הזינו את פרטי הכרטיס כדי לחשב, להציג את הטיסה על הגלובוס ולהדפיס את הטבלה.</p>
         </div>
-        <div class="flight-hero-art" aria-hidden="true"><span></span></div>
+        <div class="flight-hero-art" aria-hidden="true">
+          <svg viewBox="0 0 320 192" focusable="false">
+            <path class="flight-hero-route-shadow" d="M93 130C113 80 200 54 239 93"/>
+            <path class="flight-hero-route" d="M93 130C113 80 200 54 239 93"/>
+            <circle class="flight-hero-waypoint" cx="93" cy="130" r="4"/>
+            <circle class="flight-hero-waypoint" cx="239" cy="93" r="4"/>
+            <path class="flight-hero-plane" transform="translate(177 75) rotate(84)"
+              d="M0 -15C2 -15 2.7 -12 2.7 -8V-3L13 4V7L2.7 3V9L6 12V14L0 12L-6 14V12L-2.7 9V3L-13 7V4L-2.7 -3V-8C-2.7 -12 -2 -15 0 -15Z"/>
+          </svg>
+        </div>
       </header>
       <form id="flight-form" class="flight-card flight-form">
         <section class="flight-ticket" aria-labelledby="flight-ticket-title">
@@ -96,26 +117,67 @@
             </label>
           </fieldset>
         </div>
-        </section>
-        <fieldset class="flight-preferences">
-          <legend>הגדרות חישוב</legend>
+        <details class="flight-taxi">
+          <summary><span>זמני הסעה <small>לא חובה</small></span></summary>
           <div class="flight-pair">
-            <label for="flight-altitude">גובה לחישוב הזמנים
-              <select id="flight-altitude">
-                <option value="air">גובה המטוס</option>
-                <option value="ground">גובה הקרקע</option>
-              </select>
+            <label for="flight-taxi-out">דקות מהיציאה מהשער להמראה
+              <input id="flight-taxi-out" type="number" min="0" step="1" inputmode="numeric">
             </label>
-            <label for="flight-dawn">עלות השחר ומג״א
-              <select id="flight-dawn">
-                <option value="16.1">16.1° מתחת לאופק</option>
-                <option value="19.75">19.75° מתחת לאופק</option>
-              </select>
+            <label for="flight-taxi-in">דקות מהנחיתה להגעה לשער
+              <input id="flight-taxi-in" type="number" min="0" step="1" inputmode="numeric">
             </label>
           </div>
-          <label class="flight-checkbox"><input type="checkbox" id="flight-ground-morning" checked> עלות השחר ומשיכיר לפי הקרקע</label>
-          <p class="flight-help">סימון האפשרות מחיל את גובה הקרקע על עלות השחר ומשיכיר. גבולות יום מג״א מחושבים לפי הגובה הכללי.</p>
-        </fieldset>
+          <p class="flight-help">שדות ריקים מחושבים לפי עד 15 דקות ביציאה ועד 10 דקות בהגעה.</p>
+        </details>
+        </section>
+        <section class="flight-preferences" aria-labelledby="flight-profile-title">
+          <div class="flight-preference-title">
+            <h2 id="flight-profile-title">שיטת חישוב</h2>
+            <p class="flight-help" id="flight-active-profile" aria-live="polite"></p>
+          </div>
+          <button type="button" class="button selection" id="flight-choose-profile" aria-haspopup="dialog" aria-controls="flight-method-dialog">
+            <span>בחירת שיטות חישוב</span><span class="pill" id="flight-method-count">1</span>
+            <svg class="flight-method-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="m10 3-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div id="flight-comparison-settings" hidden>
+          <label class="flight-horizon-field" for="flight-altitude">אופק לנץ, לשקיעה ולשעות גר״א
+            <select id="flight-altitude">
+              <option value="ground">גובה פני הים</option>
+              <option value="terrain">גובה הקרקע לאורך המסלול</option>
+              <option value="air">אופק המטוס להשוואה</option>
+              <option value="both">השוואת פני הים והמטוס</option>
+              <option value="all">השוואת פני הים, הקרקע והמטוס</option>
+            </select>
+          </label>
+          <p class="flight-help" id="flight-horizon-help" hidden>גובה הקרקע לפי מודל תבליט לאורך המסלול, בהנחת אופק פתוח. <a href="https://registry.opendata.aws/terrain-tiles/">מקור נתוני הגובה</a></p>
+          <details id="flight-advanced" class="flight-advanced">
+            <summary>התאמה אישית והשוואה</summary>
+            <div class="flight-rule-fields">
+              <label for="flight-dawn">עלות השחר<select id="flight-dawn"></select></label>
+              <label for="flight-tallit">משיכיר<select id="flight-tallit"></select></label>
+              <label for="flight-mga">תחילת וסוף יום מג״א<select id="flight-mga"></select></label>
+              <label for="flight-night">צאת הכוכבים<select id="flight-night"></select></label>
+              <label for="flight-mincha">מנחה גדולה
+                <select id="flight-mincha">
+                  <option value="later">לפי המאוחר משני החישובים</option>
+                  <option value="seasonal">חצי שעה זמנית אחרי חצות</option>
+                  <option value="fixed">30 דקות קבועות אחרי חצות</option>
+                  <option value="all">השוואת כל השיטות</option>
+                </select>
+              </label>
+              <label for="flight-plag">פלג המנחה
+                <select id="flight-plag">
+                  <option value="set">75 זמניות לפני השקיעה</option>
+                  <option value="night">75 זמניות לפני צאת הכוכבים</option>
+                  <option value="both">השוואת שתי השיטות</option>
+                </select>
+              </label>
+            </div>
+            <label class="flight-checkbox"><input type="checkbox" id="flight-ground-morning" checked> זוויות עלות השחר ומשיכיר לפי המישור</label>
+            <p class="flight-help">בבחירה בגובה הקרקע, שיטות הדקות מבוססות על נץ ושקיעה בגובה הקרקע. בשאר המצבים שיטות אלו מבוססות על פני הים.</p>
+          </details>
+          </div>
+        </section>
         <div class="flight-actions">
           <button class="button primary" type="submit" id="flight-submit" disabled>חשבו זמני טיסה</button>
           <p class="flight-help" id="flight-status" role="status">מאגר שדות התעופה בטעינה…</p>
@@ -130,6 +192,7 @@
           <p id="flight-summary"></p>
         </div>
         <div class="flight-result-actions">
+          <button class="button outlined" type="button" id="flight-change-profile" aria-haspopup="dialog" aria-controls="flight-method-dialog">שיטת חישוב</button>
           <button class="button outlined flight-print" type="button" id="flight-print">הדפסת הטבלה</button>
           <button class="button primary" type="button" id="flight-show-globe" aria-haspopup="dialog" aria-controls="flight-globe-dialog">מסלול על הגלובוס</button>
         </div>
@@ -140,18 +203,63 @@
         <div><strong id="flight-result-destination" dir="ltr"></strong><span id="flight-result-destination-city"></span></div>
       </div>
       <p class="flight-help" id="flight-globe-status" role="status"></p>
-      <p id="flight-source" class="flight-source"></p>
-      <p id="flight-settings" class="flight-help"></p>
+      <div class="flight-result-meta">
+        <div><span>מסלול</span><strong id="flight-route-kind"></strong><small id="flight-source"></small></div>
+        <div><span>שיטה בתצוגה</span><strong id="flight-result-profile"></strong></div>
+      </div>
+      <div id="flight-result-methods" class="active-methods" role="group" aria-label="מעבר בין שיטות שנבחרו" hidden></div>
+      <p id="flight-terrain-note" class="flight-help" role="status" hidden></p>
+      <p id="flight-dawn-note" class="flight-help" hidden></p>
       <p id="flight-no-events" hidden>לא נמצאו זמני תפילה בין היציאה להגעה לפי המסלול וההגדרות שנבחרו.</p>
+      <div id="flight-cards" class="flight-time-cards" aria-label="זמנים עיקריים" hidden></div>
+      <div id="flight-result-actions" class="daily-footer" hidden>
+        <span id="flight-result-clock-basis"></span>
+        <button type="button" class="button primary" id="flight-show-all" aria-controls="flight-full-list" aria-expanded="false">כל הזמנים בטיסה <span aria-hidden="true">‹</span></button>
+      </div>
+      <div id="flight-full-list" class="flight-full-list">
       <div class="flight-table-scroll" tabindex="0" role="region" aria-label="טבלת זמני הטיסה">
         <table class="flight-table">
           <thead><tr><th scope="col">זמן</th><th scope="col" id="flight-origin-clock"></th><th scope="col" id="flight-destination-clock"></th><th scope="col">מיציאה מהשער</th></tr></thead>
           <tbody id="flight-rows"></tbody>
         </table>
       </div>
-      <p class="flight-help">הזמנים משוערים ותלויים במסלול, בגובה ובשעות הטיסה בפועל. יום גר״א נמדד מנץ עד שקיעה. יום מג״א נמדד בין שתי חציות של זווית עלות השחר. חצות ומנחה מחושבים לפי שעות זמניות של יום גר״א.</p>
+      </div>
+      <details class="profile-definition flight-result-settings">
+        <summary>הגדרות ומקורות</summary>
+        <div class="flight-result-method-details">
+          <p id="flight-settings" class="flight-help"></p>
+          <p id="flight-model-note" class="flight-help" hidden></p>
+          <p id="flight-historical-help" class="flight-help" hidden>הטווחים מחושבים ממסלולי עבר שהותאמו לשעות שהוזנו.</p>
+          <p class="flight-help">הזמנים משוערים ותלויים במסלול ובשעת ההמראה. הטבלה מיועדת לזמני תפילה.</p>
+          <a class="flight-profile-source" id="flight-result-source-link" hidden></a>
+        </div>
+      </details>
     </section>
   </main>
+  <dialog id="flight-method-dialog" aria-labelledby="flight-method-title">
+    <div class="dialog-header">
+      <h2 id="flight-method-title">שיטות חישוב בטיסה</h2>
+      <form method="dialog"><button class="button icon-button" type="submit" aria-label="סגירה">×</button></form>
+    </div>
+    <form id="flight-method-form" class="choice-form">
+      <div class="dialog-scroll">
+        <div class="choice-tools"><button type="button" class="text-button" id="flight-profile-preset">בחירת פרופילים להשוואה</button></div>
+        <fieldset><legend>בסיסי חישוב לטיסה</legend><div id="flight-documented-choices" class="choice-grid"></div></fieldset>
+        <details class="profile-fields choice-more" id="flight-mga-profiles">
+          <summary>מג״א ושיטות נוספות לפי המיקום</summary>
+          <fieldset><legend hidden>מג״א ושיטות נוספות</legend>
+            <p class="source-note">אופק מיישם את נוסחאות השעות הזמניות בנקודה שמתחת למטוס, בגובה פני הים.</p>
+            <div id="flight-mga-choices" class="choice-grid"></div>
+          </fieldset>
+        </details>
+        <details class="profile-fields choice-more" id="flight-comparison-profiles">
+          <summary>השוואה והתאמה אישית</summary>
+          <fieldset><legend hidden>השוואה והתאמה אישית</legend><div id="flight-comparison-choices" class="choice-grid"></div></fieldset>
+        </details>
+      </div>
+      <div class="dialog-actions"><p class="form-error" id="flight-method-error" aria-live="polite"></p><button class="button primary" type="submit">החלה על הטיסה</button></div>
+    </form>
+  </dialog>
   <section id="date-picker" popover role="dialog" aria-label="בחירת תאריך טיסה">
     <div class="date-picker-head">
       <button type="button" class="button icon-button" id="date-previous">›</button>

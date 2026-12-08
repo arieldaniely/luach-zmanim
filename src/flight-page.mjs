@@ -1,4 +1,6 @@
-import { blendHistoricalTracks, createFlightPath, calculateFlightZmanim, localFlightInstants } from './flight-zmanim.mjs';
+import { blendHistoricalTracks, calculateFlightZmanim, createFlightPath, flightDefaults, flightMethods,
+  localFlightInstants, withHistoricalVariation } from './flight-zmanim.mjs';
+import { flightProfileOptions, flightProfiles } from './flight-profiles.mjs';
 import { findPublicFlightRoute, findRecentFlights } from './flight-history.mjs';
 import { applyFlightSchedule, recentFlightSchedules } from './flight-schedule.mjs';
 import { installDatePicker } from './date-picker.mjs';
@@ -19,7 +21,7 @@ const labels = {
   mgaShema: 'סוף זמן קריאת שמע · מג״א', graShema: 'סוף זמן קריאת שמע · גר״א',
   mgaTefila: 'סוף זמן תפילה · מג״א', graTefila: 'סוף זמן תפילה · גר״א', noon: 'חצות היום',
   mincha: 'מנחה גדולה', minchaSmall: 'מנחה קטנה', plag: 'פלג המנחה',
-  set: 'שקיעה', night: 'צאת הכוכבים', arrival: 'הגעה לשער',
+  set: 'שקיעה', night: 'צאת הכוכבים', earlyNight: 'גבול יום מוקדם', midnight: 'חצות הלילה', arrival: 'הגעה לשער',
 };
 const aliases = {
   TLV: 'נתבג בן גוריון תל אביב לוד ישראל', ETM: 'רמון אילת ישראל', HFA: 'חיפה ישראל',
@@ -182,13 +184,232 @@ async function lookupRoute(number, from, to, departure) {
   return historical?.tracks ? blendHistoricalTracks(from, to, historical.tracks, 'OpenSky') : null;
 }
 
-function tableClock(timestamp, zone) {
+function tableClockParts(timestamp, zone) {
   const rounded = Math.round(timestamp / MINUTE) * MINUTE;
   const date = dateInZone(rounded, zone).split('-').reverse().join('/');
-  return date + ' ' + formatTime(rounded, zone);
+  return { date, time: formatTime(rounded, zone) };
 }
 
-function renderResults({ number, from, to, departure, arrival, events, route, options }) {
+function tableClock(timestamp, zone) {
+  const { date, time } = tableClockParts(timestamp, zone);
+  return date + ' ' + time;
+}
+
+function elapsedClock(time, departure) {
+  const minutes = Math.round((time - departure) / MINUTE);
+  return Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0');
+}
+
+function flightEventLabel({ id, method }) {
+  return labels[id] + (method ? ' · ' + method : '');
+}
+
+for (const [category, methods] of Object.entries(flightMethods)) {
+  const selector = byId('flight-' + category);
+  const rules = Object.entries(methods).sort(([, a], [, b]) => (a.degrees ?? Infinity) - (b.degrees ?? Infinity));
+  selector.replaceChildren(...rules.map(([key, rule]) => new Option(rule.label, key)),
+    new Option('השוואת כל השיטות', 'all'));
+  if (category === 'dawn' || category === 'night') {
+    selector.add(new Option(category === 'dawn' ? '16.1° ו־72 דקות' : '8.5° ו־72 דקות', 'flight'));
+  }
+}
+
+const advancedSettings = byId('flight-advanced');
+const methodDialog = byId('flight-method-dialog');
+const methodForm = byId('flight-method-form');
+let activeProfile = 'ofek';
+let selectedProfiles = [activeProfile];
+let customSettings;
+let switchingProfile = false;
+
+function profileLink(profile) {
+  const link = document.createElement('a');
+  [link.href, link.textContent] = profile.source;
+  return link;
+}
+
+for (const [id, profile] of Object.entries(flightProfiles)) {
+  const card = document.createElement('div');
+  card.className = 'profile-choice';
+  const choice = document.createElement('label');
+  choice.className = 'choice';
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.name = 'profile';
+  checkbox.value = id;
+  const copy = document.createElement('span');
+  const title = document.createElement('strong');
+  title.textContent = profile.label;
+  copy.append(title);
+  choice.append(checkbox, copy);
+  card.append(choice);
+  const actions = document.createElement('div');
+  actions.className = 'profile-choice-actions';
+  const info = document.createElement('button');
+  info.type = 'button';
+  info.className = 'text-button';
+  info.textContent = 'הגדרות ומקורות';
+  info.setAttribute('aria-expanded', 'false');
+  const details = document.createElement('div');
+  details.className = 'flight-choice-details';
+  details.hidden = true;
+  const description = document.createElement('p');
+  description.textContent = profile.description;
+  details.append(description);
+  if (profile.source) details.append(profileLink(profile));
+  info.addEventListener('click', () => {
+    details.hidden = !details.hidden;
+    info.setAttribute('aria-expanded', String(!details.hidden));
+  });
+  actions.append(info);
+  card.append(actions, details);
+  byId(profile.localMga || id === 'rabbeinu-tam' ? 'flight-mga-choices'
+    : profile.events || profile.relativeTimes ? 'flight-documented-choices' : 'flight-comparison-choices').append(card);
+}
+
+function applyProfile(reset = true) {
+  const profile = flightProfiles[activeProfile];
+  const settings = profile.settings ? flightProfileOptions(profile) : customSettings;
+  if (reset && settings) {
+    for (const key of Object.keys(flightDefaults)) byId('flight-' + key).value = settings[key];
+    byId('flight-ground-morning').checked = settings.groundMorning;
+  }
+  byId('flight-comparison-settings').hidden = Boolean(profile.events || profile.relativeTimes);
+  byId('flight-active-profile').textContent = profile.label;
+  byId('flight-method-count').textContent = selectedProfiles.length;
+  describeHorizon();
+}
+
+function describeHorizon() {
+  byId('flight-horizon-help').hidden = !['terrain', 'all'].includes(byId('flight-altitude').value);
+}
+
+function selectMethodChoices(ids) {
+  byId('flight-method-error').textContent = '';
+  for (const input of methodForm.querySelectorAll('input[name="profile"]')) {
+    input.checked = ids.includes(input.value);
+    if (input.checked && input.closest('details')) input.closest('details').open = true;
+  }
+}
+function openMethods() {
+  selectMethodChoices(selectedProfiles);
+  methodDialog.showModal();
+}
+methodForm.addEventListener('change', () => { byId('flight-method-error').textContent = ''; });
+byId('flight-profile-preset').addEventListener('click', () => selectMethodChoices(['model', 'mga-16.1', 'mga-fixed72']));
+byId('flight-choose-profile').addEventListener('click', openMethods);
+byId('flight-change-profile').addEventListener('click', openMethods);
+function activateProfile(id) {
+  const previous = activeProfile;
+  activeProfile = id;
+  if (activeProfile === 'custom') advancedSettings.open = true;
+  applyProfile(previous !== id);
+  if (previous === id) {
+    renderMethodSwitch();
+    return;
+  }
+  if (!results.hidden && (activeProfile !== 'custom' || customSettings)) {
+    switchingProfile = true;
+    form.requestSubmit();
+    switchingProfile = false;
+  } else {
+    form.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+}
+methodForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const choices = new FormData(methodForm).getAll('profile');
+  if (!choices.length) {
+    byId('flight-method-error').textContent = 'יש לבחור לפחות שיטת חישוב אחת.';
+    return;
+  }
+  const latest = choices.find(id => !selectedProfiles.includes(id));
+  selectedProfiles = choices;
+  methodDialog.close();
+  activateProfile(latest ?? (choices.includes(activeProfile) ? activeProfile : choices[0]));
+});
+byId('flight-altitude').addEventListener('change', describeHorizon);
+advancedSettings.addEventListener('change', () => {
+  customSettings = Object.fromEntries(Object.keys(flightDefaults).map(key => [key, byId('flight-' + key).value]));
+  customSettings.groundMorning = byId('flight-ground-morning').checked;
+  if (!selectedProfiles.includes('custom')) selectedProfiles = [...selectedProfiles, 'custom'];
+  activeProfile = 'custom';
+  applyProfile(false);
+});
+applyProfile();
+
+function renderMethodSwitch() {
+  const switches = byId('flight-result-methods');
+  switches.hidden = selectedProfiles.length < 2;
+  switches.replaceChildren(...selectedProfiles.map(id => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'method-chip';
+    button.textContent = flightProfiles[id].label;
+    button.setAttribute('aria-pressed', String(activeProfile === id));
+    button.addEventListener('click', () => activateProfile(id));
+    return button;
+  }));
+}
+
+const resultList = byId('flight-full-list');
+const showAllButton = byId('flight-show-all');
+function showAll(open) {
+  resultList.classList.toggle('is-collapsed', !open);
+  showAllButton.setAttribute('aria-expanded', String(open));
+  showAllButton.textContent = open ? 'סגירת טבלת הזמנים' : 'כל הזמנים בטיסה';
+}
+showAllButton.addEventListener('click', () => showAll(showAllButton.getAttribute('aria-expanded') === 'false'));
+
+function renderFlightCards(events, from, to, documented) {
+  const cards = byId('flight-cards');
+  const main = documented ? events.filter(event => !event.sampleOnly).slice(0, 6) : [];
+  cards.hidden = !main.length;
+  byId('flight-result-actions').hidden = !main.length;
+  byId('flight-result-clock-basis').textContent = 'השעונים לפי שדה היציאה וההגעה';
+  showAll(!main.length);
+  cards.replaceChildren(...main.map(event => {
+    const card = document.createElement('article');
+    card.className = 'daily-card';
+    const title = document.createElement('h3');
+    title.className = 'daily-card-label';
+    title.textContent = labels[event.id];
+    const readouts = document.createElement('div');
+    readouts.className = 'daily-readouts';
+    for (const airport of [from, to]) {
+      const { date, time } = tableClockParts(event.time, airport.tz);
+      const readout = document.createElement('span');
+      const clock = document.createElement('bdi');
+      clock.className = 'clock';
+      clock.dir = 'ltr';
+      clock.textContent = time;
+      const detail = document.createElement('small');
+      detail.dir = 'ltr';
+      detail.textContent = airport.code;
+      const dateLabel = document.createElement('small');
+      dateLabel.dir = 'ltr';
+      dateLabel.textContent = date;
+      readout.append(clock, detail, dateLabel);
+      if (event.historical?.range) {
+        const [first, last] = event.historical.range.map(instant => tableClockParts(instant, airport.tz));
+        if (first.date === date && last.date === date && first.time !== last.time) {
+          const range = document.createElement('small');
+          range.dir = 'ltr';
+          range.textContent = first.time + ' – ' + last.time;
+          readout.append(range);
+        }
+      }
+      readouts.append(readout);
+    }
+    const method = document.createElement('small');
+    method.className = 'flight-event-method';
+    method.textContent = event.method ?? '';
+    card.append(title, readouts, method);
+    return card;
+  }));
+}
+
+function renderResults({ number, from, to, departure, arrival, events, route, options, timing, terrainUnavailable }) {
   byId('flight-summary').textContent = (number ? 'טיסה ' + number + ' · ' : '') + 'מ־' + from.code + ' ל־' + to.code;
   byId('flight-result-origin').textContent = from.code;
   byId('flight-result-destination').textContent = to.code;
@@ -198,28 +419,90 @@ function renderResults({ number, from, to, departure, arrival, events, route, op
   byId('flight-result-duration').textContent = Math.floor(duration / 60) + ' ש׳ ' + duration % 60 + ' דק׳';
   byId('flight-origin-clock').textContent = 'שעון היציאה (' + from.code + ')';
   byId('flight-destination-clock').textContent = 'שעון ההגעה (' + to.code + ')';
-  byId('flight-source').textContent = route?.source === 'planned' ? 'מסלול מתוכנן · FlightAware'
-    : route?.source === 'historical' ? 'קירוב לפי ' + route.samples + ' טיסות עבר · ' + route.provider
-      : (number ? 'אין מספיק מסלולי עבר מתאימים. ' : '') + 'מעגל גדול · גובה שיוט משוער של 36,000 רגל';
-  const altitude = options.altitude === 'air' ? 'גובה המטוס' : 'גובה הקרקע';
-  byId('flight-settings').textContent = 'חישוב לפי ' + altitude + ' · עלות השחר ומג״א ' + options.dawn + '°'
-    + (options.groundMorning ? ' · עלות השחר ומשיכיר לפי הקרקע' : '');
+  byId('flight-route-kind').textContent = route?.source === 'planned' ? 'מסלול מתוכנן'
+    : route?.source === 'historical' ? 'מסלול לפי טיסות עבר' : 'מסלול משוער · מעגל גדול';
+  byId('flight-source').textContent = route?.source === 'planned' ? 'FlightAware'
+    : route?.source === 'historical' ? route.samples + ' טיסות · ' + route.provider
+      : 'גובה שיוט משוער של 36,000 רגל';
+  const chosen = key => byId('flight-' + key).selectedOptions[0].textContent;
+  const terrainNote = byId('flight-terrain-note');
+  terrainNote.hidden = !terrainUnavailable && options.altitude !== 'terrain' && options.altitude !== 'all';
+  terrainNote.textContent = terrainUnavailable ? 'נתוני גובה הקרקע אינם זמינים. הטבלה משווה בין פני הים לאופק המטוס.'
+    : 'גובה הקרקע לפי מודל Mapzen לאורך המסלול, בהנחת אופק פתוח.';
+  const profile = flightProfiles[activeProfile];
+  byId('flight-result-profile').textContent = profile.label;
+  renderMethodSwitch();
+  const source = byId('flight-result-source-link');
+  source.hidden = !profile.source;
+  if (profile.source) [source.href, source.textContent] = profile.source;
+  byId('flight-model-note').hidden = Boolean(profile.events);
+  byId('flight-model-note').textContent = profile.relativeTimes
+    ? 'אופק מחפש מתי המטוס עובר מעל מקום שבו הגיע הזמן המקומי. התחזית תלויה במסלול ובשעת ההמראה.'
+    : 'הזמנים היחסיים מחושבים בין חציות לאורך המסלול. גבולות יום שמחוץ לשעות הטיסה מחושבים במיקום שדה היציאה או ההגעה.';
+  byId('flight-settings').textContent = profile.events || profile.relativeTimes ? profile.description : [
+    terrainUnavailable ? 'השוואת פני הים והמטוס' : chosen('altitude'),
+    'עלות השחר ' + chosen('dawn'), 'משיכיר ' + chosen('tallit'),
+    'מג״א ' + chosen('mga'), 'צאת ' + chosen('night'), 'מנחה גדולה ' + chosen('mincha'), 'פלג ' + chosen('plag'),
+    options.groundMorning ? 'זוויות הבוקר לפי המישור' : 'זוויות הבוקר לפי האופק הגאומטרי של המטוס',
+  ].join(' · ') + (timing.outbound === undefined && timing.inbound === undefined ? ''
+    : ' · דקות הסעה ביציאה ובהגעה ' + [timing.outbound, timing.inbound]
+      .map(value => value === undefined ? 'משוער' : value / MINUTE).join(' / '));
+  const dawnNote = byId('flight-dawn-note');
+  const dawnAngle = profile.relativeTimes && profile.settings?.dawn;
+  dawnNote.hidden = !dawnAngle || events.some(event => event.id === 'dawn');
+  if (dawnAngle) dawnNote.textContent = 'חציית עלות השחר ב־' + dawnAngle + '° לא נמצאה בין היציאה להגעה.';
+  byId('flight-historical-help').hidden = !route?.tracks?.length || !events.length;
   byId('flight-no-events').hidden = Boolean(events.length);
+  renderFlightCards(events, from, to, Boolean(profile.events || profile.relativeTimes));
   const rows = [{ id: 'departure', time: departure }, ...events, { id: 'arrival', time: arrival }];
-  byId('flight-rows').replaceChildren(...rows.map(({ id, time }) => {
+  byId('flight-rows').replaceChildren(...rows.map(event => {
+    const { time, historical, sampleOnly } = event;
     const row = document.createElement('tr');
     const title = document.createElement('th');
     title.scope = 'row';
-    title.textContent = labels[id];
+    title.textContent = labels[event.id];
+    if (event.method) {
+      const method = document.createElement('small');
+      method.className = 'flight-event-method';
+      method.textContent = event.method;
+      title.append(method);
+    }
+    if (historical && (historical.present !== historical.total || historical.multiple || sampleOnly)) {
+      const note = document.createElement('small');
+      note.className = 'flight-event-note';
+      note.textContent = historical.multiple ? 'חציות חוזרות · אין טווח יחיד'
+        : (sampleOnly ? 'במסלולי העבר בלבד · ' : '') + historical.present + ' מתוך ' + historical.total + ' מסלולי עבר';
+      title.append(note);
+    }
     row.append(title);
-    const minutes = Math.round((time - departure) / MINUTE);
-    const elapsed = Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0');
-    for (const value of [tableClock(time, from.tz), tableClock(time, to.tz), elapsed]) {
+    for (const zone of [from.tz, to.tz, null]) {
+      const clock = instant => zone ? tableClockParts(instant, zone) : { time: elapsedClock(instant, departure) };
+      const local = clock(time);
       const cell = document.createElement('td');
       const text = document.createElement('bdi');
       text.dir = 'ltr';
-      text.textContent = value;
+      text.className = 'flight-event-time';
+      text.textContent = local.time;
       cell.append(text);
+      if (local.date) {
+        const date = document.createElement('bdi');
+        date.dir = 'ltr';
+        date.className = 'flight-event-date';
+        date.textContent = local.date;
+        cell.append(date);
+      }
+      if (historical?.range) {
+        const [first, last] = historical.range.map(clock);
+        if (first.time !== last.time || first.date !== last.date) {
+          const range = document.createElement('small');
+          range.className = 'flight-event-note';
+          range.dir = 'ltr';
+          range.textContent = first.date === last.date && first.date === local.date
+            ? first.time + ' – ' + last.time
+            : [first, last].map(({ date, time }) => [date, time].filter(Boolean).join(' ')).join(' – ');
+          cell.append(range);
+        }
+      }
       row.append(cell);
     }
     return row;
@@ -379,6 +662,7 @@ async function init() {
   let revision = 0;
   let globeModel;
   let globeLoader;
+  let lastRoute;
   const clearResults = () => {
     revision += 1;
     results.hidden = true;
@@ -409,6 +693,7 @@ async function init() {
   status.textContent = '';
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    const reuseRoute = switchingProfile;
     const attempt = ++revision;
     results.hidden = true;
     submit.disabled = true;
@@ -423,19 +708,48 @@ async function init() {
       if (number && !validNumber(number)) {
         throw new Error('יש להזין מספר טיסה תקין, למשל LY 8.');
       }
-      const estimatedPath = createFlightPath(from, to, departure, arrival);
-      const options = { dawn: Number(byId('flight-dawn').value), altitude: byId('flight-altitude').value,
-        groundMorning: byId('flight-ground-morning').checked };
-      if (number) status.textContent = 'בודקים אם קיים מסלול לטיסה…';
-      const route = await lookupRoute(number, from, to, departure);
+      const taxi = id => {
+        const value = byId(id).valueAsNumber;
+        return Number.isNaN(value) ? undefined : value * MINUTE;
+      };
+      const timing = { outbound: taxi('flight-taxi-out'), inbound: taxi('flight-taxi-in') };
+      const estimatedPath = createFlightPath(from, to, departure, arrival, undefined, timing);
+      const options = Object.fromEntries(Object.keys(flightDefaults).map(key => [key, byId('flight-' + key).value]));
+      options.groundMorning = byId('flight-ground-morning').checked;
+      options.events = flightProfiles[activeProfile].events;
+      options.relativeTimes = flightProfiles[activeProfile].relativeTimes;
+      options.localMga = flightProfiles[activeProfile].localMga;
+      const routeKey = [number, from.code, to.code, departure, arrival].join('/');
+      const canReuse = reuseRoute && lastRoute?.key === routeKey;
+      if (number && !canReuse) status.textContent = 'בודקים אם קיים מסלול לטיסה…';
+      const route = canReuse ? lastRoute.route : await lookupRoute(number, from, to, departure);
       if (revision !== attempt) return;
-      const path = route ? createFlightPath(from, to, departure, arrival, route) : estimatedPath;
-      const events = calculateFlightZmanim(path, departure, arrival, options);
+      lastRoute = { key: routeKey, route };
+      let path = route ? createFlightPath(from, to, departure, arrival, route, timing) : estimatedPath;
+      let historicalPaths = route?.tracks?.map(({ points }) =>
+        createFlightPath(from, to, departure, arrival, { source: 'historical', points }, timing)) ?? [];
+      let terrainUnavailable = false;
+      if (options.altitude === 'terrain' || options.altitude === 'all') {
+        status.textContent = 'טוענים את נתוני גובה הקרקע לאורך המסלול…';
+        try {
+          const { addFlightTerrain } = await import('./flight-terrain.mjs');
+          [path, ...historicalPaths] = await addFlightTerrain([path, ...historicalPaths], departure, arrival);
+        } catch {
+          if (options.altitude === 'terrain') {
+            throw new Error('נתוני גובה הקרקע אינם זמינים למסלול הזה. אפשר לנסות שוב או לבחור בגובה פני הים.');
+          }
+          terrainUnavailable = true;
+          options.altitude = 'both';
+        }
+        if (revision !== attempt) return;
+      }
+      const historical = historicalPaths.map(recordedPath => calculateFlightZmanim(recordedPath, departure, arrival, options));
+      const events = withHistoricalVariation(calculateFlightZmanim(path, departure, arrival, options), historical);
       status.textContent = '';
-      const rows = renderResults({ number, from, to, departure, arrival, events, route, options });
+      const rows = renderResults({ number, from, to, departure, arrival, events, route, options, timing, terrainUnavailable });
       byId('flight-globe-status').textContent = '';
       globeModel = { path, departure, arrival, title: byId('flight-summary').textContent, from: from.code, to: to.code,
-        events: rows.map(row => ({ ...row, label: labels[row.id] })),
+        events: rows.filter(row => !row.sampleOnly).map(row => ({ ...row, label: flightEventLabel(row) })),
         clock: time => [[from.code, tableClock(time, from.tz)], [to.code, tableClock(time, to.tz)]] };
     } catch (error) {
       if (revision === attempt) status.textContent = error.message;

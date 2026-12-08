@@ -8,6 +8,11 @@ const hour = (start, end) => Number.isFinite(start) && Number.isFinite(end) && e
   ? (end - start) / (12 * MINUTE) : NaN;
 const atHour = (start, end, count) => offset(start, hour(start, end) * count);
 const laterOf = (a, b) => Number.isFinite(a) && Number.isFinite(b) ? Math.max(a, b) : null;
+const twilightAt = (sun, key, geometric, morning) => {
+  const relative = sun.communityTwilight?.[key];
+  if (relative !== undefined) return morning ? sun.apparentAm(relative) : sun.apparentPm(relative);
+  return morning ? sun.am(geometric) : sun.pm(geometric);
+};
 const variants = [];
 function variant(id, name, group, calculate, options = {}) {
   variants.push({ id, name, group, calculate, ...options });
@@ -21,18 +26,21 @@ const afternoon = 'מנחה ופלג המנחה';
 const night = 'צאת הכוכבים ולילה';
 
 for (const [minutes, degrees] of [[72, 16], [90, 19.75], [120, 25.9]]) {
-  variant('dawn-angle-' + minutes, 'עלות · ' + minutes + ' במעלות (' + degrees + '°)', dawn, sun => sun.am(degrees));
+  variant('dawn-angle-' + minutes, 'עלות · ' + minutes + ' במעלות (' + degrees + '°)', dawn,
+    sun => twilightAt(sun, 'dawn' + minutes + 'Minutes', degrees, true));
   variant('dawn-fixed-' + minutes, 'עלות · ' + minutes + ' דקות קבועות', dawn, sun => offset(sun.rise, -minutes));
   variant('dawn-seasonal-' + minutes, 'עלות · ' + minutes + ' דקות זמניות', dawn,
     sun => offset(sun.rise, -hour(sun.rise, sun.set) * minutes / 60));
 }
-variant('dawn-visible-72', 'עלות · 72 דקות לפני הנץ הנראה', dawn, sun => offset(sun.visible(0, true, true), -72), { terrain: true });
+variant('dawn-visible-72', 'עלות · 72 דקות לפני הנץ הנראה', dawn, sun => offset(sun.visible(0, true, true), -72),
+  { terrain: true, terrainCutoffs: [0] });
 for (const degrees of [18, 14, 12]) {
   variant('dawn-degrees-' + degrees, 'עלות · ' + degrees + '°', dawn, sun => sun.am(degrees));
 }
 variant('dawn-angle-16-02', 'עלות · 16.02°', dawn, sun => sun.am(16.02));
 for (const degrees of [13.5, 11.5, 11, 10.5, 8.5]) {
-  variant('tallit-angle-' + degrees, 'משיכיר · ' + degrees + '°', tallit, sun => sun.am(degrees));
+  variant('tallit-angle-' + degrees, 'משיכיר · ' + degrees + '°', tallit,
+    sun => sun.am(degrees === 11.5 ? sun.communityTwilight?.tallit ?? degrees : degrees));
 }
 for (const minutes of [60, 52, 48, 35]) {
   variant('tallit-fixed-' + minutes, 'משיכיר · ' + minutes + ' דקות לפני נץ מישורי', tallit, sun => offset(sun.rise, -minutes));
@@ -43,25 +51,27 @@ variant('tallit-dawn-72', 'משיכיר · 6 דקות אחרי עלות 72 זמ�
 variant('rise-flat', 'נץ מישורי', horizon, sun => sun.rise);
 variant('rise-elevated', 'נץ · תיקון גובה גאומטרי', horizon, sun => sun.riseHigh);
 variant('rise-moab', 'נץ מעל הרי מואב · ירושלים (ניכוי הרים עד 25 ק״מ)', horizon,
-  sun => sun.visible(jerusalemMoabExclusion, true, true), { terrain: true, locationId: 'jerusalem' });
+  sun => sun.visible(jerusalemMoabExclusion, true, true),
+  { terrain: true, terrainCutoffs: [jerusalemMoabExclusion], locationId: 'jerusalem' });
 variant('set-flat', 'שקיעה מישורית', horizon, sun => sun.set);
 variant('set-elevated', 'שקיעה · תיקון גובה גאומטרי', horizon, sun => sun.setHigh);
 for (const distance of [0.2, 0.5, ...horizonDistances]) {
   variant('rise-visible-' + distance, 'נץ נראה · ' + (distance ? 'ניכוי ' + distance + ' ק״מ' : 'ללא ניכוי'),
-    horizon, sun => sun.visible(distance, true, true), { terrain: true });
+    horizon, sun => sun.visible(distance, true, true), { terrain: true, terrainCutoffs: [distance] });
 }
 for (const distance of [0.2, 0.5, ...horizonDistances]) {
   variant('set-visible-' + distance, 'שקיעה נראית · ' + (distance ? 'ניכוי ' + distance + ' ק״מ' : 'ללא ניכוי'),
-    horizon, sun => sun.visible(distance, false, true), { terrain: true });
+    horizon, sun => sun.visible(distance, false, true), { terrain: true, terrainCutoffs: [distance] });
 }
 
 for (const [name, count] of [['shema', 3], ['tefila', 4]]) {
   const label = count === 3 ? 'סוף קריאת שמע' : 'סוף תפילה';
   variant(name + '-strict-mga', label + ' · מג״א (19.75°–6.45°)', prayer,
-    sun => atHour(sun.am(19.75), sun.pm(6.45), count));
+    sun => atHour(twilightAt(sun, 'dawn90Minutes', 19.75, true), sun.pm(sun.communityTwilight?.night ?? 6.45), count));
   for (const [minutes, degrees] of [[72, 16], [90, 19.75]]) {
+    const key = 'dawn' + minutes + 'Minutes';
     variant(name + '-mga-' + minutes, label + ' · מג״א ' + minutes + ' במעלות', prayer,
-      sun => atHour(sun.am(degrees), sun.pm(degrees), count));
+      sun => atHour(twilightAt(sun, key, degrees, true), twilightAt(sun, key, degrees, false), count));
   }
   variant(name + '-gra-flat', label + ' · הגר״א במישור', prayer, sun => atHour(sun.rise, sun.set, count));
 }
@@ -73,14 +83,15 @@ variant('mincha-later', 'מנחה גדולה · המאוחר מבין 30 דקו�
 variant('mincha-gra-flat', 'מנחה קטנה · הגר״א במישור', afternoon, sun => atHour(sun.rise, sun.set, 9.5), { root: 'minchaSmall' });
 variant('plag-gra-flat', 'פלג המנחה · הגר״א במישור', afternoon, sun => atHour(sun.rise, sun.set, 10.75));
 variant('plag-ben-ish-hai', 'פלג המנחה · בן איש חי, מנץ מישורי עד 6.45°', afternoon,
-  sun => atHour(sun.rise, sun.pm(6.45), 10.75));
+  sun => atHour(sun.rise, sun.pm(sun.communityTwilight?.night ?? 6.45), 10.75));
 variant('plag-mga-strict', 'פלג המנחה · מתחילת 19.75° עד צאת 6.45°', afternoon,
-  sun => atHour(sun.am(19.75), sun.pm(6.45), 10.75));
+  sun => atHour(twilightAt(sun, 'dawn90Minutes', 19.75, true), sun.pm(sun.communityTwilight?.night ?? 6.45), 10.75));
 
 variant('meal-before-maariv', 'סוף סעודה לפני ערבית · 30 דקות לפני צאת 13.5 במעלות', night,
-  sun => offset(sun.pm(3.65), -30));
-variant('night-gaonim', 'צאת הגאונים · 18 במעלות (4.61°)', night, sun => sun.pm(4.61));
-variant('night-645', 'צאת · 6.45°', night, sun => sun.pm(6.45));
+  sun => offset(twilightAt(sun, 'night13AndHalfMinutes', 3.65, false), -30));
+variant('night-gaonim', 'צאת הגאונים · 18 במעלות (4.61°)', night,
+  sun => twilightAt(sun, 'gaonim18Minutes', 4.61, false));
+variant('night-645', 'צאת · 6.45°', night, sun => sun.pm(sun.communityTwilight?.night ?? 6.45));
 variant('night-angle-3-65', 'צאת · 3.65°', night, sun => sun.pm(3.65));
 variant('night-fixed-20', 'צאת · 20 דקות מהשקיעה המישורית', night, sun => offset(sun.set, 20));
 variant('rt-angle-16', 'רבנו תם · 16°', night, sun => sun.pm(16));
@@ -168,7 +179,7 @@ for (const distance of [0.2, 0.5, ...horizonDistances.filter(value => value > 0)
   ]) {
     const interval = minutes < 0 ? Math.abs(minutes) + ' דקות לפני' : minutes + ' דקות אחרי';
     variant(root + '-terrain-' + distance, title + ' · ' + interval + ' שקיעה בניכוי ' + distance + ' ק״מ', sabbath,
-      sun => offset(sun.visible(distance, false, true), minutes), { root, title, applies, terrain: true });
+      sun => offset(sun.visible(distance, false, true), minutes), { root, title, applies, terrain: true, terrainCutoffs: [distance] });
   }
 }
 for (const [basis, description, sunset, terrain] of observers) {
@@ -189,7 +200,7 @@ for (const [basis, description, sunset, terrain] of observers) {
       const label = title + ' · ' + (minutes < 0 ? Math.abs(minutes) + ' דקות לפני ' + description.replace(/^מ/, '')
         : minutes === 0 ? description.replace(/^מ/, '') : minutes + ' דקות ' + description);
       variant(root + '-offset-' + basis + '-' + minutes, label, applies ? sabbath : night,
-        sun => offset(sunset(sun), minutes), { root, title, applies, terrain });
+        sun => offset(sunset(sun), minutes), { root, title, applies, terrain, ...(terrain && { terrainCutoffs: [0] }) });
     }
   }
 }
@@ -223,7 +234,8 @@ for (const [count, label] of [[8, 'תחילת השעה התשיעית'], [9, 'ס
 variant('set-previous-flat', 'השקיעה המישורית של אתמול', horizon, (sun, { solarAt }) => solarAt(-1).set, { root: 'set' });
 variant('rise-next-flat', 'הנץ המישורי של מחר', horizon, (sun, { solarAt }) => solarAt(1).rise, { root: 'rise' });
 variant('rise-later-terrain', 'נץ נראה · המאוחר בניכוי 2 או 5 ק״מ', horizon,
-  sun => laterOf(sun.visible(2, true, true), sun.visible(5, true, true)), { root: 'rise', terrain: true });
+  sun => laterOf(sun.visible(2, true, true), sun.visible(5, true, true)),
+  { root: 'rise', terrain: true, terrainCutoffs: [2, 5] });
 variant('havdalahRt-later-flat', 'צאת שבת וחג · המאוחר מבין 72 דקות ו־8°', sabbath,
   sun => laterOf(offset(sun.set, 72), sun.pm(8)), { root: 'havdalahRt', applies: sacredEnd });
 variant('midnight-solar', 'חצות הלילה · מעבר השמש התחתון', night,

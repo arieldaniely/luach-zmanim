@@ -1,4 +1,6 @@
-import { formatTime, formatter, localSecondOfMinute, solarDay, MINUTE } from './solar.mjs';
+import { formatTime, formatter, localSecondOfMinute, solarDay, standardAirTemperature, MINUTE } from './solar.mjs';
+import { communityObservationPlace, communitySolarDay, communityTwilight } from './community-solar.mjs';
+import { normalAirTemperature } from './climate-temperature.mjs';
 import { at, candleRule, hour, profileFields, profileTimes, tanyaTrueHorizon, validRule } from './profile-rules.mjs';
 import { timeVariants } from './zmanim-variants.mjs';
 import { isoDate, offsetDay } from './calendar.mjs';
@@ -36,8 +38,11 @@ const groups = {
   local: 'שילובים מקומיים ומודלים אסטרונומיים',
 };
 export const methods = [];
-function method(id, name, category, subtitle, detail, refs, settings = {}) {
-  methods.push({ id, name, group: groups[category], subtitle, detail, refs, settings: Object.freeze({ ...defaults, ...settings }) });
+function method(id, name, category, subtitle, detail, refs, { solarModel, ...settings } = {}) {
+  methods.push({
+    id, name, group: groups[category], subtitle, detail, refs, solarModel,
+    settings: Object.freeze({ ...defaults, ...settings }),
+  });
 }
 
 method('gra', 'הגר״א · יום מנץ לשקיעה', 'documented', 'יום מישורי ושעות זמניות',
@@ -120,13 +125,26 @@ method('eliyahu', 'הרב מרדכי אליהו · דגם השוואת הדפו�
     ['https://harav.org/books/mahamar_mordechay_shabat_41/', 'מאמר מרדכי · צאת השבת'],
   ], { ...eliyahuCalibratedRules, midnight: defaults.midnight });
 
+const planeHoursRules = {
+  daylightRise: 'flat', daylightSet: 'flat',
+  noon: 'flat-mid', midnight: 'flat-mid-plus-12', rounding: 'quarter-horizon',
+  dawn: 'angle:19.75', dawn90: 'angle:16', tallit: 'angle:11.5', night: 'angle:6.45', rt: 'angle:16',
+  morningStart: 'dawn', morningEnd: 'angle:19.75', mincha: 'later-flat:30', havdalahRt: 'fixed-horizon:72',
+};
 method('terrain-day', 'נץ נראה · שעות במישור', 'documented', 'חישוב מקומי לפי נקודת התצפית',
   'נץ נראה מחושב לפי קו הרקיע בנקודת התצפית. שקיעה מחושבת עם תיקון גובה. שעות גר״א מבוססות על נץ ושקיעה מישוריים, ושעות מג״א על יום סימטרי של 19.75°.',
+  [sources.astronomy, sources.gra, sources.mga], { ...planeHoursRules, rise: 'visible-or-flat', set: 'elevated' });
+
+method('ofek-local', 'אופק · זמני היישוב', 'documented', 'ניכוי הרים ושקיעה לפי היישוב, שעות גר״א במישור',
+  'שעות גר״א במישור. זמני 72 ו־90 דקות במעלות מחושבים ביחס לנץ ולשקיעה המישוריים, עם תיקון שבירה לפי ממוצע הטמפרטורה החודשי וגובה התצפית. משיכיר וצאת חול מבוססים על זוויות קבועות. ביישובים שמופו, הנץ והשקיעה המוצגים מחושבים לפי בחירות היישוב. נרות ורבנו תם בדקות קבועות נשענים על השקיעה המוצגת. בחציית תוואי שטח נדרשים נתוני גובה.',
   [sources.astronomy, sources.gra, sources.mga], {
-    rise: 'visible-or-flat', set: 'elevated', daylightRise: 'flat', daylightSet: 'flat',
-    noon: 'flat-mid', midnight: 'flat-mid-plus-12', rounding: 'quarter-horizon',
-    dawn: 'angle:19.75', dawn90: 'angle:16', tallit: 'angle:11.5', night: 'angle:6.45', rt: 'angle:16',
-    morningStart: 'dawn', morningEnd: 'angle:19.75', mincha: 'later-flat:30', havdalahRt: 'fixed-horizon:72',
+    ...planeHoursRules, rise: 'community-rise', set: 'community-set',
+    dawn: 'from-apparent:' + communityTwilight.dawn90Minutes,
+    dawn90: 'from-apparent:' + communityTwilight.dawn72Minutes,
+    morningEnd: 'from-apparent:' + communityTwilight.dawn90Minutes,
+    rt: 'from-apparent:' + communityTwilight.dawn72Minutes,
+    tallit: 'angle:' + communityTwilight.tallit, night: 'angle:' + communityTwilight.night,
+    noon: 'transit', minchaSmall: 'daylight-range', plag: 'daylight-range', solarModel: 'community',
   });
 
 const angular = {
@@ -226,7 +244,10 @@ for (const degrees of [16.1, 18, 19.8, 26]) {
 const builtins = new Map(methods.map(item => [item.id, item]));
 export const methodMap = new Map(builtins);
 export const selectableMethods = () => methods;
-export const currentProfileId = id => id === 'eliyahu' ? 'eliyahu-rules' : id;
+const formerProfileIds = new Map([
+  ['eliyahu', 'eliyahu-rules'], ['itim', 'ofek-local'], ['itim-jerusalem', 'ofek-local'],
+]);
+export const currentProfileId = id => formerProfileIds.get(id) ?? id;
 
 export function saveCustomMethod(input) {
   if (!input || typeof input.id !== 'string' || !/^custom-[a-z0-9-]{1,60}$/.test(input.id)) return null;
@@ -240,7 +261,7 @@ export function saveCustomMethod(input) {
   methodMap.set(record.id, {
     id: record.id, name: name + ' · מותאם', group: 'פרופילים שלי', subtitle: 'בסיס · ' + base.name,
     detail: 'שילוב אישי. מקור פרופיל הבסיס חל על ההגדרות שנלקחו ממנו.',
-    refs: base.refs, settings: Object.freeze({ ...base.settings, ...rules }), custom: record,
+    refs: base.refs, solarModel: base.solarModel, settings: Object.freeze({ ...base.settings, ...rules }), custom: record,
   });
   return record;
 }
@@ -269,6 +290,14 @@ export const times = [
 export const timeMap = new Map(times.map(item => [item.id, item]));
 export const defaultTimes = ['dawn', 'tallit', 'rise', 'mgaShema', 'graShema', 'mgaTefila', 'graTefila',
   'noon', 'mincha', 'minchaSmall', 'plag', 'set', 'night', 'rt'];
+export const communityCalendarTimes = [
+  'dawn', 'dawn90', 'tallit', 'rise', 'rise-flat',
+  'shema-strict-mga', 'mgaShema', 'shema-mga-72', 'graShema',
+  'tefila-strict-mga', 'mgaTefila', 'tefila-mga-72', 'graTefila',
+  'noon', 'mincha', 'musaf', 'minchaSmall', 'plag', 'plag-mga-strict', 'meal-before-maariv',
+  'set', 'set-flat', 'night-gaonim', 'night', 'night-fixed-20', 'rt', 'midnight', 'gra-hour',
+  'candles', 'havdalah', 'havdalahRt', 'fastStart', 'fastEvening', 'fastEnd', 'chametzEat', 'chametzBurn',
+];
 
 const formerDefaultTimes = ['tallit', 'rise', 'shema', 'set', 'night', 'candles', 'havdalah', 'havdalahRt'];
 export function calendarTimeSelection(saved) {
@@ -295,6 +324,8 @@ const isChumraEarly = (timeId, afterDark) =>
 
 const chumraLate = new Set(['dawn', 'dawn90', 'tallit', 'rise', 'mincha', 'minchaSmall', 'plag',
   'night', 'rt', 'rtFixed', 'rtSeasonal', 'rtDegrees', 'stars85', 'stars928', 'havdalah', 'havdalahRt', 'fastEnd']);
+const communityStrictEarlier = new Set(['noon', 'midnight', 'night-fixed-20']);
+const communityStrictLater = new Set(['candles', 'plag', 'plag-gra-flat', 'plag-mga-strict', 'meal-before-maariv']);
 
 function chumraDirection(timeId, afterDark) {
   timeId = timeMap.get(timeId)?.root ?? timeId;
@@ -304,18 +335,70 @@ function chumraDirection(timeId, afterDark) {
   return null;
 }
 
-export function formatProfileTime(value, zone, seconds, timeId, methodId, afterDark = false, location, roundLeChumra = false) {
+export const defaultTimeRounding = 'default';
+export const timeRoundingModes = new Set([
+  defaultTimeRounding, 'seconds', 'minute-start-marks', 'sunset-offsets', 'sunset-offsets-marks',
+  'minute-start', 'minute-end', 'nearest-minute', 'nearest-five-seconds', 'nearest-quarter-minute',
+  'le-chumra', 'profile',
+]);
+
+const isHorizonTime = timeId => /^(?:rise|set)(?:-|$)/.test(timeId);
+
+function isFixedSunsetOffset(timeId, settings, afterDark, location) {
+  if (timeId === 'candles') {
+    return !afterDark && location && Number.isInteger(candleRule(settings.candles, location).minutes);
+  }
+  if (timeId === 'rtFixed' || timeId === 'rt-elevated-72') return true;
+  const rule = timeId === 'havdalahRt' && settings.havdalahRt === 'rt' ? settings.rt : settings[timeId];
+  const [mode, minutes] = (rule ?? '').split(':');
+  return ['rt', 'havdalahRt'].includes(timeId) && ['fixed-horizon', 'fixed-flat', 'fixed-base'].includes(mode) &&
+    Number.isInteger(Number(minutes));
+}
+
+export function formatProfileTime(value, zone, seconds, timeId, methodId, afterDark = false, location, rounding = 'profile') {
   const method = methodMap.get(methodId);
   const settings = method?.settings;
-  if (!Number.isFinite(value) || seconds) {
-    return formatTime(value, zone, seconds);
-  }
+  if (!Number.isFinite(value)) return formatTime(value, zone, seconds);
+  if (seconds) return method?.solarModel === 'community'
+    ? formatter(zone, 'seconds').format(Math.floor(value / 1000) * 1000)
+    : formatTime(value, zone, true);
+  if (rounding === 'seconds') return formatter(zone, 'seconds').format(Math.floor(value / 1000) * 1000);
   const localSec = localSecondOfMinute(value, zone);
   const minute = Math.round(value - localSec * 1000);
+  const suffix = localSec < 30 ? '.' : ':';
+  const clock = formatter(zone, 'time');
+  switch (rounding) {
+    case 'minute-start': return clock.format(minute);
+    case 'minute-start-marks': return clock.format(minute) + suffix;
+    case 'minute-end': return clock.format(localSec > 0 ? minute + MINUTE : minute);
+    case 'nearest-minute': return clock.format(localSec >= 30 ? minute + MINUTE : minute);
+    case 'nearest-five-seconds':
+      return formatter(zone, 'seconds').format(minute + Math.round(localSec / 5) * 5000);
+    case defaultTimeRounding:
+    case 'sunset-offsets':
+    case 'sunset-offsets-marks':
+    case 'nearest-quarter-minute': {
+      const quarter = Math.round(localSec / 15) * 15;
+      if (rounding === 'nearest-quarter-minute' || isHorizonTime(timeId)) {
+        return formatter(zone, 'seconds').format(minute + quarter * 1000);
+      }
+      if (rounding !== defaultTimeRounding && quarter === 60 &&
+          isFixedSunsetOffset(timeId, settings ?? defaults, afterDark, location)) {
+        return clock.format(minute + MINUTE);
+      }
+      return clock.format(minute) + (rounding === 'sunset-offsets' ? '' : suffix);
+    }
+  }
   const quarterHorizon = settings?.rounding === 'quarter-horizon';
-  if (roundLeChumra) {
-    const direction = chumraDirection(timeId, afterDark);
-    if (direction) return formatter(zone, 'time').format(direction === 'later' && localSec > 0 ? minute + MINUTE : minute);
+  if (rounding === true || rounding === 'le-chumra') {
+    let direction = chumraDirection(timeId, afterDark);
+    if (method?.solarModel === 'community') {
+      if (communityStrictEarlier.has(timeId)) direction = 'earlier';
+      if (communityStrictLater.has(timeId)) direction = 'later';
+    }
+    if (direction || rounding === 'le-chumra') {
+      return clock.format(direction === 'later' && localSec > 0 ? minute + MINUTE : minute);
+    }
   }
   if (settings?.rounding === 'maor-rounding') {
     if (timeId === 'set' && location?.id === 'jerusalem') {
@@ -353,34 +436,48 @@ export function formatProfileTime(value, zone, seconds, timeId, methodId, afterD
     }
   }
   // The calendar shows one mark in the first half of a minute and two in the second.
-  const suffix = localSec < 30 ? '.' : ':';
-  return formatter(zone, 'time').format(minute) + suffix;
+  return clock.format(minute) + suffix;
 }
 
 export function calculateDay(day, location, selected, timeIds = []) {
-  const sun = solarDay(day.iso, location);
-  const variants = {};
   const date = day.date ?? Date.parse(day.iso + 'T00:00:00Z');
-  const days = new Map([[0, sun]]);
-  const solarAt = shift => {
-    if (!days.has(shift)) days.set(shift, solarDay(isoDate(offsetDay(date, shift)), location));
-    return days.get(shift);
-  };
-  const context = { date, location, solarAt };
-  for (const id of timeIds) {
-    const item = timeMap.get(id);
-    if (item?.calculate) {
-      const value = (item.locationId && item.locationId !== location.id) || (item.applies && !item.applies(day))
-        ? null : item.calculate(sun, context);
-      variants[id] = Number.isFinite(value) ? value : null;
+  const calculations = new Map();
+  const forModel = model => {
+    if (!calculations.has(model)) {
+      const thermal = model === 'community';
+      const place = thermal ? communityObservationPlace(location) : location;
+      const days = new Map();
+      const solarForModel = shift => {
+        if (!days.has(shift)) {
+          const civilDate = offsetDay(date, shift);
+          const dayIso = shift === 0 ? day.iso : isoDate(civilDate);
+          const temperature = thermal ? normalAirTemperature(place, civilDate, true) ?? standardAirTemperature : standardAirTemperature;
+          const sun = solarDay(dayIso, place, temperature);
+          days.set(shift, thermal ? communitySolarDay(sun, place, temperature) : sun);
+        }
+        return days.get(shift);
+      };
+      const sun = solarForModel(0);
+      const context = { date, location: place, solarAt: solarForModel };
+      const variants = {};
+      for (const id of timeIds) {
+        const item = timeMap.get(id);
+        if (!item?.calculate) continue;
+        const applies = (!item.locationId || item.locationId === location.id) && (!item.applies || item.applies(day));
+        const value = applies ? item.calculate(sun, context) : null;
+        variants[id] = Number.isFinite(value) ? value : null;
+      }
+      calculations.set(model, { sun, variants, solarAt: solarForModel, place });
     }
-  }
+    return calculations.get(model);
+  };
   return Object.fromEntries(selected.map(id => {
     const method = methodMap.get(id);
+    const { sun, variants, solarAt, place } = forModel(method.solarModel);
     const {
       candleLighting, afterDarkLighting, fast, longFast, fastStart, fastEvening, havdalah,
       chametzEat, chametzBurn, havdalahRt, ...values
-    } = profileTimes(method.settings, sun, day, location);
+    } = profileTimes(method.settings, sun, day, place, solarAt);
     return [id, {
       ...values,
       candles: day.candles ? candleLighting : day.candlesAfterDark ? afterDarkLighting : null,

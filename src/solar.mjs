@@ -2,6 +2,7 @@
 const RAD = Math.PI / 180;
 const DAY = 86_400_000;
 export const MINUTE = 60_000;
+export const standardAirTemperature = 10;
 const standardHorizon = 5 / 6;
 export const horizonDip = elevation => Math.acos(6371 / (6371 + Math.max(0, elevation) / 1000)) / RAD;
 const sin = angle => Math.sin(angle * RAD);
@@ -11,13 +12,15 @@ const formatters = new Map();
 // Sinclair below 15°, Bennett above it, scaled by local barometric pressure (~8434.5 m scale height at 10 °C).
 // Clamped at h >= 0° because Sinclair's polynomial is only valid for non-negative apparent altitudes.
 // Keller & Hall, Computers & Geosciences 26 (2000), doi:10.1016/S0098-3004(00)00058-3.
-export function horizonRefraction(angle, elevation = 0) {
+const temperatureScale = temperature => (273 + standardAirTemperature) / (273 + temperature);
+
+export function horizonRefraction(angle, elevation = 0, temperature = standardAirTemperature) {
   const h = Math.max(0, angle);
   const pressureScale = Math.exp(-Math.max(0, elevation) / 8434.5);
   const seaLevel = h >= 15
     ? 1 / (60 * Math.tan((h + 7.31 / (h + 4.4)) * RAD))
     : (1010 / 283) * (0.1594 + h * (0.0196 + 0.00002 * h)) / (1 + h * (0.505 + 0.0845 * h));
-  return seaLevel * pressureScale;
+  return seaLevel * pressureScale * temperatureScale(temperature);
 }
 
 export function formatter(zone, kind = 'date') {
@@ -80,11 +83,24 @@ export function sunOverEarth(timestamp) {
   return { latitude: declination, longitude: (longitude + 540) % 360 - 180 };
 }
 
-export function solarDay(iso, location) {
+export function solarDay(iso, location, temperature = standardAirTemperature) {
   const day = Date.parse(iso + 'T00:00:00Z');
-  const { lat, lon, tz, elevation = 0 } = location;
+  const { lon, tz } = location;
   const noon = [0, -1, 1].map(offset => transit(day + offset * DAY, lon))
     .find(candidate => dateInZone(candidate, tz) === iso) ?? null;
+  return solarDayAtNoon(noon, location, temperature);
+}
+
+// The local solar day of a position has no dependency on a civil time zone.
+// Use the nearest mean solar noon, then refine it with the equation of time.
+export function solarDayAtPosition(timestamp, location) {
+  const meanNoonOffset = (720 - 4 * location.lon) * MINUTE;
+  const day = Math.round((timestamp - meanNoonOffset) / DAY) * DAY;
+  return solarDayAtNoon(transit(day, location.lon), location);
+}
+
+function solarDayAtNoon(noon, location, temperature = standardAirTemperature) {
+  const { lat, lon, elevation = 0 } = location;
   const absAltitude = timestamp => {
     const { equation, declination } = coordinates(timestamp);
     const angle = (timestamp / MINUTE % 1440 + 1440 + equation + 4 * lon) / 4;
@@ -122,7 +138,7 @@ export function solarDay(iso, location) {
   const dip = horizonDip(elevation);
   const noonCoordinates = noon === null ? null : coordinates(noon);
   const apparentHorizon = noonCoordinates === null ? standardHorizon
-    : 0.2666 / noonCoordinates.distance + 0.5694 * Math.exp(-Math.max(elevation, 0) / 10500);
+    : 0.2666 / noonCoordinates.distance + 0.5694 * Math.exp(-Math.max(elevation, 0) / 10500) * temperatureScale(temperature);
   const positions = new Map();
   function position(timestamp) {
     if (!positions.has(timestamp)) {
@@ -134,29 +150,40 @@ export function solarDay(iso, location) {
     }
     return positions.get(timestamp);
   }
-  function visible(excluded, morning, optical = false) {
-    const profile = location.horizon?.get(excluded);
-    if (!profile || noon === null) return null;
-    const key = 'visible/' + excluded + '/' + morning + '/' + optical;
+  function visible(excluded, morning, optical = false, optics) {
+    const terrain = location.horizon;
+    const skyline = optics?.eyeHeight === undefined ? terrain : terrain?.atEyeHeight?.(optics.eyeHeight) ?? terrain;
+    const raster = skyline?.angleAt ? skyline : null;
+    const profile = skyline?.get?.(excluded);
+    if ((!raster && !profile) || noon === null) return null;
+    const key = 'visible/' + excluded + '/' + morning + '/' + optical + '/' + Boolean(optics);
     if (cache.has(key)) return cache.get(key);
     // No edge can cross while the limb is below even the lowest part of the horizon.
-    const lowest = Math.min(...profile.filter(Number.isFinite));
+    const lowest = raster?.lowest ?? Math.min(...profile.filter(Number.isFinite));
     if (!Number.isFinite(lowest)) return null;
-    const solarRadius = noonCoordinates ? 0.2666 / noonCoordinates.distance : 16 / 60;
-    const maxOffset = optical ? solarRadius + horizonRefraction(0, elevation) + 0.1 : apparentHorizon;
+    const solarRadius = optics?.radius ?? (noonCoordinates ? 0.2666 / noonCoordinates.distance : 16 / 60);
+    const refraction = angle => optics?.refraction(angle, morning) ?? horizonRefraction(angle, elevation, temperature);
+    const maxOffset = optical ? solarRadius + refraction(0) + 0.1 : apparentHorizon;
     if (absAltitude(noon) + maxOffset < lowest) return null;
     const bound = crossing(maxOffset - lowest, morning);
     const clearance = timestamp => {
       const { altitude, azimuth } = position(timestamp);
-      const bearing = azimuth * profile.length / 360;
-      const index = Math.floor(bearing);
-      const next = profile[(index + 1) % profile.length];
-      const angle = profile[index] + (next - profile[index]) * (bearing - index);
       // At contact, the apparent upper limb altitude equals the apparent skyline altitude.
-      const offset = optical ? solarRadius + horizonRefraction(angle, elevation) : apparentHorizon;
-      return altitude + offset - angle;
+      const offset = angle => optical ? solarRadius + refraction(angle) : apparentHorizon;
+      let angle;
+      if (raster) {
+        angle = raster.angleAt(azimuth, excluded, ridge => altitude + offset(ridge) < ridge);
+      } else {
+        const bearing = azimuth * profile.length / 360;
+        const index = Math.floor(bearing);
+        const next = profile[(index + 1) % profile.length];
+        angle = profile[index] + (next - profile[index]) * (bearing - index);
+      }
+      return altitude + offset(angle) - angle;
     };
-    const step = 30_000 * (morning ? 1 : -1);
+    // Sample at most one bearing bin per step at the Sun's near-horizon angular speed.
+    const stepMillis = raster ? Math.min(4000, raster.bearingStep * DAY / 360) : 30_000;
+    const step = stepMillis * (morning ? 1 : -1);
     const lower = lowerTransit(morning);
     let before = bound === null ? lower : morning ? Math.max(lower, bound - step) : Math.min(lower, bound - step);
     const initialClearance = clearance(before);

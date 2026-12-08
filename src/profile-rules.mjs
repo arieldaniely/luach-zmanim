@@ -17,6 +17,8 @@ const labels = {
   'eliyahu-online-horizon': 'אופק להשוואה ללוח המקוון של מעשה ניסים',
   'skyview-set': 'שקיעה במישור, בתיקון גובה בערים המתועדות',
   'visible-or-flat': 'נץ נראה, עם נץ מישורי לחישוב כשחסרים נתוני שטח',
+  'community-rise': 'נץ לפי ניכוי ההרים שנקבע ליישוב',
+  'community-set': 'שקיעה במישור, בגובה או לפי תוואי השטח, בהתאם ליישוב',
   'max-base-offset': 'מרחק לפי הארוך מבין דקות קבועות וזמניות מהאופק של בסיס השעות',
   'later-flat-offset': 'המאוחר מבין דקות קבועות לדקות זמניות אחרי שקיעה מישורית',
   'yeshiva-tallit': '45 דקות לפני הנץ הנראה בארץ כשזמין, וביתר המקרים 11.5°',
@@ -112,8 +114,8 @@ const group = {
 };
 
 const baseFields = [
-  [group.horizon, 'rise', 'נץ החמה', [...horizons, 'jerusalem-moab', 'visible-or-flat']],
-  [group.horizon, 'set', 'שקיעה', [...horizons, 'local-set', 'skyview-set']],
+  [group.horizon, 'rise', 'נץ החמה', [...horizons, 'jerusalem-moab', 'visible-or-flat', 'community-rise']],
+  [group.horizon, 'set', 'שקיעה', [...horizons, 'local-set', 'skyview-set', 'community-set']],
   [group.horizon, 'daylightRise', 'נץ כבסיס לשעות הנץ–שקיעה', ['displayed-horizon', ...horizons, 'jerusalem-moab', 'visible-or-flat']],
   [group.horizon, 'daylightSet', 'שקיעה כבסיס לשעות הנץ–שקיעה', ['displayed-horizon', ...horizons]],
   [group.horizon, 'noon', 'חצות היום', ['transit', 'daylight-mid', 'base-mid', 'morning-mid', 'flat-mid']],
@@ -202,13 +204,60 @@ export function describeRule(rule, key) {
     (description[mode] ?? labels[mode]);
 }
 
+// Published local choices for the first sunrise and sunset, matched to Ofek location IDs.
+const communityRise = new Map([
+  ['jerusalem', jerusalemMoabExclusion], ['tel-aviv', 1], ['bnei-brak', 1], ['rehovot', 1], ['rishon', 1],
+  ['haifa', 2], ['elad', 2], ['ofakim', 2], ['tiberias', 2], ['maale-adumim', 2], ['herzliya', 2], ['emanuel', 2],
+  ['akko', 2], ['beer-sheva', 3], ['raanana', 6], ['safed', 10], ['holon', 10], ['nahariya', 10],
+  ['netanya', 15], ['beitar', 20], ['afula', 20], ['dimona', 25], ['gush-etzion', 25],
+  ['beit-shemesh', 40], ['modiin-illit', 40],
+  ['il-1098', 2], ['il-709', 1], ['il-2550', 2], ['il-440', 2], ['lakewood', 2], ['uman', 2],
+  ['petah-tikva', 3], ['il-99', 5], ['il-1061', 5], ['kiryat-gat', 5],
+  ['il-2640', 6], ['il-2650', 6], ['il-2100', 12], ['il-3730', 20], ['il-1015', 25],
+  ['il-831', 1], ['osm-n1569826025', 1], ['osm-n2266238822', 1], ['il-3653', 1], ['il-2034', 1], ['il-1137', 1],
+  ['il-1366', 2], ['il-2530', 2], ['il-8500', 2], ['il-32', 2], ['il-2033', 2],
+  ['osm-n1320755288', 2], ['osm-n6333262058', 2], ['il-3564', 2], ['il-1031', 2], ['il-3576', 2], ['il-3763', 2],
+  ['il-3795', 3], ['il-766', 5], ['il-3762', 10], ['il-1064', 10], ['il-3749', 20],
+  ['il-3815', 25], ['il-3767', 25], ['il-3611', 25], ['il-3574', 25], ['il-3709', 25],
+  ['il-3569', 25], ['il-751', 35],
+]);
+const communityElevatedSet = new Set([
+  'jerusalem', 'haifa', 'beer-sheva', 'beit-shemesh', 'beitar', 'ashdod', 'ashkelon', 'elad',
+  'modiin-illit', 'zichron', 'safed', 'karmiel', 'ariel', 'emanuel', 'gush-etzion',
+  'il-3730', 'il-1034', 'il-1247', 'il-440', 'il-1061', 'il-2560', 'il-1015', 'il-2100', 'il-2550',
+  'il-1294', 'il-3815', 'il-1366', 'osm-n2266238822', 'il-3762', 'il-3767', 'il-166', 'il-3749',
+  'il-4006', 'il-751', 'il-812', 'il-3709', 'il-2033', 'osm-n1320755288', 'osm-n6333262058',
+  'il-3611', 'il-3564', 'il-3574', 'il-1064', 'il-607', 'il-3795', 'il-3569',
+  'il-3763', 'il-1063', 'il-1137', 'il-609',
+]);
+const communityTerrainSet = new Map([
+  ['ofakim', 4], ['netivot', 2], ['dimona', 55], ['il-709', 4], ['il-99', 35],
+]);
+
+function resolveHorizon(rule, locationId) {
+  if (rule !== 'community-rise' && rule !== 'community-set') return rule;
+  const morning = rule === 'community-rise';
+  const distance = (morning ? communityRise : communityTerrainSet).get(locationId);
+  if (distance !== undefined) return 'terrain-optical:' + distance;
+  return !morning && communityElevatedSet.has(locationId) ? 'elevated' : 'flat';
+}
+
 export function usesTerrain(settings, place) {
-  return (settings.tallit === 'yeshiva-tallit' && place?.israel) ||
-    ['rise', 'set', 'daylightRise', 'daylightSet'].some(key =>
-      settings[key].startsWith('terrain:') || settings[key].startsWith('terrain-optical:') ||
-      (settings[key] === 'eliyahu-online-horizon' && place?.israel && !eliyahuCalibratedCities.has(place.id)) ||
-      settings[key] === 'visible-or-flat' ||
-      (settings[key] === 'jerusalem-moab' && place?.id === 'jerusalem'));
+  return terrainCutoffs(settings, place).length > 0;
+}
+
+export function terrainCutoffs(settings, place) {
+  const required = new Set();
+  if (settings.tallit === 'yeshiva-tallit' && place?.israel) required.add(0);
+  for (const key of ['rise', 'set', 'daylightRise', 'daylightSet']) {
+    const rule = resolveHorizon(settings[key], place?.cityId ?? place?.id);
+    const [kind, distance] = (rule ?? '').split(':');
+    if (kind === 'terrain' || kind === 'terrain-optical') required.add(Number(distance));
+    if (kind === 'visible-or-flat') required.add(0);
+    if (kind === 'jerusalem-moab' && place?.id === 'jerusalem') required.add(jerusalemMoabExclusion);
+    if (kind === 'eliyahu-online-horizon' && place?.israel && !eliyahuCalibratedCities.has(place.id)) required.add(3);
+  }
+  return [...required];
 }
 
 const eliyahuCalibratedCities = new Set(['jerusalem', 'tel-aviv', 'haifa', 'tiberias', 'ashdod']);
@@ -224,7 +273,7 @@ const maorOffsets = new Map([
 const skyviewElevatedSunset = new Set(['jerusalem', 'beit-shemesh', 'beitar', 'modiin-illit']);
 
 function horizonRules(rule, sun, morning, location, localHorizon, day) {
-  const [mode, value] = rule.split(':');
+  const [mode, value] = resolveHorizon(rule, location.cityId ?? location.id).split(':');
   const key = morning ? 'rise' : 'set';
   const degrees = Number(value);
   if (mode === 'elevated-at') return sun.atElevation(Number(value), morning);
@@ -256,7 +305,7 @@ function eliyahuOnlineHorizon(sun, location) {
   };
 }
 
-export function profileTimes(settings, sun, day, location) {
+export function profileTimes(settings, sun, day, location, solarAt) {
   let calibration;
   let horizon;
   let sourceHorizon;
@@ -285,7 +334,7 @@ export function profileTimes(settings, sun, day, location) {
   } else if (settings.midnight !== 'transits-mid') {
     const nextDate = day.date + dayMilliseconds;
     const nextDay = { date: nextDate, iso: new Date(nextDate).toISOString().slice(0, 10) };
-    const nextSun = solarDay(nextDay.iso, location);
+    const nextSun = solarAt ? solarAt(1) : solarDay(nextDay.iso, location);
     const nextLocalHorizon = usePrintedEdition => usePrintedEdition === 'online' && !eliyahuCalibratedCities.has(location.id)
       ? eliyahuOnlineHorizon(nextSun, location)
       : usePrintedEdition && jerusalem

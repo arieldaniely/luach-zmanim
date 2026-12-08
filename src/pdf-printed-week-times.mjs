@@ -11,7 +11,7 @@ function seasonalTime(start, end, hours) {
   return Number.isFinite(start) && Number.isFinite(end) && end > start ? start + (end - start) * hours / 12 : null;
 }
 
-export function printedWeekPreset(calendar, place, seconds, roundLeChumra) {
+export function printedWeekPreset(calendar, place, seconds, rounding) {
   const candleBasis = 'מהגובה';
   const candleSubtitle = candleRule(settings.candles, place).minutes + ' ' + candleBasis;
   const times = [
@@ -55,7 +55,7 @@ export function printedWeekPreset(calendar, place, seconds, roundLeChumra) {
         default: instant = variant ? variant(sun) : values[id];
       }
       const clock = Number.isFinite(instant) ? {
-        value: formatProfileTime(instant, place.tz, seconds, clockId ?? id, method, date.candlesAfterDark, place, roundLeChumra)
+        value: formatProfileTime(instant, place.tz, seconds, clockId ?? id, method, date.candlesAfterDark, place, rounding)
           .replace(/^\d{2}(?=:)/, hour => String(Number(hour) % 12 || 12)),
         ...(id === 'candles' && date.candlesAfterDark ? { afterDark: true } : {}),
         ...(id === 'havdalah' && !date.shabbat ? { label: 'צאת החג' } : {}),

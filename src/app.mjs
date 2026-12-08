@@ -4,7 +4,9 @@ import { candleChoices, loadWorldLocations, locations, validateLocation } from '
 import { indexLocations, normalizePlaceName, searchLocations } from './location-search.mjs';
 import { deviceCoordinates, findAddresses, lookupElevation, resolvePreciseLocation } from './precise-location.mjs';
 import { mountLocationMap } from './location-map.mjs';
-import { calculateDay, calendarTimeSelection, currentProfileId, defaultCandleMinutes, defaultTimes, disclaimer, formatProfileTime, independenceNotice, methodMap, methods, onlyEvent, saveCustomMethod, selectableMethods, timeMap, times } from './methods.mjs';
+import { calculateDay, calendarTimeSelection, communityCalendarTimes, currentProfileId, defaultCandleMinutes, defaultTimeRounding,
+  defaultTimes, disclaimer, formatProfileTime, independenceNotice, methodMap, methods, onlyEvent, saveCustomMethod,
+  selectableMethods, timeMap, timeRoundingModes, times } from './methods.mjs';
 import { usesTerrain } from './profile-rules.mjs';
 import { defaultObservances, groupObservances, loadObservances, observanceCredit, observanceMap, observances } from './observances.mjs';
 import { localEvents, localLearning, localReadings } from './local-calendar.mjs';
@@ -12,14 +14,10 @@ import { dateInZone, formatTime, MINUTE, solarDay } from './solar.mjs';
 import { dailyContent, monthVerse } from './daily-content.mjs';
 import { additionalDailyHalachot, halachaYomit } from './halachayomit.mjs';
 import { loadTerrainHorizon } from './terrain-horizon.mjs';
+import { communityObservationPlace } from './community-solar.mjs';
 import { isBlessingNight, moonBlessingNotes } from './moon-blessing.mjs';
 import { installDatePicker } from './date-picker.mjs';
 import { dailyCardRows, dailyTimeline, dailyTimeRows, featuredEvents, primaryTimes, zmanAlternatives, zmanPresentation } from './daily-zmanim.mjs';
-
-if (location.hostname === '127.0.0.1') {
-  const setupLink = document.getElementById('offline-setup-link');
-  if (setupLink) setupLink.hidden = false;
-}
 
 const $ = id => document.getElementById(id);
 const sectionLinks = [...document.querySelectorAll('.main-nav a[href^="#"]')];
@@ -145,14 +143,15 @@ function load(saved, worldSnapshot) {
   const end = bounded(parseCalendarDate(saved.endDate), start, dailyMax, Math.max(start, months[last].end));
   const customMethods = Array.isArray(saved.customMethods)
     ? [...new Map(saved.customMethods.map(saveCustomMethod).filter(Boolean).map(method => [method.id, method])).values()] : [];
+  const rounding = timeRoundingModes.has(saved.rounding) ? saved.rounding
+    : saved.seconds === true ? 'seconds' : saved.roundLeChumra === true ? 'le-chumra' : defaultTimeRounding;
   return {
     place, system, start, end,
     methods: selectedFrom(Array.isArray(saved.methods) ? saved.methods.map(currentProfileId) : saved.methods, methodMap, ['gra']), customMethods,
     times: calendarTimeSelection(saved.times),
     observances: selectedObservances(saved.observances), candleOffsets: savedOffsets(saved.candleOffsets),
     layout: Object.hasOwn(layoutNames, saved.layout) ? saved.layout : 'month',
-    theme: themes.includes(saved.theme) ? saved.theme : 'sage', seconds: saved.seconds === true,
-    roundLeChumra: saved.roundLeChumra === true,
+    theme: themes.includes(saved.theme) ? saved.theme : 'sage', rounding,
   };
 }
 const saved = getSaved();
@@ -161,6 +160,7 @@ if (worldLocationId(saved.city) && !worldSnapshot) {
   try { await prepareWorldLocations(); } catch { /* The built-in locations are still available. */ }
 }
 const state = load(saved, worldSnapshot);
+const showsSecondsThroughout = () => ['seconds', 'nearest-five-seconds', 'nearest-quarter-minute'].includes(state.rounding);
 let pages = [];
 let pageIndex = 0;
 let calculated = new Map();
@@ -172,7 +172,9 @@ let editorialError = false;
 const singleDayEditorial = new Map();
 const studyRequests = new Map();
 const terrainRequests = new Map();
-const terrainKey = () => JSON.stringify([state.place.id, state.place.lat, state.place.lon, state.place.elevation]);
+const terrainModels = () => new Set(state.methods.map(id => methodMap.get(id).solarModel ?? 'default'));
+const terrainKey = () => JSON.stringify([state.place.id, state.place.lat, state.place.lon, state.place.elevation,
+  ...[...terrainModels()].sort()]);
 const activeTerrain = () => terrainRequests.get(terrainKey());
 const profileNeedsTerrain = (place = state.place) => state.methods.some(id => usesTerrain(methodMap.get(id).settings, place));
 const timeMatchesPlace = item => !item.locationId || item.locationId === state.place.id;
@@ -245,9 +247,13 @@ function syncControls() {
   $('observance-count').textContent = state.observances.length;
   $('layout').value = state.layout;
   $('theme').value = state.theme;
-  $('seconds').checked = state.seconds;
-  $('roundLeChumra').checked = state.roundLeChumra;
-  $('roundLeChumra').disabled = state.seconds;
+  const rounding = $('time-rounding');
+  rounding.value = state.rounding;
+  $('rounding-description').textContent = rounding.selectedOptions[0].dataset.description;
+  for (const [preview, sample, time] of [['rise', '06:14:41', 'rise'], ['shema', '08:47:23', 'graShema']]) {
+    $('rounding-' + preview).textContent = formatProfileTime(Date.parse('2026-01-01T' + sample + 'Z'), 'UTC',
+      false, time, state.methods[0], false, state.place, state.rounding);
+  }
   $('sheet').dataset.theme = state.theme;
 }
 
@@ -277,7 +283,22 @@ function getDay(date) {
   return calculated.get(date);
 }
 function calculationPlace() {
-  return { ...state.place, candleOverride: preferredCandleOffset(), horizon: activeTerrain()?.profiles };
+  const terrain = activeTerrain();
+  return { ...state.place, candleOverride: preferredCandleOffset(), horizon: terrain?.horizon,
+    communityHorizon: terrain?.communityHorizon };
+}
+
+async function loadCalendarTerrain(place, models = terrainModels()) {
+  const community = communityObservationPlace(place);
+  const separate = community !== place;
+  const [standard, local] = await Promise.allSettled([
+    !separate || models.has('default') ? loadTerrainHorizon(place) : undefined,
+    separate && models.has('community') ? loadTerrainHorizon(community) : undefined,
+  ]);
+  const horizon = standard.value;
+  const communityHorizon = separate ? local.value : horizon;
+  return { horizon, communityHorizon, profiles: horizon ?? communityHorizon,
+    error: [standard, local].some(result => result.status === 'rejected') };
 }
 
 function renderTerrainStatus() {
@@ -298,13 +319,14 @@ function ensureTerrain(retry = false) {
   }
   const terrain = { loading: true };
   const place = state.place;
+  const models = terrainModels();
   terrainRequests.set(key, terrain);
   renderTerrainStatus();
   // Let the browser paint the current times before the survey samples the surrounding terrain.
   terrain.promise = new Promise(resolve => {
     if (document.hidden) setTimeout(resolve, 0);
     else requestAnimationFrame(() => setTimeout(resolve, 0));
-  }).then(() => loadTerrainHorizon(place)).then(profiles => { terrain.profiles = profiles; })
+  }).then(() => loadCalendarTerrain(place, models)).then(result => Object.assign(terrain, result))
     .catch(() => { terrain.error = true; }).finally(() => {
       terrain.loading = false;
       if (terrainKey() !== key || activeTerrain() !== terrain) return;
@@ -422,10 +444,10 @@ function dayShiftFor(value, id, dayIso) {
 function localClock(value, id, method, afterDark = false) {
   if (timeMap.get(id)?.duration && Number.isFinite(value)) {
     const seconds = Math.round(value * 60);
-    return state.seconds ? Math.floor(seconds / 60) + ' דק׳ ' + seconds % 60 + ' שנ׳' : Math.round(value) + ' דק׳';
+    return state.rounding === 'seconds' ? Math.floor(seconds / 60) + ' דק׳ ' + seconds % 60 + ' שנ׳' : Math.round(value) + ' דק׳';
   }
   const place = id === 'candles' ? { ...state.place, candleOverride: preferredCandleOffset() } : state.place;
-  return formatProfileTime(value, place.tz, state.seconds, id, method, afterDark, place, state.roundLeChumra);
+  return formatProfileTime(value, place.tz, false, id, method, afterDark, place, state.rounding);
 }
 function clockHtml(value, shift = 0, stacked = false) {
   const clock = /^(\d{1,2}:\d{2})(:\d{2})$/.exec(value);
@@ -445,11 +467,10 @@ function clockHtml(value, shift = 0, stacked = false) {
     (clock ? clock[1] + '<span class="clock-seconds">' + clock[2] + '</span>' : half
       ? enc(value.slice(0, -1)) + '<span class="half-minute">' + half + '</span>' : enc(value)) + shiftTag + '</bdi>';
 }
-const usesHalfMarks = () => !state.seconds && state.methods.some(id => {
-  const rounding = methodMap.get(id)?.settings.rounding;
-  return ['half-minute-marks', 'quarter-horizon'].includes(rounding);
-});
-const activeDisclaimer = (usingPrintedPreset = false) => disclaimer + ((usingPrintedPreset && !state.seconds) || usesHalfMarks()
+const usesHalfMarks = usingPrintedPreset => [defaultTimeRounding, 'minute-start-marks', 'sunset-offsets-marks'].includes(state.rounding) ||
+  (state.rounding === 'profile' && (usingPrintedPreset || state.methods.some(id =>
+    ['half-minute-marks', 'quarter-horizon'].includes(methodMap.get(id)?.settings.rounding))));
+const activeDisclaimer = (usingPrintedPreset = false) => disclaimer + (usesHalfMarks(usingPrintedPreset)
   ? ' סימוני חצי דקה: נקודה (.) בחצי הראשון של הדקה, נקודתיים (:) בחצי השני.' : '');
 function dayClass(day) {
   return (day.sacred ? ' sacred' : '') + (day.iso === today() ? ' current-day' : '');
@@ -793,7 +814,7 @@ async function openSky(date, eventId, methodId = state.methods[0]) {
   const day = getDay(date);
   const place = calculationPlace();
   const available = times.filter(item => !item.duration && timeMatchesPlace(item) && eventApplies(day, item.id) &&
-    (!timeUsesTerrain(item) || place.horizon));
+    (!timeUsesTerrain(item) || place.horizon || place.communityHorizon));
   const readings = calculateDay(day, place, state.methods, available.map(item => item.id));
   const methodsForView = state.methods.map(id => ({
     id, label: methodMap.get(id).name,
@@ -814,7 +835,7 @@ async function openSky(date, eventId, methodId = state.methods[0]) {
     const show = await skyView();
     if (!skyDialog.open || request !== skyRequest) return;
     show({ iso: day.iso, place, methods: methodsForView, selectedMethod: methodId,
-      selectedEvent: eventId, seconds: state.seconds });
+      selectedEvent: eventId, seconds: state.rounding === 'seconds' });
     status.hidden = true;
     content.hidden = false;
   } catch (error) {
@@ -896,7 +917,7 @@ function renderDayTimes() {
   const day = calendarDay(detailDay, state.place);
   const place = calculationPlace();
   const available = times.filter(item => timeMatchesPlace(item) && eventApplies(day, item.id) &&
-    (!timeUsesTerrain(item) || place.horizon));
+    (!timeUsesTerrain(item) || place.horizon || place.communityHorizon));
   const ids = available.map(item => item.id);
   day.values = calculateDay(day, place, state.methods, ids);
   const pane = $('day-detail-times');
@@ -910,7 +931,7 @@ function renderDayTimes() {
   }
   const alternativeRoots = new Set(available.filter(item => item.root).map(item => item.root));
   const rows = [...dailyTimeRows.filter(id => eventApplies(day, id) || alternativeRoots.has(id)), ...additional.values()]
-    .map(id => detailRow(day, id, Boolean(place.horizon)));
+    .map(id => detailRow(day, id, Boolean(place.horizon || place.communityHorizon)));
   rows.sort((a, b) => a.order - b.order);
   list.innerHTML = rows.map(row => row.html).join('');
   const expanded = openRoot && list.querySelector('[data-detail-root="' + openRoot + '"]');
@@ -1125,9 +1146,9 @@ function update(resetPage = true) {
   renderPage();
   persist();
   const infoUrl = new URL('./calendar-info.html', location.href);
-  const { city, custom, worldLocation, customMethods, methods, seconds, roundLeChumra } = serialize(true);
+  const { city, custom, worldLocation, customMethods, methods, rounding } = serialize(true);
   infoUrl.hash = encodeURIComponent(JSON.stringify({
-    city, custom, worldLocation, customMethods, methods, seconds, roundLeChumra, date: isoDate(selectedRange().start),
+    city, custom, worldLocation, customMethods, methods, seconds: rounding === 'seconds', date: isoDate(selectedRange().start),
   }));
   $('calendar-info-link').href = infoUrl;
 }
@@ -1172,12 +1193,16 @@ $('candle-custom').addEventListener('change', event => {
   state.candleOffsets[state.place.id] = event.target.valueAsNumber;
   update(false);
 });
-for (const key of ['layout', 'theme', 'seconds', 'roundLeChumra']) {
+for (const key of ['layout', 'theme']) {
   $(key).addEventListener('change', event => {
-    state[key] = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
+    state[key] = event.target.value;
     update(key === 'layout');
   });
 }
+$('time-rounding').addEventListener('change', event => {
+  state.rounding = event.target.value;
+  update(false);
+});
 function movePage(direction) {
   pageIndex += direction;
   updateObservances();
@@ -1322,6 +1347,8 @@ async function openProfileEditor(method, selection, back, copy = false) {
 function chooser(kind, selection = state[kind]) {
   const isMethod = kind === 'methods';
   const isObservance = kind === 'observances';
+  const hasCommunityProfile = kind === 'times' && state.methods.some(id =>
+    (methodMap.get(id)?.custom?.base ?? id) === 'ofek-local');
   const items = isMethod ? [...state.customMethods.map(item => methodMap.get(item.id)), ...selectableMethods(selection)]
     : isObservance ? observances.map(item => ({ ...item, name: item.label })) : times;
   const groupItems = list => [...new Set(list.map(item => item.group))]
@@ -1351,6 +1378,7 @@ function chooser(kind, selection = state[kind]) {
       '<button type="button" class="text-button" id="preset">בחירת פרופילים להשוואה</button>' :
       '<button type="button" class="text-button" id="preset">בחירה בסיסית</button><button type="button" class="text-button" id="select-all">' +
       (isObservance ? 'בחירת הכול' : 'בחירת כל הזמנים') + '</button>') +
+    (hasCommunityProfile ? '<button type="button" class="text-button" id="community-times">בחירת זמני היישוב</button>' : '') +
     '</div>' + (isMethod ? '<p class="source-note">' + enc(independenceNotice) + '</p>' : '') + groups.map(groupChoices).join('') +
     (alternatives.length ? '<details class="profile-fields choice-more"' +
       (alternatives.some(item => selection.includes(item.id)) ? ' open' : '') +
@@ -1385,6 +1413,7 @@ function chooser(kind, selection = state[kind]) {
     else openProfileEditor(methodMap.get(button.dataset.profileEdit), draft, back, button.hasAttribute('data-profile-copy'));
   });
   $('select-all')?.addEventListener('click', () => selectPreset(items.map(item => item.id)));
+  $('community-times')?.addEventListener('click', () => selectPreset(communityCalendarTimes));
   form.addEventListener('submit', event => {
     event.preventDefault();
     const selected = selectedItems();
@@ -1721,13 +1750,13 @@ function preparePrint() {
     if (isGrid || isCard) {
       const sixWeeks = days[0].dow + days.length > 35;
       const limits = { grid: study.length && sixWeeks ? 5 : 6, spread: 14, cards: 8, desk: 12 };
-      const limit = Math.min(limits[state.layout], state.seconds && isGrid ? 4 : Infinity);
+      const limit = Math.min(limits[state.layout], showsSecondsThroughout() && isGrid ? 4 : Infinity);
       plans = state.methods.flatMap(method => chunks(state.times, limit).map(ids => ({
         label: methodMap.get(method).name,
         content: isGrid ? grid(days, ids, method, mainCalendar) : cardCalendar(days, ids, state.layout, method, mainCalendar),
       })));
     } else {
-      const columnsPerPage = (landscape ? (state.seconds ? 12 : 13) : 6) - Math.min(mainStudyCount, study.length);
+      const columnsPerPage = (landscape ? (showsSecondsThroughout() ? 12 : 13) : 6) - Math.min(mainStudyCount, study.length);
       const groups = chunks(state.times.flatMap(id => state.methods.map(method => ({ id, method }))), columnsPerPage);
       plans = groups.map(columns => ({
         label: [...new Set(columns.map(({ method }) => methodMap.get(method).name))].join(' · '),
@@ -1757,9 +1786,10 @@ function blessingNotes(start, end) {
     const { havdalah, fastEnd } = currentPrimary;
     return { start: Math.max(dusk, havdalah ?? dusk, fastEnd ?? dusk), end: dawn };
   }, (instant, boundary) => {
-    const precision = state.seconds ? 1000 : 60000;
+    const seconds = state.rounding === 'seconds';
+    const precision = seconds ? 1000 : MINUTE;
     const round = boundary === 'start' ? Math.ceil : Math.floor;
-    return formatTime(round(instant / precision) * precision, state.place.tz, state.seconds);
+    return formatTime(round(instant / precision) * precision, state.place.tz, seconds);
   });
 }
 
@@ -1771,7 +1801,8 @@ function pdfCalendar(pdfModule, extra, referenceWarning, comparisonHorizon, expo
   const moonNotes = blessingNotes(range.start, range.end);
   const otherCity = comparisonCity();
   const secondPlace = otherCity ? cityMap.get(otherCity) : undefined;
-  const secondLocation = secondPlace && { ...secondPlace, candleOverride: state.candleOffsets[otherCity], horizon: comparisonHorizon };
+  const secondLocation = secondPlace && { ...secondPlace, candleOverride: state.candleOffsets[otherCity],
+    horizon: comparisonHorizon?.horizon, communityHorizon: comparisonHorizon?.communityHorizon };
   const shortCity = { jerusalem: 'י־ם', 'tel-aviv': 'ת״א' };
   const ids = [...new Set([...state.times, ...pdfDesigns.flatMap(design => design.times)])];
   const timeColumns = new Map(ids.map(id => [id, { id, label: pdfTimeLabels[id] ?? timeMap.get(id).name, event: onlyEvent.has(id) }]));
@@ -1790,8 +1821,8 @@ function pdfCalendar(pdfModule, extra, referenceWarning, comparisonHorizon, expo
         ? calculateDay(calendarDay(day.date, secondLocation), secondLocation, state.methods) : null;
       const compared = comparison && Object.fromEntries(state.methods.map(method => [method,
         Object.fromEntries(['candles', 'havdalah'].map(id => [id,
-          formatProfileTime(comparison[method][id], secondLocation.tz, state.seconds, id, method,
-            day.candlesAfterDark, secondLocation, state.roundLeChumra)])),
+          formatProfileTime(comparison[method][id], secondLocation.tz, false, id, method,
+            day.candlesAfterDark, secondLocation, state.rounding)])),
       ]));
       return {
       month: monthOf(day), iso: day.iso,
@@ -1910,7 +1941,7 @@ async function openPdfExport() {
         if (!dialog.open || !form.isConnected) return;
       }
       printedPreset ??= design.preparePreset({ ...calendar, disclaimer: activeDisclaimer(true) },
-        calculationPlace(), state.seconds, state.roundLeChumra);
+        calculationPlace(), false, state.rounding);
       calendar = printedPreset;
     }
     form.querySelector('#pdf-time-summary').textContent = calendar.times
@@ -1999,14 +2030,14 @@ async function openPdfExport() {
       loadPrintEditorial(isoDate(loadRange.start), isoDate(loadRange.end), state.place.israel, state.place.walled,
         state.observances.includes('modern')).catch(() => null),
       loadPdfResources(),
-      withTerrain && otherPlace ? loadTerrainHorizon(otherPlace).catch(() => undefined) : undefined,
+      withTerrain && otherPlace ? loadCalendarTerrain(otherPlace).catch(() => undefined) : undefined,
       exportObservances(loadRange),
       wantsTerrain() ? activeTerrain()?.promise : undefined,
     ]);
     if (!dialog.open || !form.isConnected) return;
     const warnings = [];
     if (!extra) warnings.push('נתוני קריאה, מולד ודף יומי אינם זמינים.');
-    if ((withTerrain && otherPlace && !comparisonHorizon) || (wantsTerrain() && activeTerrain()?.error)) {
+    if ((withTerrain && (!comparisonHorizon || comparisonHorizon.error)) || (wantsTerrain() && activeTerrain()?.error)) {
       warnings.push('חלק מנתוני תוואי השטח אינם זמינים.');
     }
     exportData = [extra, warnings.join(' '), comparisonHorizon, exportNotes];
@@ -2024,5 +2055,11 @@ addEventListener('afterprint', () => { $('print-area').replaceChildren(); });
 $('notice-text').textContent = activeDisclaimer();
 $('daily-source-notice').textContent = independenceNotice;
 $('accuracy-source-notice').textContent = independenceNotice;
-$('accuracy-notice').showModal();
+const accuracyNotice = $('accuracy-notice');
+function openLinkedSources() {
+  if (location.hash === '#sources' && !accuracyNotice.open) openSources();
+}
+accuracyNotice.addEventListener('close', openLinkedSources, { once: true });
+addEventListener('hashchange', openLinkedSources);
+accuracyNotice.showModal();
 update();

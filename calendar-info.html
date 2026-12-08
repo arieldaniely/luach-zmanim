@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#eef2f7">
   <title>מידע על הלוח | אופק</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script src="./src/site-header.js"></script>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./src/calendar-info-page.mjs?v=4"></script>
 </head>
@@ -24,6 +25,17 @@
         <a href="./calendar-info.html" aria-current="page">מידע על הלוח</a>
         <a href="./index.html#settings">הגדרות</a>
       </nav>
+      <div class="top-actions">
+        <a class="button ghost" href="./index.html#sources" aria-label="מקורות ושיטות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-3-2.6-6-2.9-9-2v14c3-.9 6-.6 9 2 3-2.6 6-2.9 9-2V5c-3-.9-6-.6-9 2Zm0 0v14"/></svg><span class="top-label-wide">מקורות ושיטות</span><span class="top-label-short" aria-hidden="true">מקורות</span></a>
+        <a class="button ghost" id="offline-setup-link" href="./setup.html" hidden>נתוני אופליין</a>
+        <a class="button ghost code-link" href="https://github.com/arieldaniely/luach-zmanim" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14"/></svg><span>GitHub</span></a>
+        <button type="button" class="button ghost theme-toggle" aria-label="מצב כהה" aria-pressed="false" title="מצב כהה" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path class="theme-moon" d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/>
+            <path class="theme-sun" d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/>
+          </svg>
+        </button>
+      </div>
     </div>
   </header>
   <main class="shell info-shell">

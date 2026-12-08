@@ -149,7 +149,7 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
   }
 
   function focusChoice() {
-    (choices.querySelector('[aria-pressed="true"]:enabled') ?? choices.querySelector('button:enabled'))
+    (choices.querySelector('[aria-pressed="true"]:enabled') ?? choices.querySelector('button:not(.date-outside):enabled'))
       ?.focus({ preventScroll: true });
   }
 
@@ -164,13 +164,14 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
       ? below : above >= 8 ? above : (window.innerHeight - popup.offsetHeight) / 2) + 'px';
   }
 
-  function dayCell(date, selectedDate) {
+  function dayCell(date, selectedDate, outsideMonth) {
     const day = calendarDay(date, place(mode));
     const button = document.createElement('button');
     const civilDay = new Date(date).getUTCDate();
     const hebrewDay = hebrewNumber(day.h.day);
     button.type = 'button';
     button.className = 'date-day';
+    button.classList.toggle('date-outside', outsideMonth);
     button.dataset.date = date;
     button.disabled = date < min || date > max;
     if (day.sacred) button.classList.add('date-sacred');
@@ -230,10 +231,13 @@ export function installDatePicker({ min: dailyMin, max: dailyMax, selected, toda
         heading.title = label;
         return heading;
       }));
-      for (let i = 0; i < weekday(month.start); i += 1) choices.append(document.createElement('span'));
-      for (let date = month.start; date <= month.end; date = offsetDay(date, 1)) choices.append(dayCell(date, selectedEntry));
+      const first = offsetDay(month.start, -weekday(month.start));
+      const last = offsetDay(month.end, 6 - weekday(month.end));
+      for (let date = first; date <= last; date = offsetDay(date, 1)) {
+        choices.append(dayCell(date, selectedEntry, date < month.start || date > month.end));
+      }
       const focusable = choices.querySelector('[data-date="' + focusDate + '"]:enabled') ??
-        choices.querySelector('[aria-pressed="true"]:enabled') ?? choices.querySelector('button:enabled');
+        choices.querySelector('[aria-pressed="true"]:enabled') ?? choices.querySelector('.date-day:not(.date-outside):enabled');
       for (const button of choices.querySelectorAll('button')) button.tabIndex = button === focusable ? 0 : -1;
       if (focusDate !== undefined) focusable?.focus();
     } else {
